@@ -3377,10 +3377,11 @@
       return kind === 'credit' && ['待支付', '处理中', '已关闭'].includes(order.status);
     }
 
-    function renderRechargeOrderTable(records, showTenant = false) {
+    function renderRechargeOrderTable(records, { showTenant = false, allowCancel = false } = {}) {
+      const rowActions = allowCancel ? [['cancel', '取消订单'], ['credit', '人工确认到账']] : [['credit', '人工确认到账']];
       const rows = records.map(({ order, tenant }) => {
         const actions = canHandleRecharge(tenant)
-          ? [['cancel', '取消订单'], ['credit', '人工确认到账']].filter(([kind]) => rechargeActionAllowed(order, kind)).map(([kind, label]) =>
+          ? rowActions.filter(([kind]) => rechargeActionAllowed(order, kind)).map(([kind, label]) =>
               `<button type="button" class="action-link" data-recharge-action="${kind}" data-recharge-tenant="${escapeHtml(tenant.id)}" data-recharge-order="${escapeHtml(order.orderNo)}">${label}</button>`).join('')
           : '';
         return `
@@ -3440,7 +3441,7 @@
         const orders = visibleTenants.flatMap(tenant => wallet.rechargeOrders(tenant.id).map(order => ({ order, tenant })))
           .filter(({ order }) => includesKeyword(order.orderNo))
           .sort((a, b) => b.order.createdAt.localeCompare(a.order.createdAt));
-        result.innerHTML = renderRechargeOrderTable(orders, true);
+        result.innerHTML = renderRechargeOrderTable(orders, { showTenant: true, allowCancel: true });
         return;
       }
       const rows = visibleTenants.flatMap(tenant => wallet.ledger(tenant.id).map(entry => ({ entry, tenant })))
