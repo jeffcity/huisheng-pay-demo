@@ -1577,7 +1577,10 @@
     body #tenantModal .field.wide{grid-column:1/-1}
     @media(max-width:760px){body .tenant-list-panel .filter-bar .field{width:100%;justify-content:space-between}body .tenant-list-panel .filter-bar input,body .tenant-list-panel .filter-bar select{flex:1;width:0}body #tenantDetailModal{width:100vw}body #tenantDetailModal .kv{grid-template-columns:112px minmax(0,1fr)}body #tenantModal .tenant-billing-settings .form-grid{grid-template-columns:1fr}}
     @media(prefers-reduced-motion:reduce){body #tenantDetailModal,body #tenantModal{transition:none}}
-</style>
+    .address-delivery-review {border:2px solid #d92d32; border-radius:8px; padding:12px;}
+    .address-delivery-review small {color:#a2252b;}
+    #usdtAuthorizationRow { outline:2px solid #d92d32; outline-offset:-2px; }
+  </style>
 
   <style id="tenant-list-operating-metrics">
     .tenant-volume-heading{display:flex;align-items:center;gap:3px}
@@ -2719,6 +2722,29 @@
       return ['代收', '代付'].filter(direction => model.grants.some(g => g.tenantId === tenant.id && g.status === '已授权' && model.grantDirections(tenant.id, g.providerId).includes(direction)));
     }
 
+    function addressAccountDetails(id,login,initial) {
+      const url=escapeHtml(window.top.HSAddressPortal.url(id));
+      return '<p>管理员账号　<strong>'+escapeHtml(login)+'</strong></p>' +
+        (initial ? '<p>初始密码（仅本次显示）　<code>'+escapeHtml(initial.password)+'</code></p>' : '') +
+        '<p>地址池后台登录域名　<strong>'+escapeHtml(window.top.HSAddressPortal.loginDomain(id))+'</strong>　<a target="_blank" rel="noopener" href="'+url+'">打开演示登录页</a></p>';
+    }
+
+    async function loadGrantedAddressAccount(tenant) {
+      const portal=window.top.HSAddressPortal;
+      const access=()=>document.querySelector('#tab-business [data-address-access="'+tenant.id+'"]');
+      if (!access() || portal.info(tenant.id).login) return;
+      try {
+        const initial=await portal.ensureGrantedAdmin(tenant.id,tenant.name);
+        const panel=access(), login=portal.info(tenant.id).login;
+        if (panel && login && (initial || !panel.querySelector('strong'))) {
+          panel.innerHTML=addressAccountDetails(tenant.id,login,initial);
+        }
+      } catch (error) {
+        const panel=access();
+        if (panel) panel.textContent='登录资料载入失败：'+error.message;
+      }
+    }
+
     function renderTenantBusiness(tenant) {
       const model = window.HSProviderDemo, permissions = getPermissions();
       const canManage = permissions.canBusinessAuth && tenantInCurrentScope(tenant) && tenant.status !== '关闭';
@@ -2737,13 +2763,11 @@
       const address = portal.info(tenant.id);
       const addressAction = (address.usdt ? '停用' : '开通') + 'USDT代收业务';
       const usdtRow = '<tr id="usdtAuthorizationRow"><td>USDT 代收</td><td>USDT</td><td>' + tag(address.usdt ? '已授权' : '未授权', address.usdt ? 'green' : 'gray') +
-        '</td><td>—</td><td>租户地址管理后台</td><td>—</td><td>' + (canManage ? '<button class="btn" data-confirm="'+addressAction+'" data-confirm-tenant="'+tenant.id+'">'+(address.usdt?'停用':'开通')+'</button>' : '—') + '</td></tr>';
+        '</td><td>—</td><td>USDT 代收／租户地址管理后台</td><td>—</td><td>' + (canManage ? '<button class="btn" data-confirm="'+addressAction+'" data-confirm-tenant="'+tenant.id+'">'+(address.usdt?'停用':'开通')+'</button>' : '—') + '</td></tr>';
       let addressAccess = '';
       if (canManage && (enabled || address.usdt)) {
-        const url=escapeHtml(portal.url(tenant.id));
-        addressAccess = sectionTitle('地址管理后台') + (address.login
-          ? '<p>管理员账号　<strong>'+escapeHtml(address.login)+'</strong></p><p>专属登录地址　<a target="_blank" rel="noopener" href="'+url+'">'+url+'</a></p>'
-          : '<button class="btn" data-confirm="生成地址后台登录资料" data-confirm-tenant="'+tenant.id+'">生成管理员登录资料</button>');
+        addressAccess = '<section class="address-delivery-review">'+sectionTitle('地址管理后台') + '<small>本次调整 · 首次开通时交付账号和初始密码，后续开通其他地址业务沿用原账号。</small><div data-address-access="'+escapeHtml(tenant.id)+'">' +
+          (address.login ? addressAccountDetails(tenant.id,address.login) : '正在载入登录资料…') + '</div></section>';
       }
       const beauty = '<tr id="beautyAuthorizationRow"><td>美人桥</td><td>—</td><td>' + tag(enabled ? '已授权' : '未授权', enabled ? 'green' : 'gray') + '</td><td>—</td><td>美人桥业务</td><td>' + escapeHtml(tenant.beautyUpdatedAt || '—') + '</td><td><div class="table-actions">' +
         (canManage ? '<button class="btn" data-confirm="' + (enabled ? '停用' : '开通') + '美人桥业务" data-confirm-tenant="' + tenant.id + '">' + (enabled ? '停用' : '开通') + '</button>' : disabledButton(enabled ? '停用' : '开通', 'shield', '当前角色或租户状态不允许操作')) + '</div></td></tr>';
@@ -3107,16 +3131,16 @@
           '<label for="confirmOperator2fa">当前操作人 2FA 验证码</label>' +
           '<input id="confirmOperator2fa" inputmode="numeric" maxlength="6" placeholder="6 位验证码" autocomplete="one-time-code">' +
         '</div>';
-      if (['开通USDT代收业务','停用USDT代收业务','生成地址后台登录资料'].includes(title)) {
+      if (['开通USDT代收业务','停用USDT代收业务'].includes(title)) {
         document.getElementById('confirmReason').value='';
-        document.getElementById('confirmDetail').textContent=title.startsWith('停用')?'停用该租户的 USDT 地址管理权限，保留历史记录。':'首次开通将同时生成该租户专属地址后台的登录资料。';
+        document.getElementById('confirmDetail').textContent=title.startsWith('停用') ? '停用后，租户端隐藏 USDT 代收菜单，地址后台关闭 USDT 地址管理权限。历史记录保留。' : '首次开通地址业务时一并交付管理员账号、初始密码和登录地址。已开通美人桥的租户沿用原账号。';
         return;
       }
       if (title === '开通美人桥业务' || title === '停用美人桥业务') {
         document.getElementById('confirmReason').value = '';
         actionBtn.className = title.startsWith('开通') ? 'btn primary' : 'btn danger';
         actionBtn.textContent = title.startsWith('开通') ? '确认开通' : '确认停用';
-        document.getElementById('confirmDetail').textContent = title.startsWith('开通') ? '开通后，该租户可使用美人桥业务及美人桥商户端。' : '停用后，隐藏该租户的美人桥菜单并停止访问相关页面；已有业务数据保留。';
+        document.getElementById('confirmDetail').textContent = title.startsWith('开通') ? '开通后可使用美人桥业务及美人桥商户端。首次开通地址业务时一并交付管理员登录资料，已开通 USDT 代收的租户沿用原账号。' : '停用后，隐藏该租户的美人桥菜单并停止访问相关页面；已有业务数据保留。';
         return;
       }
       if (title === '停用租户') {
@@ -3566,6 +3590,7 @@
       document.querySelectorAll('.detail-section').forEach(section => {
         section.classList.toggle('active', section.id === 'tab-' + tab);
       });
+      if (tab === 'business' && appState.selectedTenant) loadGrantedAddressAccount(appState.selectedTenant);
     }
 
     function readTenantBillingForm() {
@@ -4157,12 +4182,10 @@
       }
 
       const addressAction=appState.currentConfirm;
-      if (['开通美人桥业务','停用美人桥业务','开通USDT代收业务','停用USDT代收业务','生成地址后台登录资料'].includes(addressAction)) {
+      if (['开通美人桥业务','停用美人桥业务','开通USDT代收业务','停用USDT代收业务'].includes(addressAction)) {
         if (!getPermissions().canBusinessAuth || !tenantInCurrentScope(tenant)) {
           showFormError('confirmFormError','当前账号无权变更该租户的业务授权。'); return;
         }
-        const legacy=addressAction==='生成地址后台登录资料';
-        if (legacy && !window.HSBeautyDemo.enabled(tenant.id)) return;
         const biz=addressAction.includes('USDT')?'usdt':'beauty';
         const active=!addressAction.startsWith('停用');
         const portal=window.top.HSAddressPortal, btn=document.getElementById('confirmActionBtn');
@@ -4172,7 +4195,7 @@
         async function completeAddressBusiness() {
           try {
             const initial=await portal.configure(tenant.id,tenant.name,biz,active);
-            if(biz==='beauty'&&!legacy){tenant.beautyUpdatedAt=platformNow();window.HSBeautyDemo.setEnabled(tenant.id,active);}
+            if(biz==='beauty'){tenant.beautyUpdatedAt=platformNow();window.HSBeautyDemo.setEnabled(tenant.id,active);}
             finishTenantAction(tenant,{action:addressAction,detail:addressAction+'完成',reason});
             if(initial){
               appState.currentConfirm='地址后台登录资料';

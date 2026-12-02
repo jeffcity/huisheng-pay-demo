@@ -6476,12 +6476,19 @@
   .sidebar .nav-label { display:block; padding:8px 12px; color:var(--merchant-muted); font-size:11px; }
   .sidebar .nav-list { display:grid; gap:2px; width:auto; margin:0 0 12px; }
   .sidebar .nav-item { display:flex; align-items:center; justify-content:flex-start; width:100%; min-width:0; min-height:38px; height:auto; gap:10px; padding:8px 12px; border:0; border-radius:7px!important; color:#445b66; font-size:13px; line-height:20px; }
+  .merchant-review-note {display:block; font-size:11px; line-height:15px; color:#a2252b;}
+  .nav-item.active .merchant-review-note {color:#fff;}
+  .sidebar .nav-item.review-marked { position:relative; }
+  .sidebar .nav-item.review-marked::after {
+    content:''; position:absolute; inset:0; border:2px solid #d92d32; border-radius:inherit; pointer-events:none;
+  }
   .sidebar .nav-item span { display:block; }
   .sidebar .nav-icon { display:block; flex:0 0 18px; width:18px; height:18px; margin:0; stroke:currentColor; fill:none; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round; }
   .sidebar .nav-item:hover { color:var(--merchant-ink); background:var(--merchant-hover); }
   .sidebar .nav-item.active { color:#fff; background:var(--merchant-active); font-weight:500; }
   .sidebar .base-group { margin:7px 0; }
   .sidebar .base-group summary { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:8px 12px; color:var(--merchant-muted); font-size:12px; line-height:20px; border-radius:7px; transition:background-color .16s ease-out; }
+  .sidebar .base-group:not([open]):has(.review-marked) > summary { outline:2px solid #d92d32; outline-offset:-2px; }
   .sidebar .base-group summary:hover { color:var(--merchant-ink); background:var(--merchant-hover); }
   .sidebar .base-group summary::after { content:''; width:6px; height:6px; flex:0 0 6px; margin:0 3px 3px 0; border-right:1px solid currentColor; border-bottom:1px solid currentColor; transform:rotate(45deg); transition:transform .16s ease-out; }
   .sidebar .base-group[open] summary::after { transform:rotate(225deg); margin-top:4px; }
@@ -6508,6 +6515,9 @@
   .base-muted { color:var(--merchant-muted); }
   .base-summary b { color:var(--merchant-accent); }
   .base-tabs button { color:var(--merchant-muted); }
+  [data-record-currencies] [data-base-tab="USDT"] {
+    outline:2px solid #d92d32; outline-offset:-2px; padding-inline:8px;
+  }
   .base-tabs button[aria-selected=true] { color:var(--merchant-accent); border-bottom-color:var(--merchant-accent); }
   .base-scroll tr:hover td { background:#f4f8f9; }
   .base-scroll th,.base-scroll td { color:#445b66; }
@@ -6587,7 +6597,15 @@
     const key=id==='home'?'home':id==='integration'?'integration':id.startsWith('daily')?'report':/^(account|prepay|fee)|serviceFee|withdrawal/.test(id)?'wallet':'order';
     return `<svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="${merchantNavPaths[key]}"/></svg>`;
   };
-  const nav = id => `<button type="button" class="nav-item" data-page="${routes[id][1]}" data-baseline-route="${id}">${merchantNavIcon(id)}<span>${routes[id][0]}</span></button>`;
+  const reviewNotes = {
+    cryptoCollect: '本次新增 · 虚拟币代收',
+    accountCollect: '本次新增 · USDT 代收记录',
+    accountPayout: '本次新增 · USDT 代付记录',
+    dailyCollect: '本次新增 · USDT 代收日终',
+    dailyPayout: '本次新增 · USDT 代付日终',
+    withdrawal: '本次 USDT 代收范围'
+  };
+  const nav = id => `<button type="button" class="nav-item${reviewNotes[id] ? ' review-marked' : ''}" data-page="${routes[id][1]}" data-baseline-route="${id}">${merchantNavIcon(id)}<span>${routes[id][0]}${reviewNotes[id] ? `<small class="merchant-review-note">${reviewNotes[id]}</small>` : ''}</span></button>`;
   const groups = [['订单管理',['collect','payout','cryptoCollect','cryptoPayout','manual']],['账户记录',['accountCollect','accountPayout']],['预付记录',['prepayCollect','prepayPayout','serviceFee','feeRecharge','feeFlow']],['日终统计',['dailyCollect','dailyPayout']]];
   const firstNav = document.querySelector('.sidebar .nav-list');
   firstNav.innerHTML = nav('home') + groups.map(([label,ids]) => `<details class="base-group" open><summary>${label}</summary>${ids.map(nav).join('')}</details>`).join('') + nav('withdrawal') + nav('integration');
@@ -6699,6 +6717,20 @@
         '通道订单号 / 商户订单号':`DEMO-C-${i+1} / DEMO-M-${i+1}`,'平台订单号 / 商户订单号':`DEMO-P-${i+1} / DEMO-M-${i+1}`,'商户名 / 商户号':'演示商户 / DEMO-001','商户ID / 商户名称':'DEMO-001 / 演示商户','服务费':'2.00','汇率':'1.00','浮动费率':'0.00%','浮动金额':'0.00','汇率 / 浮动金额':'1.00 / 0.00','协议类型':'TRC20','到账金额':success?(amount-2).toFixed(2):'0.00','收款钱包地址':'T-DEMO-ADDRESS（无效演示地址）','付款地址':'T-DEMO-SENDER','Hash':success?`DEMO-HASH-${i+1}`:'—','支付状态':status,'通知状态':success?'通知成功':'待通知','支付时间':success?time:'—','回调时间':success?time:'—','驳回描述':'—','IP':'192.0.2.10','币种 / 协议':'USDT / TRC20','时间':time,
         '单号':`DEMO-W-${i+1}`,'提现金额':amount.toFixed(2),'手续费':'2.00','审核图片':'—','操作备注':'演示审核','操作时间':success?time:'—','操作人':'演示操作员'
       };
+      if (daily && currency === 'USDT') {
+        const orders = (id === 'dailyCollect' ? 42 : 28) + i;
+        const unpaid = 1 + i % 3;
+        const paid = orders - unpaid;
+        const unitAmount = id === 'dailyCollect' ? 24 : 35;
+        Object.assign(map, {
+          '总订单数':orders, '成功订单数':paid, '未支付订单数':unpaid,
+          '订单总金额':(orders * unitAmount).toFixed(2),
+          '订单成功金额':(paid * unitAmount).toFixed(2),
+          '订单未付总额':(unpaid * unitAmount).toFixed(2),
+          '手续费总额':(paid * unitAmount * 0.005).toFixed(2),
+          '成功率':(100 * paid / orders).toFixed(2) + '%'
+        });
+      }
       if(id==='withdrawal') map['币种']='USDT';
       if(id==='feeFlow') Object.assign(map,{'关联订单':`DEMO-FEE-${i+1}`,'汇率快照':'7.0000（演示）','操作后余额':'1,400.00','关联对象':'DEMO-001','类型':'手续费充值'});
       return {cells:schemas[id].map(key=>String(map[key]??'—')),date,status,amount,channel:'演示通道 A',currency:map['币种'],notification:map['通知状态'],type:map['类型']};
@@ -6730,12 +6762,12 @@
   }
   function table(id,s) {
     const rows=filteredRows(id,s), pages=Math.max(1,Math.ceil(rows.length/s.size)); s.page=Math.min(s.page,pages);
-    return `${summary(id,rows)}<section class="base-card base-table"><div class="base-table-toolbar"><strong>${routes[id][0]}${id.startsWith('account')||id==='dailyPayout'?' · '+s.currency:''}</strong><div class="base-actions"><span class="base-muted">固定演示数据</span><button class="btn" data-base-refresh type="button">刷新</button></div></div><div class="base-scroll" tabindex="0" aria-label="${routes[id][0]}数据表，可横向滚动"><table><thead><tr>${schemas[id].map(c=>`<th scope="col">${c}</th>`).join('')}</tr></thead><tbody>${rows.length?rows.slice((s.page-1)*s.size,s.page*s.size).map(row=>`<tr>${row.cells.map(c=>`<td>${esc(c)}</td>`).join('')}</tr>`).join(''):`<tr><td colspan="${schemas[id].length}" class="base-empty">${id==='cryptoCollect'&&s.pool==='self'?'暂无自有地址订单':'暂无匹配数据'}</td></tr>`}</tbody></table></div><div class="base-pagination"><span>共 ${rows.length} 条</span><select data-base-size aria-label="每页条数">${[10,20,50].map(n=>`<option value="${n}" ${s.size===n?'selected':''}>${n} 条/页</option>`).join('')}</select><button class="btn" type="button" data-base-page="${s.page-1}" ${s.page===1?'disabled':''} aria-label="上一页">‹</button><span>${s.page} / ${pages}</span><button class="btn" type="button" data-base-page="${s.page+1}" ${s.page===pages?'disabled':''} aria-label="下一页">›</button></div></section>`;
+    return `${summary(id,rows)}<section class="base-card base-table"><div class="base-table-toolbar"><strong>${routes[id][0]}${id.startsWith('account')||id.startsWith('daily')?' · '+s.currency:''}</strong><div class="base-actions"><span class="base-muted">固定演示数据</span><button class="btn" data-base-refresh type="button">刷新</button></div></div><div class="base-scroll" tabindex="0" aria-label="${routes[id][0]}数据表，可横向滚动"><table><thead><tr>${schemas[id].map(c=>`<th scope="col">${c}</th>`).join('')}</tr></thead><tbody>${rows.length?rows.slice((s.page-1)*s.size,s.page*s.size).map(row=>`<tr>${row.cells.map(c=>`<td>${esc(c)}</td>`).join('')}</tr>`).join(''):`<tr><td colspan="${schemas[id].length}" class="base-empty">${id==='cryptoCollect'&&s.pool==='self'?'暂无自有地址订单':'暂无匹配数据'}</td></tr>`}</tbody></table></div><div class="base-pagination"><span>共 ${rows.length} 条</span><select data-base-size aria-label="每页条数">${[10,20,50].map(n=>`<option value="${n}" ${s.size===n?'selected':''}>${n} 条/页</option>`).join('')}</select><button class="btn" type="button" data-base-page="${s.page-1}" ${s.page===1?'disabled':''} aria-label="上一页">‹</button><span>${s.page} / ${pages}</span><button class="btn" type="button" data-base-page="${s.page+1}" ${s.page===pages?'disabled':''} aria-label="下一页">›</button></div></section>`;
   }
   function list(id,s) {
-    const currency=id.startsWith('account')||id==='dailyPayout';
+    const currency=id.startsWith('account')||id.startsWith('daily');
     const prefix=id==='withdrawal'?`<section class="base-card"><h2 class="base-title">余额下发提现</h2><div class="base-columns"><div class="base-account"><div>商户 USDT 余额（可提现）<small>来源：主池收款 · 提现上限即此可提现余额</small></div><strong>12,680.00 USDT</strong></div><div class="base-account"><div>自有地址累计收款<small>此金额不参与提现，资金保留在商户自有钱包</small></div><strong>6,850.00 USDT</strong></div></div><p>提现钱包地址：T-DEMO-ADDRESS（演示无效地址） <span class="base-muted">如需修改请联系客服</span></p><button type="button" class="btn" data-base-withdraw>提现</button></section>`:'';
-    return prefix+`<section class="base-card">${currency?tabs([['CNY','CNY'],['USDT','USDT']],s.currency):''}${id==='cryptoCollect'?tabs([['main','主池订单（虚拟币充值）'],['self','自有地址订单']],s.pool,'pool'):''}${filters(id,s)}</section><div data-base-results style="display:grid;gap:18px">${table(id,s)}</div>`;
+    return prefix+`<section class="base-card" ${currency ? 'data-record-currencies' : ''}>${currency?tabs([['CNY','CNY'],['USDT','USDT']],s.currency):''}${id==='cryptoCollect'?tabs([['main','主池订单（虚拟币充值）'],['self','自有地址订单']],s.pool,'pool'):''}${filters(id,s)}</section><div data-base-results style="display:grid;gap:18px">${table(id,s)}</div>`;
   }
   function integration() {
     const info=rows=>`<table class="base-info"><tbody>${rows.map(([a,b])=>`<tr><th>${a}</th><td>${b}</td></tr>`).join('')}</tbody></table>`;
@@ -6816,8 +6848,12 @@
     applyMerchantPermissions();
   }
   window.__renderMerchantBaseline=render;
+  function merchantPrepayQuote() {
+    return window.HSFeeWallets.merchantRatesFor(currentMerchantAccount.tenantId).cnyQuote();
+  }
   function feeRecharge() {
-    return `<section class="base-card"><h1 class="base-title">预付手续费充值</h1><p class="base-muted">当前汇率信息（USDT → CNY · 来自「虚拟币充值配置」）</p><div class="base-summary"><span>欧易汇率 (OKX)<b>6.9000</b></span><span>币安汇率 (Binance)<b>6.9200</b></span><span>当前有效汇率<b>7.0000（演示，含浮动 0.1000）</b></span></div></section><section class="base-card"><h2 class="base-title">充值 USDT</h2><p>当前预付余额 ¥ 1,400.00 · 约 200.00 USDT</p><form data-base-recharge data-required-permission="merchant.fund_application.create"><div class="field"><label for="baseRechargeAmount">充值金额 (USDT)</label><input class="control" id="baseRechargeAmount" type="number" min="10" step="0.01" required placeholder="最小 10 USDT"><small class="base-muted">按订单生成时刻的有效汇率换算；仅为演示，不连接支付接口。</small></div><p>预估入账记账币：<strong data-base-recharge-estimate>¥ 0.00</strong></p><p class="base-muted">公式：USDT × 当前有效汇率 (7.0000)</p><div class="field"><label for="baseRechargeNote">备注（可选）</label><textarea class="control" id="baseRechargeNote" maxlength="200"></textarea></div><button type="submit" class="btn primary" style="margin-top:18px">生成充值订单（演示）</button><p class="base-feedback" role="status"></p></form></section>`;
+    const quote = merchantPrepayQuote();
+    return `<section class="base-card"><h1 class="base-title">预付手续费充值</h1><p class="base-muted">商户业务汇率（USDT → CNY）</p><div class="base-summary"><span>汇率来源<b>${esc(quote.source)}</b></span><span>基准汇率<b>${quote.base}</b></span><span>当前有效汇率<b>${quote.effective}（含浮动 ${quote.floating}）</b></span></div></section><section class="base-card"><h2 class="base-title">充值 USDT</h2><p>当前预付余额 ¥ 1,400.00 · 约 ${(1400/Number(quote.effective)).toFixed(2)} USDT</p><form data-base-recharge data-quoted-rate="${quote.effective}" data-required-permission="merchant.fund_application.create"><div class="field"><label for="baseRechargeAmount">充值金额 (USDT)</label><input class="control" id="baseRechargeAmount" type="number" min="10" step="0.01" required placeholder="最小 10 USDT"><small class="base-muted">按订单生成时刻的有效汇率换算；仅为演示，不连接支付接口。</small></div><p>预估入账记账币：<strong data-base-recharge-estimate>¥ 0.00</strong></p><p class="base-muted">公式：USDT × 当前有效汇率 (${quote.effective})</p><div class="field"><label for="baseRechargeNote">备注（可选）</label><textarea class="control" id="baseRechargeNote" maxlength="200"></textarea></div><button type="submit" class="btn primary" style="margin-top:18px">生成充值订单（演示）</button><p class="base-feedback" role="status"></p></form></section>`;
   }
   const withdrawalDialog=document.createElement('dialog');withdrawalDialog.id='baselineWithdrawDialog';withdrawalDialog.setAttribute('aria-labelledby','baselineWithdrawTitle');
   withdrawalDialog.style.cssText='border:1px solid #dfe2ec;border-radius:8px;padding:24px;width:min(580px,calc(100% - 32px));max-height:90vh;overflow:auto';
@@ -6857,12 +6893,25 @@
       queryMerchantHome(form);
       return;
     }
-    if(form.matches('[data-base-recharge]')) {event.preventDefault();if(!merchantAuthorizeCurrentOperation('merchant.fund_application.create',{pageId:'wallet'}).ok)return blockMerchantPermission('merchant.fund_application.create');form.querySelector('.base-feedback').textContent='演示订单已生成：DEMO-FEE-PREVIEW · 不提供收款地址或支付二维码，不改变余额。';}
+    if(form.matches('[data-base-recharge]')) {event.preventDefault();if(!merchantAuthorizeCurrentOperation('merchant.fund_application.create',{pageId:'wallet'}).ok)return blockMerchantPermission('merchant.fund_application.create');const rate = merchantPrepayQuote().effective;
+      if (rate !== form.dataset.quotedRate) {
+        const amount = form.querySelector('#baseRechargeAmount').value;
+        const note = form.querySelector('#baseRechargeNote').value;
+        const root = views.wallet.root;
+        root.innerHTML = feeRecharge();
+        const input = root.querySelector('#baseRechargeAmount');
+        input.value = amount;
+        root.querySelector('#baseRechargeNote').value = note;
+        input.dispatchEvent(new Event('input',{bubbles:true}));
+        root.querySelector('.base-feedback').textContent = '租户汇率已更新，请核对入账金额后再次提交。';
+        return;
+      }
+      form.querySelector('.base-feedback').textContent='演示订单已生成 · 订单汇率 '+rate+' · 入账金额 '+form.querySelector('[data-base-recharge-estimate]').textContent;}
     if(form.matches('[data-base-filter]')) { event.preventDefault(); const s=state[activeRoute];s.query=Object.fromEntries(new FormData(form));s.page=1;refreshResults(form.closest('.baseline-root'),s); }
     if(form.matches('[data-base-manual]')) { event.preventDefault();submitManual(form); }
   });
   document.addEventListener('reset',event=>{if(event.target.matches('[data-base-filter]')) {state[activeRoute].query={};state[activeRoute].page=1;refreshResults(event.target.closest('.baseline-root'),state[activeRoute]);}});
-  document.addEventListener('input',event=>{if(event.target.closest('[data-base-manual]'))event.target.closest('form').querySelector('.base-feedback').textContent='';if(event.target.matches('[data-manual-field]'))event.target.setCustomValidity('');if(event.target.id==='baseRechargeAmount')event.target.closest('form').querySelector('[data-base-recharge-estimate]').textContent='¥ '+(Math.max(0,Number(event.target.value)||0)*7).toFixed(2);});
+  document.addEventListener('input',event=>{if(event.target.closest('[data-base-manual]'))event.target.closest('form').querySelector('.base-feedback').textContent='';if(event.target.matches('[data-manual-field]'))event.target.setCustomValidity('');if(event.target.id==='baseRechargeAmount'){const form=event.target.form;form.querySelector('[data-base-recharge-estimate]').textContent='¥ '+(Math.max(0,Number(event.target.value)||0)*Number(form.dataset.quotedRate)).toFixed(2);}});
   document.addEventListener('change',event=>{
     if(event.target.matches('[data-base-manual] select[name=paymentType]'))switchManualMode(event.target.form);
     if(event.target.matches('[data-base-size]')){state[activeRoute].size=Number(event.target.value);state[activeRoute].page=1;refreshResults(event.target.closest('.baseline-root'),state[activeRoute]);}

@@ -21211,6 +21211,8 @@
     .merchant-list-table .merchant-currency-line > span:last-child { text-align:right; white-space:nowrap; }
     .merchant-list-table .merchant-currency-name { display:inline-flex; align-items:center; color:var(--text-secondary); font-size:11px; }
     .merchant-list-table .merchant-volume-currency-line { display:grid; grid-template-columns:28px 92px 32px; justify-content:start; width:max-content; max-width:100%; gap:6px; align-items:center; min-height:20px; }
+    .merchant-list-table .merchant-currency-name { white-space:nowrap; }
+    .merchant-list-table [data-volume-currency="USDT"], .merchant-list-table [data-summary-currency="USDT"] { outline:1px solid #d92d32; outline-offset:1px; }
     .merchant-list-table .merchant-volume-currency-line .volume-amount { white-space:nowrap; font-size:11px; }
     .merchant-list-table .volume-summary,.merchant-list-table .merchant-fund-summary { gap:5px; }
     .merchant-fund-table-wrap { overflow-x:auto; }
@@ -21267,6 +21269,29 @@
     #merchantEditForm .merchant-edit-fields { padding:16px; display:grid; gap:16px; min-width:0; }
     #merchantEditForm .form-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; }
     #merchantEditForm .field { min-width:0; }
+    #merchantEditForm[data-in-detail="true"], #merchantEditPanel2, .merchant-list-table [data-detail] { outline:2px solid #d92d32; outline-offset:-2px; }
+    .merchant-list-table [data-detail] { padding:4px 7px; border-radius:5px; }
+    .business-merchant-table [data-collect-currency="USDT"] {outline:1px solid #d92d32;}
+    .merchant-review-note { color:#a2252b; font-size:12px; line-height:1.5; }
+    #merchantEditForm[data-in-detail="true"] { display:flex; flex-direction:column; }
+    #merchantEditForm[data-in-detail="true"] .merchant-edit-section { flex:1; }
+    #modal:has(> [aria-label="商户详情页签"]) {
+      display:grid;
+      grid-template-columns:168px minmax(0,1fr);
+      grid-template-rows:auto minmax(0,1fr) auto;
+      height:min(680px,calc(100vh - 32px));
+    }
+    #modal:has(> [aria-label="商户详情页签"]) > .modal-head {grid-column:1/-1;grid-row:1}
+    #modal:has(> [aria-label="商户详情页签"]) > .modal-body {grid-column:2;grid-row:2;min-width:0}
+    #modal:has(> [aria-label="商户详情页签"]) > .modal-footer {grid-column:1/-1;grid-row:3}
+    #modal [aria-label="商户详情页签"] {grid-column:1;grid-row:2;display:flex;flex-direction:column;align-items:stretch;gap:4px;padding:8px 4px;min-height:0;overflow:auto;border:0;border-right:1px solid var(--border);background:var(--bg)}
+    #modal [aria-label="商户详情页签"] button {text-align:left;padding:7px;white-space:normal;overflow-wrap:anywhere;border-radius:5px}
+    #modal [aria-label="商户详情页签"] .active {background:var(--soft);font-weight:600;border-color:transparent}
+    #modal #merchantEditForm[data-in-detail="true"] {height:auto;min-height:0;flex:1 1 0}
+    #modal #merchantEditForm[data-in-detail="true"] .merchant-edit-fields {grid-template-columns:minmax(0,1fr)}
+    #modal #merchantEditForm[data-in-detail="true"] .mini-table {min-width:0}
+
+    .modal-tab:is([data-tab="商户资料"],[data-tab="业务能力"],[data-tab="安全配置"]) { outline:2px solid #d92d32; outline-offset:-2px; }
     #merchantEditForm .merchant-edit-options { display:flex; flex-wrap:wrap; align-items:center; gap:12px; }
     #merchantEditForm label { cursor:pointer; }
     #merchantEditForm input[type=checkbox], #merchantEditForm input[type=radio] { accent-color:var(--primary); }
@@ -21286,6 +21311,11 @@
     #merchantEditForm .merchant-edit-chip { background:var(--soft); border:1px solid var(--border); border-radius:5px; padding:3px 7px; }
     #merchantEditForm .merchant-edit-chip button { margin-left:6px; }
     @media(max-width:640px) {
+      #modal:has(> [aria-label="商户详情页签"]) {grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr) auto}
+      #modal [aria-label="商户详情页签"] {grid-column:1;grid-row:2;flex-direction:row;border:0;border-bottom:1px solid var(--border);overflow-x:auto;padding:4px}
+      #modal [aria-label="商户详情页签"] button {white-space:nowrap}
+      #modal:has(> [aria-label="商户详情页签"]) > .modal-body {grid-column:1;grid-row:3}
+      #modal:has(> [aria-label="商户详情页签"]) > .modal-footer {grid-row:4}
       #merchantEditForm { grid-template-columns:minmax(0,1fr); grid-template-rows:auto minmax(0,1fr); height:min(510px,calc(100vh - 230px)); }
       #merchantEditForm .merchant-edit-tabs { grid-column:1; grid-row:1; flex-direction:row; overflow-x:auto; padding:8px; border-right:0; border-bottom:1px solid var(--border); }
       #merchantEditForm .merchant-edit-tab { padding:8px 10px; white-space:nowrap; }
@@ -21434,7 +21464,7 @@ body[data-merchant-ui="management"] .merchant-balance-alert input:disabled{backg
         <div class="page-head" data-astryx="PageHeader">
           <div>
             <h1>商户管理</h1>
-            <p>管理本租户商户档案、CNY 代收/代付能力、内部钱包和接入资料。商户钱包由租户自行维护，平台不参与其账务。</p>
+            <p>管理本租户商户档案、代收与代付业务、内部钱包和接入资料。</p><p class="merchant-review-note" id="merchantReviewNote">本次调整 · 商户资料合并概览，业务能力汇总跑量与资金，安全配置集中维护白名单。</p>
           </div>
           <div class="toolbar" data-astryx="ActionGroup">
             <button class="btn primary" type="button" id="newMerchantBtn"><i data-lucide="plus"></i>新增商户</button>
@@ -21507,7 +21537,7 @@ body[data-merchant-ui="management"] .merchant-balance-alert input:disabled{backg
   <div class="toast" id="toast"></div>
 
   <script>
-    let activeModalTab = "概览";
+    let activeModalTab = "商户资料";
     let activePayoutTab = "settings";
     let activePayoutAction = "rates";
     let activeSecurityTab = "access";
@@ -21649,6 +21679,10 @@ body[data-merchant-ui="management"] .merchant-balance-alert input:disabled{backg
     const merchants = merchantProfileTenantData
       ? window.HSMerchantProfiles.forTenant(merchantProfileTenantId)
       : [];
+
+    if (merchantAssets("collect").includes("USDT")) {
+      document.getElementById("merchantReviewNote").append(" 代收跑量与剩余预付按 CNY、USDT 分行显示。");
+    }
 
     const tenantMerchantLoginAccess = {
       loginDomain: "tenant-001.merchant.hs-pay.com",
@@ -21800,24 +21834,30 @@ body[data-merchant-ui="management"] .merchant-balance-alert input:disabled{backg
     document.addEventListener("scroll", hideMerchantFundHelp, true);
     window.addEventListener("resize", hideMerchantFundHelp);
 
-    function merchantCurrencySnapshot(item, mode) {
+    function merchantAssets(mode) {
+      const displayedTenant = window.frameElement?.dataset.tenantId || merchantProfileTenantId;
+      return mode === "collect" && displayedTenant === merchantProfileTenantId && window.top.HSAddressPortal?.info(displayedTenant)?.usdt ? ["CNY", "USDT"] : ["CNY"];
+    }
+
+    function merchantCurrencySnapshot(item, mode, asset = "CNY") {
       const label = mode === "collect" ? "代收" : "代付";
-      return { row: walletRow(item, `${label}钱包`, "CNY"), today: item.volume?.[mode] || { amount: "CNY 0.00", rate: "-" } };
+      const today = item.volume?.[asset === "USDT" ? "usdtCollect" : mode] || { amount: `${asset} 0.00`, rate: "-", count: 0, product: "—" };
+      return { row: walletRow(item, `${label}钱包`, asset), today };
     }
 
 
-    function merchantBusinessFunds(item, mode) {
+    function merchantBusinessFunds(item, mode, asset = "CNY") {
       const collect = mode === "collect";
       const label = collect ? "代收" : "代付";
-      const snapshot = merchantCurrencySnapshot(item, mode), row = snapshot.row;
+      const snapshot = merchantCurrencySnapshot(item, mode, asset), row = snapshot.row;
       const page = `${label}商户管理`;
       // Complete this simple, fee-free demo snapshot only; do not write back to wallets or business config.
       const amountCents = Math.round(num(row[2]) * 100), remainingCents = Math.round(num(row[4]) * 100);
       const example = { collectPrepaid: fmt.format((amountCents + remainingCents) / 100), payoutVolume: fmt.format((amountCents - remainingCents) / 100) };
       return {
-        mode, label, page, asset: "CNY",
+        mode, label, page, asset,
         fields: [
-          { key: "balance", label: "余额（跑量）", value: collect ? row[2] : example.payoutVolume, source: collect ? "CNY 总额" : "余额（跑量，演示样例）", meaning: collect ? "已经帮商户收了多少钱，看这里。这是跑量，不是可以提现的钱。" : "已经帮商户付出去多少钱，看这里。商户还能付多少，要看“剩余预付”。" },
+          { key: "balance", label: "余额（跑量）", value: collect ? row[2] : example.payoutVolume, source: collect ? "总额" : "余额（跑量，演示样例）", meaning: collect ? "已经帮商户收了多少钱，看这里。这是跑量，不是可以提现的钱。" : "已经帮商户付出去多少钱，看这里。商户还能付多少，要看“剩余预付”。" },
           { key: "prepaid", label: "预付总额", value: collect ? example.collectPrepaid : row[2], source: collect ? "预付总额（演示样例）" : "代付总预付", meaning: collect ? "我们先付给商户的钱，一共付了多少。之后帮商户收到的钱，会从这笔预付里扣掉。" : "商户先付给我们的钱，一共付了多少，用来支付后续的代付订单。" },
           { key: "remaining", label: "剩余预付", value: row[4], source: collect ? "可用余额" : "代付剩余预付", meaning: collect ? "我们先付给商户的钱，扣掉已经帮商户收到的部分，现在还剩多少。" : "商户现在还可以用来代付的钱。" }
         ]
@@ -21832,15 +21872,15 @@ body[data-merchant-ui="management"] .merchant-balance-alert input:disabled{backg
     function renderWalletSummary(item) {
       return `<div class="merchant-fund-summary">${["collect", "payout"].map(mode => {
         const business = merchantBusinessFunds(item, mode), field = business.fields[2];
-        return `<div class="merchant-money-group" data-summary-business="${mode}"><div class="merchant-money-heading">${business.label}<span class="muted">剩余预付</span>${merchantFundHelp(business, field)}</div><div class="merchant-currency-line" data-summary-currency="CNY"><span class="merchant-currency-name">CNY</span><span class="mono">${escapeHtml(field.value)}</span></div></div>`;
+        return `<div class="merchant-money-group" data-summary-business="${mode}"><div class="merchant-money-heading">${business.label}<span class="muted">剩余预付</span>${merchantFundHelp(business, field)}</div>${merchantAssets(mode).map(asset => `<div class="merchant-currency-line" data-summary-currency="${asset}"><span class="merchant-currency-name">${asset}</span><span class="mono">${escapeHtml(merchantCurrencySnapshot(item, mode, asset).row[4])}</span></div>`).join("")}</div>`;
       }).join("")}</div>`;
     }
 
 
     function renderVolumeSummary(item) {
-      return `<div class="volume-summary">${["collect", "payout"].map(mode => `<div class="merchant-money-group" data-volume-business="${mode}"><div class="merchant-money-heading">${mode === "collect" ? "代收" : "代付"}</div>${["CNY"].map(asset => {
-        const today = merchantCurrencySnapshot(item, mode).today;
-        const amount = String(today.amount).replace(/^CNY\s*/, "");
+      return `<div class="volume-summary">${["collect", "payout"].map(mode => `<div class="merchant-money-group" data-volume-business="${mode}"><div class="merchant-money-heading">${mode === "collect" ? "代收" : "代付"}</div>${merchantAssets(mode).map(asset => {
+        const today = merchantCurrencySnapshot(item, mode, asset).today;
+        const amount = String(today.amount).replace(asset, "").trim();
         return `<div class="merchant-volume-currency-line" data-volume-currency="${asset}"><span class="merchant-currency-name">${asset}</span><span class="volume-amount">${escapeHtml(amount)}</span><span class="volume-rate">${escapeHtml(today.rate)}</span></div>`;
       }).join("")}</div>`).join("")}</div>`;
     }
@@ -21946,10 +21986,10 @@ body[data-merchant-ui="management"] .merchant-balance-alert input:disabled{backg
       return `${units/base}.${String(units%base).padStart(precision,"0")}`;
     }
 
-    function merchantMoreDialog(item,title,body,footer="",size="small") {
+    function merchantMoreDialog(item,title,body,footer="",size="small",tabBar="") {
       activeMerchant=item;activeBusinessDialogMode=null;
       const modal=document.getElementById("modal");modal.dataset.merchantId=item.id;
-      modal.innerHTML=`<div class="modal-head"><div><h2>${title}</h2><p>${escapeHtml(item.name)} · ${escapeHtml(item.id)}</p></div><button class="modal-close" type="button" id="modalClose" aria-label="关闭"><i data-lucide="x"></i></button></div><div class="modal-body merchant-more-body">${body}<div class="field-error" id="modalError" role="alert"></div></div>${footer?`<div class="modal-footer">${footer}</div>`:""}`;
+      modal.innerHTML=`<div class="modal-head"><div><h2>${title}</h2><p>${escapeHtml(item.name)} · ${escapeHtml(item.id)}</p></div><button class="modal-close" type="button" id="modalClose" aria-label="关闭"><i data-lucide="x"></i></button></div>${tabBar}<div class="modal-body merchant-more-body">${body}<div class="field-error" id="modalError" role="alert"></div></div>${footer?`<div class="modal-footer">${footer}</div>`:""}`;
       showModal(size);bindModalEvents();
       document.getElementById("merchantMoreCancel")?.addEventListener("click",closeModal);
     }
@@ -21993,20 +22033,31 @@ body[data-merchant-ui="management"] .merchant-balance-alert input:disabled{backg
       return `${bits}:${prefix}:${numeric>>BigInt(bits-prefix)}`;
     }
 
-    function openMerchantEdit(item) {
+    function openMerchantEdit(item, inDetail = false) {
       if(!merchantMoreAllowed(item))return;
       const snapshot=JSON.stringify(item),draft=merchantEditProfile(item),originalBot=draft.notifyBotId;
       draft.balanceAlert=merchantBalanceAlerts(draft.balanceAlert);
       const field=(id,label,value,extra="")=>`<div class="field"><label for="${id}">${label}</label><input class="input" id="${id}" value="${escapeHtml(value)}" ${extra}></div>`;
+      const portal=window.top?.HSAddressPortal, address=portal?.info(merchantProfileTenantId);
+      const sharedPolicy = address && (address.usdt || address.beauty) ? portal.tenantIpPolicy(merchantProfileTenantId) : null;
+      const addressEditor = sharedPolicy ? `<section class="field" style="border:1px solid #d92d32;padding:12px">
+        <label><input type="checkbox" id="addressPolicyEnabled" ${sharedPolicy.enabled ? "checked" : ""}> 启用地址池后台登录 IP 白名单</label>
+        ${renderMerchantIpEditor("moreEditAddressIp","地址池后台登录 IP 白名单",sharedPolicy.rules.join("\n"),"支持单个 IPv4 地址或 CIDR 网段。当前演示来源 IP 为 " + sharedPolicy.sourceIp + "。")}
+        <span class="merchant-review-note">本次调整 · 保存后同步到本租户的地址池后台，对该后台所有账号生效。</span></section>`
+        : '<section class="field"><strong>地址池后台登录 IP 白名单</strong><span>当前租户尚未开通地址池业务。</span></section>';
       const tabs=[["基础资料","名称、状态与联系邮箱"],["业务能力","法币代收与法币代付"],["接入信息","登录与API请求白名单"],["运营配置","保证金、群与操作人员"],["Telegram 通知","商户通知群与机器人"]];
       let panelIndex=0;
-      const panel=(title,content)=>{const index=panelIndex++;return `<section class="sub-panel merchant-edit-section" role="tabpanel" id="merchantEditPanel${index}" aria-labelledby="merchantEditTab${index}" data-edit-panel="${index}" ${index?"hidden":""}><h3>${title}</h3><div class="merchant-edit-fields">${content}</div></section>`;};
-      merchantMoreDialog(item,"修改商户",`<form id="merchantEditForm"><nav class="merchant-edit-tabs" role="tablist" aria-label="修改商户分类" aria-orientation="vertical">${tabs.map(([title,hint],index)=>`<button class="merchant-edit-tab ${index?"":"active"}" type="button" role="tab" id="merchantEditTab${index}" aria-controls="merchantEditPanel${index}" aria-selected="${index===0}" tabindex="${index?-1:0}" data-edit-tab="${index}"><strong>${title}</strong><span>${hint}</span></button>`).join("")}</nav>
+      const panel=(title,content)=>{const index=panelIndex++;return `<section class="sub-panel merchant-edit-section" role="tabpanel" id="merchantEditPanel${index}" aria-labelledby="${inDetail ? "detail-tab-" : "merchantEditTab"}${index}" data-edit-panel="${index}" ${index?"hidden":""}><h3>${title}</h3><div class="merchant-edit-fields">${inDetail && !index ? '<span class="merchant-review-note">本次调整 · 详情可直接修改商户配置，保存时验证当前操作人。</span>' : ""}${content}</div></section>`;};
+      merchantMoreDialog(item,inDetail?"商户详情":"修改商户",`<form id="merchantEditForm" data-in-detail="${inDetail}">${inDetail ? "" : `<nav class="merchant-edit-tabs" role="tablist" aria-label="商户资料分类" aria-orientation="vertical">${tabs.map(([title,hint],index)=>`<button class="merchant-edit-tab ${index?"":"active"}" type="button" role="tab" id="merchantEditTab${index}" aria-controls="merchantEditPanel${index}" aria-selected="${index===0}" tabindex="${index?-1:0}" data-edit-tab="${index}"><strong>${title}</strong><span>${hint}</span></button>`).join("")}</nav>`}
         ${panel("基础资料",`<div class="form-grid">${field("moreEditName","商户名称 *",item.name,'maxlength="80" required')}${field("moreEditId","商户编号",item.id,"disabled")}
         <div class="field"><span>当前状态</span><div class="merchant-edit-options"><label><input type="radio" name="moreEditStatus" value="正常" ${item.status==="正常"?"checked":""}> 正常</label><label><input type="radio" name="moreEditStatus" value="停用" ${item.status==="停用"?"checked":""}> 停用</label>${!["正常","停用"].includes(item.status)?`<label><input type="radio" name="moreEditStatus" value="${escapeHtml(item.status)}" checked> ${escapeHtml(item.status)}</label>`:""}</div></div>${field("moreEditEmail","联系邮箱",draft.email,'maxlength="120"')}
+        ${inDetail ? field("moreEditOwner","联系人",item.owner) + field("moreEditPhone","联系电话",item.phone) + field("moreEditCreated","创建时间",item.created,"readonly") +
+          `<div class="field wide"><label for="moreEditLoginUrl">商户后台登录地址</label><input class="input mono" id="moreEditLoginUrl" value="https://${escapeHtml(ensureMerchantLoginDomain().loginDomain)}/login" readonly><small>共享入口状态为${escapeHtml(tenantMerchantLoginAccess.loginDomainStatus)}。当前租户下的商户共用此入口。</small></div>` : ""}
         </div>`)}
-        ${panel("业务能力",`<div class="merchant-edit-options">${merchantCapabilityOptions.map((cap,i)=>`<label class="merchant-edit-capability"><input type="checkbox" id="moreEditCap${i}" ${item.capabilities.includes(cap)?"checked":""}> ${cap}</label>`).join("")}</div><p class="inline-note">至少选择一项当前租户已开通的业务能力。</p>`)}
-        ${panel("接入信息",`${renderMerchantIpEditor("moreEditLoginIp","登录 IP 白名单",item.loginWhitelist||"","限制商户后台登录来源；每项填写一个 IP 或网段。全部留空表示不限制。")}${renderMerchantIpEditor("moreEditApiIp","API 请求 IP 白名单",merchantWhitelist(item),"用于商户自有系统下单请求；与登录白名单分开配置。全部留空表示不限制 IP。")}
+        ${panel("业务能力",`<div class="merchant-edit-options">${merchantCapabilityOptions.map((cap,i)=>`<label class="merchant-edit-capability"><input type="checkbox" id="moreEditCap${i}" ${item.capabilities.includes(cap)?"checked":""}> ${cap}</label>`).join("")}</div><p class="inline-note">至少选择一项当前租户已开通的业务能力。</p>${inDetail ? renderVolumeTab(item) + renderWallets(item) : ""}`)}
+        ${panel(inDetail ? "安全配置" : "接入信息",`<span class="merchant-review-note">本次调整 · 登录白名单按后台区分，API 请求单独配置。</span>${inDetail ? `<div class="merchant-security-settings merchant-security-single">${renderLoginWhitelist(item)}</div>` : renderMerchantIpEditor("moreEditLoginIp","商户后台登录 IP 白名单",item.loginWhitelist||"","限制商户后台登录来源；每项填写一个 IP 或网段。全部留空表示不限制。")}${addressEditor}
+          <section class="field"><strong>租户后台登录 IP 白名单</strong><span>适用于当前租户控制台的所有账号，由租户管理员在「系统管理 → 登录安全 → 白名单」维护。</span></section>
+          ${renderMerchantIpEditor("moreEditApiIp","API 请求 IP 白名单",merchantWhitelist(item),"用于商户自有系统下单请求；与登录白名单分开配置。全部留空表示不限制 IP。")}
         `)}
         ${panel("运营配置",`<div class="form-grid">${field("moreEditDeposit","保证金",draft.deposit,'inputmode="decimal"')}${field("moreEditAuditGroup","审核风控群ID",draft.auditGroup,'inputmode="text"')}${field("moreEditPrepaidGroup","独立操作预付群",draft.prepaidGroup)}</div><p class="inline-note">该商户审核消息发送到审核风控群。</p><div class="field"><label for="moreEditUsername">TG username 白名单</label><div class="merchant-edit-chips" id="moreEditUsernames"></div><div class="merchant-edit-add"><input class="input" id="moreEditUsername" placeholder="输入 TG username"><button class="btn" type="button" id="moreEditAddUsername">+ 添加</button></div></div>`)}
         ${panel("Telegram 通知配置",`<div class="form-grid"><div class="field wide"><label>商户通知群</label><div id="moreEditNotifyGroups"></div></div><div class="field"><label for="moreEditBot">通知机器人</label><select class="select" id="moreEditBot"><option value="">请选择通知机器人</option>${originalBot&&!merchantEditBots().some(bot=>bot.id===originalBot)?`<option value="${escapeHtml(originalBot)}" selected disabled>原机器人（已删除）</option>`:""}${merchantEditBots().map(bot=>`<option value="${escapeHtml(bot.id)}" ${bot.id===draft.notifyBotId?"selected":""} ${bot.on?"":"disabled"}>${escapeHtml(bot.name)}${bot.on?"":"（已停用）"}</option>`).join("")}</select><span class="inline-note">仅展示已启用项可选；已停用项灰显</span></div></div><p class="inline-note">下分订单状态变更时推送至商户通知群。</p>
@@ -22018,11 +22069,24 @@ body[data-merchant-ui="management"] .merchant-balance-alert input:disabled{backg
           <p class="inline-note">代收、代付分别按各自的剩余预付和阈值判断。达到或低于阈值时通知一次，恢复后再次达到阈值才重新通知。</p>
           <p class="inline-note">代收、代付消息模板分别在「通知中心」配置；发送机器人和接收群沿用上方商户通知配置。</p>
         </section>`)}
-        </form>`,`<div class="merchant-edit-verification"><label for="moreEditMfa">谷歌验证码 <span aria-hidden="true">*</span></label><input class="input mono" id="moreEditMfa" form="merchantEditForm" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="6 位验证码" aria-describedby="moreEditMfaHint"><small id="moreEditMfaHint">演示：123456</small></div><div class="merchant-edit-footer-actions"><button class="btn" type="button" id="merchantMoreCancel">取消</button><button class="btn primary" type="submit" form="merchantEditForm" id="moreEditSave">保存</button></div>`,"large");
+        </form>`,`<div class="merchant-edit-verification"><label for="moreEditMfa">谷歌验证码 <span aria-hidden="true">*</span></label><input class="input mono" id="moreEditMfa" form="merchantEditForm" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="6 位验证码" aria-describedby="moreEditMfaHint"><small id="moreEditMfaHint">演示：123456</small></div><div class="merchant-edit-footer-actions"><button class="btn" type="button" id="merchantMoreCancel">取消</button><button class="btn primary" type="submit" form="merchantEditForm" id="moreEditSave">保存</button></div>`,"large",inDetail ? merchantDetailTabs() : "");
       const setTab=index=>{
+        if (inDetail) {
+          activeModalTab = merchantDetailSections[index];
+          document.querySelectorAll(".modal-tab[data-tab]").forEach((button,i)=>{
+            button.classList.toggle("active",i===index);
+            button.setAttribute("aria-selected",String(i===index));
+            button.tabIndex=i===index?0:-1;
+          });
+        }
         document.querySelectorAll("[data-edit-tab]").forEach(button=>{const selected=Number(button.dataset.editTab)===index;button.classList.toggle("active",selected);button.setAttribute("aria-selected",String(selected));button.tabIndex=selected?0:-1;});
         document.querySelectorAll("[data-edit-panel]").forEach(section=>{section.hidden=Number(section.dataset.editPanel)!==index;});
       };
+      if (inDetail) {
+        setTab(merchantDetailSections.indexOf(activeModalTab));
+        document.getElementById("merchantEditForm").addEventListener("merchant-section",event=>setTab(event.detail));
+        document.getElementById("saveLoginWhitelist").onclick=()=>validateLoginWhitelist(item);
+      }
       document.querySelectorAll("[data-edit-tab]").forEach(button=>{
         button.addEventListener("click",()=>setTab(Number(button.dataset.editTab)));
         button.addEventListener("keydown",event=>{const index=Number(button.dataset.editTab),keys=["ArrowUp","ArrowDown","ArrowLeft","ArrowRight","Home","End"];if(!keys.includes(event.key))return;event.preventDefault();const next=event.key==="Home"?0:event.key==="End"?tabs.length-1:(index+(["ArrowUp","ArrowLeft"].includes(event.key)?tabs.length-1:1))%tabs.length;setTab(next);document.getElementById(`merchantEditTab${next}`).focus();});
@@ -22041,14 +22105,18 @@ body[data-merchant-ui="management"] .merchant-balance-alert input:disabled{backg
       el("moreEditAddUsername").onclick=()=>addUsername("moreEditUsername",draft.usernames,renderNames);
       el("moreEditUsername").addEventListener("keydown",event=>{if(event.key==="Enter"){event.preventDefault();el("moreEditAddUsername").click();}});
       el("merchantEditForm").noValidate=true;
-      el("merchantEditForm").onsubmit=event=>{
+      let savingPolicy = false;
+      el("merchantEditForm").onsubmit=async event=>{
         event.preventDefault();clearInlineError();if(!merchantMoreAllowed(item,snapshot))return fail("租户、商户或原配置已变化，请重新打开。");
         const name=el("moreEditName").value.trim(),status=document.querySelector('[name="moreEditStatus"]:checked')?.value,capabilities=merchantCapabilityOptions.filter((_,i)=>el(`moreEditCap${i}`).checked);
         if(!name||name.length>80)return fail("请填写商户名称，最多80个字符。","moreEditName");
         if(merchants.some(row=>row!==item&&!row.deletedAt&&row.name===name))return fail("商户名称已存在。","moreEditName");
         if(!status||!(["正常","停用"].includes(status)||status===item.status))return fail("请选择当前状态。");
         if(!capabilities.length)return fail("请至少选择一项业务能力。","moreEditCap0");
-        const lists={};for(const [key,id] of [["login","moreEditLoginIp"],["api","moreEditApiIp"]]){const raw=merchantIpInputValue(id),entries=whitelistEntries(raw);if((raw&&!entries.length)||entries.some(entry=>!merchantEditIpValid(entry)))return fail("请填写有效的 IPv4、IPv6 或 CIDR 网段。",id);if(new Set(entries.map(merchantEditIpIdentity)).size!==entries.length)return fail("IP 或网段不能重复。",id);lists[key]=entries.join("\n");}
+        const contacts = inDetail ? {owner:el("moreEditOwner").value.trim(),phone:el("moreEditPhone").value.trim()} : {};
+        if (inDetail && !contacts.owner && item.owner) return fail("请填写联系人。","moreEditOwner");
+        if (inDetail && !contacts.phone && item.phone) return fail("请填写联系电话。","moreEditPhone");
+        const lists={};for(const [key,id] of [["login",inDetail?"loginWhitelistInput":"moreEditLoginIp"],["api","moreEditApiIp"]]){const raw=merchantIpInputValue(id),entries=whitelistEntries(raw);if((raw&&!entries.length)||entries.some(entry=>!merchantEditIpValid(entry)))return fail("请填写有效的 IPv4、IPv6 或 CIDR 网段。",id);if(new Set(entries.map(merchantEditIpIdentity)).size!==entries.length)return fail("IP 或网段不能重复。",id);lists[key]=entries.join("\n");}
         const next={...draft,email:el("moreEditEmail").value.trim(),deposit:el("moreEditDeposit").value.trim(),auditGroup:el("moreEditAuditGroup").value.trim(),prepaidGroup:el("moreEditPrepaidGroup").value.trim(),notifyBotId:el("moreEditBot").value};
         if(merchantMoreDecimal(next.deposit,2)===null)return fail("保证金须为非负金额，最多2位小数。","moreEditDeposit");
         for(const [key,id] of [["auditGroup","moreEditAuditGroup"],["prepaidGroup","moreEditPrepaidGroup"]])if(next[key]&&!/^-\d+$/.test(next[key]))return fail("请填写有效的 TG 群 ID，或留空。",id);
@@ -22063,11 +22131,31 @@ body[data-merchant-ui="management"] .merchant-balance-alert input:disabled{backg
         }
         if(Object.values(next.balanceAlert).some(settings=>settings.enabled)&&!groups.length)return fail('开启余额预警前，请添加商户通知群。','moreEditNotifyGroups');
         if(!verifyMerchantMfa("moreEditMfa"))return;
+        if (savingPolicy) return;
+        if (sharedPolicy) {
+          const rules = merchantIpInputValue("moreEditAddressIp").split("\n").filter(Boolean);
+          const enabled = el("addressPolicyEnabled").checked;
+          if (enabled !== sharedPolicy.enabled || JSON.stringify(rules) !== JSON.stringify(sharedPolicy.rules)) {
+            if (new Set(rules).size !== rules.length) return fail("地址池白名单规则不能重复。","moreEditAddressIp");
+            const form = event.currentTarget, saveButton = el("moreEditSave");
+            savingPolicy = true;
+            saveButton.disabled = true;
+            try {
+              await portal.saveTenantIpPolicy(merchantProfileTenantId, sharedPolicy, enabled, rules, currentTenantOperator.account, () => {
+                if (!form.isConnected || !merchantMoreAllowed(item,snapshot)) throw Error("租户、商户或原配置已变化，请重新打开。");
+              });
+            } catch (error) {
+              savingPolicy = false;
+              saveButton.disabled = false;
+              return form.isConnected && fail(error.message,"moreEditAddressIp");
+            }
+          }
+        }
         try{groupModel.replace(merchantProfileTenantId,"merchant",item,groups,groupSnapshot);}catch(error){return fail(error.message,"moreEditNotifyGroups");}
         next.notifyGroup=groups.map(row=>row.chatId).join("\n");
         el("moreEditSave").disabled=true;
         merchantCapabilityOptions.forEach((cap,i)=>{if(item.capabilities.includes(cap)!==capabilities.includes(cap)){const cfg=i===0?item.collectConfig:item.payoutConfig;if(cfg)cfg.status=capabilities.includes(cap)?"开启":"未开通";}});
-        Object.assign(item,{name,status,capabilities,email:next.email,loginWhitelist:lists.login,whitelist:lists.api,editProfile:next});
+        Object.assign(item,{...contacts,name,status,capabilities,email:next.email,loginWhitelist:lists.login,whitelist:lists.api,editProfile:next});
         const state=merchantProfileTenantData?.notificationCenter;if(state)state.bots.forEach(row=>{row.merchantIds=(row.merchantIds||[]).filter(id=>id!==item.id);if(row.id===next.notifyBotId)row.merchantIds.push(item.id);});
         finishMerchantMore(item,"修改商户","保存基础资料、业务能力、接入信息、运营配置及 Telegram 通知");
       };
@@ -22386,13 +22474,10 @@ body[data-merchant-ui="management"] .merchant-balance-alert input:disabled{backg
           <table class="mini-table">
             <thead><tr><th>业务</th><th>成交金额</th><th>笔数</th><th>成功率</th><th>主要产品</th></tr></thead>
             <tbody>
-              <tr>
-                <td>${tag("代收业务", "blue")}</td>
-                <td class="mono">${item.volume.collect.amount}</td>
-                <td class="mono">${item.volume.collect.count}</td>
-                <td>${item.volume.collect.rate}</td>
-                <td>${item.volume.collect.product}</td>
-              </tr>
+              ${merchantAssets("collect").map(asset => {
+                const { today } = merchantCurrencySnapshot(item, "collect", asset);
+                return `<tr><td>${tag("代收业务", "blue")}</td><td class="mono">${escapeHtml(today.amount)}</td><td class="mono">${today.count}</td><td>${escapeHtml(today.rate)}</td><td>${escapeHtml(today.product)}</td></tr>`;
+              }).join("")}
               <tr>
                 <td>${tag("代付业务", "purple")}</td>
                 <td class="mono">${item.volume.payout.amount}</td>
@@ -22654,8 +22739,8 @@ body[data-merchant-ui="management"] .merchant-balance-alert input:disabled{backg
         const business = merchantBusinessFunds(item, mode);
         return `<section class="merchant-fund-panel" data-fund-business="${mode}">
           <div class="merchant-fund-panel-head"><div><h3>${business.label}业务资金</h3><span class="muted">对应${business.page}</span></div></div>
-          <div class="merchant-fund-table-wrap"><table class="merchant-fund-table"><colgroup><col style="width:12%"><col style="width:29%"><col style="width:30%"><col style="width:29%"></colgroup><thead><tr><th>币种</th>${business.fields.map(field => `<th>${field.label}${merchantFundHelp(business, field)}</th>`).join("")}</tr></thead><tbody>${["CNY"].map(asset => {
-            const current = merchantBusinessFunds(item, mode);
+          <div class="merchant-fund-table-wrap"><table class="merchant-fund-table"><colgroup><col style="width:12%"><col style="width:29%"><col style="width:30%"><col style="width:29%"></colgroup><thead><tr><th>币种</th>${business.fields.map(field => `<th>${field.label}${merchantFundHelp(business, field)}</th>`).join("")}</tr></thead><tbody>${merchantAssets(mode).map(asset => {
+            const current = merchantBusinessFunds(item, mode, asset);
             return `<tr data-fund-currency="${mode}-${asset}"><td class="mono">${asset}</td>${current.fields.map(field => `<td data-fund-field="${mode}-${field.key}${asset === "CNY" ? "" : `-${asset}`}"><div class="merchant-fund-number"><span class="mono">${escapeHtml(field.value)}</span></div></td>`).join("")}</tr>`;
           }).join("")}</tbody></table></div>
         </section>`;
@@ -23267,7 +23352,7 @@ body[data-merchant-ui="management"] .merchant-balance-alert input:disabled{backg
     function returnFromCapabilityChange(item, capability, source) {
       renderRows();
       if (source === "list" || source.startsWith("business-")) closeModal();
-      else { activeModalTab = "概览"; renderDetailModal(item); }
+      else { activeModalTab = "商户资料"; renderDetailModal(item); }
       const mode = capability === "法币代收" ? "collect" : "payout";
       const target = document.getElementById(`merchant-capability-${source}-${item.id}-${mode}`);
       (target || (source.startsWith("business-") ? document.getElementById("businessMerchantStatus") : source === "list" ? document.getElementById("capabilityFilter") : null))?.focus();
@@ -23536,11 +23621,20 @@ body[data-merchant-ui="management"] .merchant-balance-alert input:disabled{backg
       return viewMap[activeModalTab](item, rateDraft);
     }
 
+    const merchantDetailSections = ["商户资料", "业务能力", "安全配置", "运营配置", "Telegram 通知", "管理员安全", "操作日志"];
+
+    function merchantDetailTabs() {
+      const tabs = merchantDetailSections;
+      return `<div class="modal-tabs" role="tablist" aria-label="商户详情页签" aria-orientation="${matchMedia('(max-width: 640px)').matches ? 'horizontal' : 'vertical'}" data-astryx="Tabs">
+          ${tabs.map((tab) => `<button class="modal-tab ${tab === activeModalTab ? "active" : ""}" type="button" role="tab" aria-selected="${tab === activeModalTab}" tabindex="${tab === activeModalTab ? "0" : "-1"}" id="detail-tab-${tabs.indexOf(tab)}" data-tab="${tab}">${tab}</button>`).join("")}
+        </div>`;
+    }
+
     function openDetail(id) {
       activeBusinessDialogMode = null;
       const item = merchants.find((merchant) => merchant.id === id);
       activeMerchant = item;
-      activeModalTab = "概览";
+      activeModalTab = "商户资料";
       activePayoutTab = "settings";
       activeSecurityTab = "access";
       renderDetailModal(item);
@@ -23549,7 +23643,7 @@ body[data-merchant-ui="management"] .merchant-balance-alert input:disabled{backg
     function renderDetailModal(item, rateDraft) {
       if (activeBusinessDialogMode) return renderBusinessMerchantModal(item, activeBusinessDialogMode, rateDraft);
       document.getElementById("modal").dataset.merchantId = item.id;
-      const tabs = ["概览", "跑量统计", "业务资金", "安全配置", "管理员安全", "操作日志"];
+      if (merchantDetailSections.slice(0,5).includes(activeModalTab)) return openMerchantEdit(item, true);
       document.getElementById("modal").innerHTML = `
         <div class="modal-head" data-astryx="DialogHeader">
           <div>
@@ -23558,9 +23652,7 @@ body[data-merchant-ui="management"] .merchant-balance-alert input:disabled{backg
           </div>
           <div class="merchant-detail-actions"><button class="modal-close" type="button" id="modalClose" aria-label="关闭"><i data-lucide="x"></i></button></div>
         </div>
-        <div class="modal-tabs" role="tablist" aria-label="商户详情页签" data-astryx="Tabs">
-          ${tabs.map((tab) => `<button class="modal-tab ${tab === activeModalTab ? "active" : ""}" type="button" role="tab" aria-selected="${tab === activeModalTab}" tabindex="${tab === activeModalTab ? "0" : "-1"}" data-tab="${tab}">${tab}</button>`).join("")}
-        </div>
+        ${merchantDetailTabs()}
         <div class="modal-body" data-astryx="DialogBody">
           ${detailBody(item, rateDraft)}
         </div>
@@ -23831,17 +23923,28 @@ body[data-merchant-ui="management"] .merchant-balance-alert input:disabled{backg
       document.getElementById("modalClose").addEventListener("click", closeModal);
       document.querySelectorAll(".modal-tab[data-tab]").forEach((btn) => {
         btn.addEventListener("click", () => {
+          const form = document.querySelector('#merchantEditForm[data-in-detail="true"]');
+          const index = merchantDetailSections.indexOf(btn.dataset.tab);
+          if (form && index >= 0 && index < 5) {
+            form.dispatchEvent(new CustomEvent("merchant-section",{detail:index}));
+            return;
+          }
           activeModalTab = btn.dataset.tab;
           renderDetailModal(activeMerchant);
           document.querySelector(`.modal-tab[data-tab="${CSS.escape(activeModalTab)}"]`)?.focus();
         });
         btn.addEventListener("keydown", (event) => {
-          if (!["ArrowLeft", "ArrowRight"].includes(event.key)) return;
+          const vertical = getComputedStyle(btn.parentElement).flexDirection === "column";
+          btn.parentElement.setAttribute("aria-orientation",vertical ? "vertical" : "horizontal");
+          const keys = vertical ? ["ArrowUp","ArrowDown"] : ["ArrowLeft","ArrowRight"];
+          if (![...keys,"Home","End"].includes(event.key)) return;
           event.preventDefault();
-          const tabs = [...document.querySelectorAll(".modal-tab[data-tab]")];
+          const tabs = [...btn.parentElement.querySelectorAll(".modal-tab[data-tab]")];
           const current = tabs.indexOf(btn);
-          const next = event.key === "ArrowRight" ? (current + 1) % tabs.length : (current - 1 + tabs.length) % tabs.length;
+          const next = event.key === "Home" ? 0 : event.key === "End" ? tabs.length-1 :
+            (current + (event.key === keys[1] ? 1 : tabs.length-1)) % tabs.length;
           tabs[next].click();
+          document.querySelector(`.modal-tab[data-tab="${CSS.escape(activeModalTab)}"]`)?.focus();
         });
       });
       document.querySelectorAll("[data-wallet-adjust]").forEach((button) => {
@@ -23943,8 +24046,9 @@ body[data-merchant-ui="management"] .merchant-balance-alert input:disabled{backg
             <div class="field"><label for="businessMerchantStatus">${label}状态</label><select class="select" id="businessMerchantStatus"><option>全部状态</option><option>开启</option><option>暂停</option><option>待配置</option><option>未开通</option></select></div>
             <button class="btn primary" type="submit"><i data-lucide="search"></i>查询</button><button class="btn" type="reset">重置</button>
           </form>
+          ${mode==="collect" && merchantAssets(mode).includes("USDT") ? '<p class="merchant-review-note">本次新增 · USDT 的今日成交、成功率、总额、冻结和可用余额单独列示。</p>' : ''}
           <div class="business-merchant-count" id="businessMerchantCount" role="status"></div>
-          <div class="merchant-table-scroll"><table class="mini-table business-merchant-table"><thead><tr><th>商户</th><th>${label}${mode === "payout" ? "功能" : "状态"}</th>${mode === "payout" ? "<th>手动下单</th><th>单笔费用</th><th>冻结额度</th><th>代付额度</th><th>代付剩余预付</th><th>代付总预付</th>" : "<th>今日成交／成功率</th><th>CNY 总额</th><th>冻结金额</th><th>可用余额</th>"}<th>操作</th></tr></thead><tbody id="businessMerchantRows"></tbody></table></div>
+          <div class="merchant-table-scroll"><table class="mini-table business-merchant-table"><thead><tr><th>商户</th><th>${label}${mode === "payout" ? "功能" : "状态"}</th>${mode === "payout" ? "<th>手动下单</th><th>单笔费用</th><th>冻结额度</th><th>代付额度</th><th>代付剩余预付</th><th>代付总预付</th>" : "<th>今日成交／成功率</th><th>总额</th><th>冻结金额</th><th>可用余额</th>"}<th>操作</th></tr></thead><tbody id="businessMerchantRows"></tbody></table></div>
         </section>`;
       const form = document.getElementById("businessMerchantFilters");
       form.addEventListener("submit", (event) => {event.preventDefault();renderBusinessMerchantRows();});
@@ -23987,11 +24091,13 @@ body[data-merchant-ui="management"] .merchant-balance-alert input:disabled{backg
       document.getElementById("businessMerchantRows").innerHTML = rows.map((item) => {
         const cfg = mode === "collect" ? item.collectConfig : item.payoutConfig;
         const enabled = item.capabilities.includes(businessMerchantCapability(mode));
-        const volume = mode === "collect" ? item.volume.collect : item.volume.payout;
+
         const wallet = walletRow(item, `${label}钱包`, "CNY");
         if (mode === "payout") return renderDirectPayoutRow(item, enabled, wallet);
+        const snapshots = merchantAssets(mode).map(asset => merchantCurrencySnapshot(item, mode, asset));
+        const amountCells = [2, 3, 4].map(index => `<td><div class="stack">${snapshots.map(({row}) => `<span class="mono" data-collect-currency="${row[0]}">${row[0]} ${escapeHtml(row[index])}</span>`).join("")}</div></td>`).join("");
         const action = (target, text) => `<button class="link-btn" type="button" data-business-merchant-open="${escapeHtml(item.id)}" data-business-target="${target}" aria-label="${escapeHtml(item.name)} ${text}" ${enabled ? "" : "disabled"}>${text}</button>`;
-        return `<tr data-business-merchant-row="${escapeHtml(item.id)}"><td><div class="stack"><strong>${escapeHtml(item.name)}</strong><span class="mono muted">${escapeHtml(item.id)}</span></div></td><td><div class="stack"><label class="merchant-business-capability">${renderMerchantCapabilitySwitch(item, businessMerchantCapability(mode), `business-${mode}`)}<span>${enabled ? "已开通" : "未开通"}</span></label>${enabled ? `<span class="muted">${escapeHtml(cfg.status)}</span>` : ""}</div></td><td><div class="stack"><span class="mono">${escapeHtml(volume.amount)}</span><span class="muted">${escapeHtml(volume.rate)}</span></div></td><td class="mono">${escapeHtml(wallet[2])}</td><td class="mono">${escapeHtml(wallet[3])}</td><td class="mono">${escapeHtml(wallet[4])}</td>${mode === "payout" ? `<td class="mono">${escapeHtml(cfg.singleFee)}</td>` : ""}<td><div class="ops">${mode === "collect" ? `<button class="btn primary" type="button" data-business-merchant-open="${escapeHtml(item.id)}" data-business-target="products" aria-label="${escapeHtml(item.name)} 代收产品" ${enabled ? "" : "disabled"}>代收产品</button><button class="btn collect-action-test" type="button" data-business-merchant-open="${escapeHtml(item.id)}" data-business-target="test" aria-label="${escapeHtml(item.name)} 测试下单" ${enabled ? "" : "disabled"}>测试下单</button><button class="btn collect-action-integration" type="button" data-business-merchant-open="${escapeHtml(item.id)}" data-business-target="integration" aria-label="${escapeHtml(item.name)} 对接" ${enabled ? "" : "disabled"}>对接</button>` : `${action("settings", "配置")}${action("rates", "产品费率")}${action("integration", "对接信息")}`}</div></td></tr>`;
+        return `<tr data-business-merchant-row="${escapeHtml(item.id)}"><td><div class="stack"><strong>${escapeHtml(item.name)}</strong><span class="mono muted">${escapeHtml(item.id)}</span></div></td><td><div class="stack"><label class="merchant-business-capability">${renderMerchantCapabilitySwitch(item, businessMerchantCapability(mode), `business-${mode}`)}<span>${enabled ? "已开通" : "未开通"}</span></label>${enabled ? `<span class="muted">${escapeHtml(cfg.status)}</span>` : ""}</div></td><td><div class="stack">${snapshots.map(({today}) => `<span class="mono">${escapeHtml(today.amount)} <span class="muted">${escapeHtml(today.rate)}</span></span>`).join("")}</div></td>${amountCells}${mode === "payout" ? `<td class="mono">${escapeHtml(cfg.singleFee)}</td>` : ""}<td><div class="ops">${mode === "collect" ? `<button class="btn primary" type="button" data-business-merchant-open="${escapeHtml(item.id)}" data-business-target="products" aria-label="${escapeHtml(item.name)} 代收产品" ${enabled ? "" : "disabled"}>代收产品</button><button class="btn collect-action-test" type="button" data-business-merchant-open="${escapeHtml(item.id)}" data-business-target="test" aria-label="${escapeHtml(item.name)} 测试下单" ${enabled ? "" : "disabled"}>测试下单</button><button class="btn collect-action-integration" type="button" data-business-merchant-open="${escapeHtml(item.id)}" data-business-target="integration" aria-label="${escapeHtml(item.name)} 对接" ${enabled ? "" : "disabled"}>对接</button>` : `${action("settings", "配置")}${action("rates", "产品费率")}${action("integration", "对接信息")}`}</div></td></tr>`;
       }).join("") || `<tr><td colspan="${mode === "payout" ? 10 : 7}"><div class="empty-state">暂无符合条件的${label}商户</div></td></tr>`;
       if (returnButton) merchantModalReturnFocus = [...document.querySelectorAll("[data-business-merchant-open]")].find(button => button.dataset.businessMerchantOpen === returnButton.id && button.dataset.businessTarget === returnButton.target) || document.getElementById("businessMerchantKeyword");
     }

@@ -267,10 +267,11 @@
         ()=>api.changeIpRule(token,current,null),'确认删除');
     }
     if(b.dataset.action==='ip-settings'){
+      const originalPolicy = v.ipPolicy;
       modal('编辑登录 IP 白名单',field('白名单状态',select('enabled',['未启用','已启用']))+
         field('允许的 IPv4 地址或 CIDR 网段（每行一条）','<textarea name="rules" rows="5" placeholder="203.0.113.24">'+esc(v.ipPolicy.rules.join('\n'))+'</textarea>')+
         '<p class="muted">当前来源 IP（演示） '+esc(v.ipPolicy.sourceIp)+'。启用后，本租户地址后台的所有账号共用此规则。</p>',
-        data=>api.saveIpPolicy(token,data.get('enabled')==='已启用',data.get('rules').split(/\r?\n/)),'保存');
+        data=>api.saveIpPolicy(token,data.get('enabled')==='已启用',data.get('rules').split(/\r?\n/),originalPolicy),'保存');
       dialog.querySelector('[name=enabled]').value=v.ipPolicy.enabled?'已启用':'未启用';
     }
   };

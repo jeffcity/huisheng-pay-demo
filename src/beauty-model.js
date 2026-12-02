@@ -8,7 +8,7 @@
     let saved = {};
     try { saved = JSON.parse(owner.localStorage.getItem(key) || '{}'); } catch {}
     if (!saved || typeof saved !== 'object' || Array.isArray(saved)) saved = {};
-    const grants = new Map(Object.entries(saved).filter(([id, value]) => /^HS-TEN-[A-Z0-9-]+$/.test(id) && value === true));
+    const grants = new Map(Object.entries({'HS-TEN-001':true, ...saved}).filter(([id, value]) => /^HS-TEN-[A-Z0-9-]+$/.test(id) && typeof value === 'boolean'));
     const listeners = new Set();
     let currentTenantId = 'HS-TEN-001';
     function portalHost(id) {
@@ -50,7 +50,7 @@
       if (!next || typeof next !== 'object' || Array.isArray(next)) next = {};
       const ids = new Set([...grants.keys(), ...Object.keys(next)]);
       ids.forEach(id => {
-        const enabled = next[id] === true;
+        const enabled = (next[id] ?? (id === 'HS-TEN-001')) === true;
         if ((grants.get(id) === true) === enabled) return;
         grants.set(id, enabled);
         listeners.forEach(fn => fn(id, enabled));

@@ -336,5 +336,37 @@
     "hidden": true,
     "sourceName": "美人桥业务 / 钱包流水",
     "navId": "admin-beauty-wallet-management"
+  },
+  "usdt-recharge-orders": {
+    "label": "数字货币代收订单",
+    "group": "业务运营",
+    "module": "usdt",
+    "sourceKey": "usdt",
+    "sourceName": "业务运营 / 数字货币代收订单",
+    "initialHash": "usdt-recharge-orders"
+  },
+  "usdt-merchant-withdrawals": {
+    "label": "商户下分",
+    "group": "商户运营",
+    "module": "usdt",
+    "sourceKey": "usdt",
+    "sourceName": "商户运营 / 商户下分",
+    "initialHash": "usdt-merchant-withdrawals"
+  },
+  "usdt-merchant-fees": {
+    "label": "商户手续费配置",
+    "group": "商户运营",
+    "module": "usdt",
+    "sourceKey": "usdt",
+    "sourceName": "商户运营 / 商户手续费配置",
+    "initialHash": "usdt-merchant-fees"
+  },
+  "usdt-merchant-rates": {
+    "label": "汇率配置",
+    "group": "商户运营",
+    "module": "usdt",
+    "sourceKey": "merchant-rates",
+    "sourceName": "商户运营 / 汇率配置",
+    "initialHash": "usdt-merchant-rates"
   }
 }

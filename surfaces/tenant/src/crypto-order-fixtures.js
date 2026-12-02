@@ -1,0 +1,14 @@
+window.HSTenantCryptoOrders = [
+      {idx:1,plat:"HS20260727001",channel:"CH202607270001",merch:"M202607270001",name:"M00000306",merchantName:"远航演示商户",merchantNo:"M00000306",cur:"TRX",amt:"1,500.000000",fee:"15.000000",rate:"—",floatRate:"—",floatAmount:"—",protocol:"TRON",ipWhite:"是",pool:"普通池",real:"1,500.000000",addr:"TXk9rFDEMORechargeAddress000001f3Qz",payAddr:"TNp2mKDEMORechargeAddress000002k8Wd",hash:"a8f211111111111111111111111111111111111111111111111111111111d71c",status:"支付成功",cls:"success",notify:"通知成功",payTime:"2026/07/27 10:23:15",callbackTime:"2026/07/27 10:23:19",remark:"",ip:"203.0.113.21",time:"2026/07/27 10:20:03"},
+      {idx:2,plat:"HS20260727002",channel:"CH202607270002",merch:"M202607270002",name:"M00000306",merchantName:"远航演示商户",merchantNo:"M00000306",cur:"TRX",amt:"200.500000",fee:"2.005000",rate:"—",floatRate:"—",floatAmount:"—",protocol:"TRON",ipWhite:"是",pool:"普通池",real:"—",addr:"TNp2mKDEMORechargeAddress000002k8Wd",payAddr:"—",hash:"—",status:"待支付",cls:"warning",notify:"未通知",payTime:"—",callbackTime:"—",remark:"",ip:"203.0.113.87",time:"2026/07/27 11:05:42"},
+      {idx:3,plat:"HS20260727003",channel:"CH202607270003",merch:"M202607270003",name:"M00000284",merchantName:"北辰演示商户",merchantNo:"M00000284",cur:"TRX",amt:"50.000000",fee:"0.500000",rate:"—",floatRate:"—",floatAmount:"—",protocol:"TRON",ipWhite:"否",pool:"普通池",real:"—",addr:"TQw7nLDEMORechargeAddress000003m2Xa",payAddr:"—",hash:"—",status:"支付失败",cls:"danger",notify:"通知成功",payTime:"—",callbackTime:"2026/07/27 09:16:01",remark:"付款地址命中风险名单",ip:"198.51.100.32",time:"2026/07/27 09:15:33"},
+      {idx:4,plat:"HS20260726015",channel:"CH202607260015",merch:"M202607260015",name:"M00000140",merchantName:"星河演示商户",merchantNo:"M00000140",cur:"USDT",amt:"500.000000",fee:"5.000000",rate:"—",floatRate:"—",floatAmount:"—",protocol:"TRC20",ipWhite:"否",pool:"普通池",real:"500.000000",addr:"TYu3qHDEMORechargeAddress000006n5Rb",payAddr:"TNq4mLDEMORechargeAddress000007Y2wK",hash:"e7233333333333333333333333333333333333333333333333333333333316af",status:"支付成功",cls:"success",notify:"通知成功",payTime:"2026/07/26 16:42:08",callbackTime:"2026/07/26 16:42:11",remark:"",ip:"192.0.2.55",time:"2026/07/26 16:40:12"},
+      {
+        idx: 5, plat: "HS-RECHARGE-DEMO-006", channel: "—", merch: "M-RECHARGE-DEMO-006",
+        name: "演示商户 / M-DEMO-006", merchantName: "演示商户", merchantNo: "M-DEMO-006", cur: "USDT", amt: "2.00", fee: "0.00", rate: "6.73",
+        floatRate: "—", floatAmount: "—", protocol: "TRC20", ipWhite: "是", pool: "普通池",
+        real: "2.00", addr: "TDEMORechargeReceiver000006", payAddr: "TDEMORechargeReceiver000006",
+        hash: "—", status: "已过期", cls: "expired", notify: "未通知", payTime: "—",
+        callbackTime: "—", remark: "", ip: "192.0.2.66", time: "2026/08/11 11:05:42"
+      }
+    ];

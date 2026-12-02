@@ -43,7 +43,7 @@ test('查询和导出在所有页面之间按租户、路由和CNY隔离',()=>{
    const own=model.fixtures(route,tenant),foreign={...own[0],tenantId:'HS-TEN-017',remark:'FOREIGN-RECORD'},hidden={...own[0],currency:'USDT',remark:'HIDDEN-CURRENCY'};
    const mixed=[...all,foreign,hidden],result=model.query(mixed,route,tenant,{currency:'CNY'});
    assert.equal(result.length,own.length,route);assert(result.every(r=>r.route===route&&r.tenantId===tenant&&r.currency==='CNY'));
-   assert.equal(model.query(mixed,route,tenant,{currency:'USDT'}).length,0);assert.equal(model.query(mixed,route,tenant,{currency:'TRX'}).length,0);
+   assert.equal(model.query(mixed,route,tenant,{currency:'USDT'}).length,1);assert.equal(model.query(mixed,route,tenant,{currency:'TRX'}).length,0);
    const csv=model.csv(mixed,route,tenant);assert(!csv.includes('FOREIGN-RECORD'));assert(!csv.includes('HIDDEN-CURRENCY'));
    assert(!csv.includes('代理费'));if(model===daily){for(const key of ['agentFee','merchantAgentFee','channelAgentFee']){assert.equal(model.totals(own,route,tenant)[key],undefined);assert(own.every(row=>!Object.hasOwn(row,key)));}}
    assert.equal(csv.split('\r\n').length,own.length+(model===daily?2:1),route);
@@ -108,4 +108,20 @@ test('页面脚本编译有效，备注之外无资金写入或远程请求',()=
  assert.match(html,/if\(!scopeValid\(\)\)\{toast\('租户已切换，备注未保存'/);
  assert.match(html,/if\(!scopeValid\(\)\)\{render\(\);return\}const rows=filtered/);
  assert.match(html,/remarkStorageKey='huisheng-demo:'\+tenantId/);
+});
+
+test('各币种报表查询、合计和导出只使用选中币种',()=>{
+ for(const [model] of allModels)for(const [route,config] of Object.entries(model.configs)){
+  const currencies=['CNY','USDT','TRX'];
+  const rows=currencies.flatMap(c=>model.fixtures(route,tenant,c));
+  for(const currency of currencies){
+   const own=model.query(rows,route,tenant,{currency});
+   if(config.prepayReport&&currency!=='CNY'){assert.equal(own.length,0);continue;}
+   assert(own.length>0);assert(own.every(r=>r.currency===currency));
+   const csv=model.csv(rows,route,tenant,currency);
+   assert.equal(csv.split('\r\n').length,own.length+(model===daily?2:1));
+   if(model===daily)assert.equal(model.totals(rows,route,tenant,currency).amount,own.reduce((sum,r)=>sum+r.amount,0));
+   else assert(csv.includes('"'+currency+'"'));
+  }
+ }
 });

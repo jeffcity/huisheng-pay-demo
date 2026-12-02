@@ -149,7 +149,7 @@ export default function App() {
                 </SubMenu>
               ))}
               {group.items?.map((item, itemIndex) => (
-                <MenuItem key={item.module}><span className={'platform-nav-icon is-small tone-' + (groupIndex + itemIndex + 1) % 7} aria-hidden="true">{MODULE_ICON[item.module] || <IconCommon />}</span><span>{item.label}</span></MenuItem>
+                <MenuItem key={item.module} className={['tenant-list','exchange-rates'].includes(item.module) ? 'platform-review-item' : undefined}><span className={'platform-nav-icon is-small tone-' + (groupIndex + itemIndex + 1) % 7} aria-hidden="true">{MODULE_ICON[item.module] || <IconCommon />}</span><span>{item.label}</span></MenuItem>
               ))}
             </ItemGroup>
           ))}

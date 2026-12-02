@@ -1,0 +1,1798 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>USDT 代收</title>
+<style>
+    :root {
+      --primary: #409eff;
+      --primary-hover: #66b1ff;
+      --primary-active: #3a8ee6;
+      --danger: #f56c6c;
+      --warning: #e6a23c;
+      --success: #67c23a;
+      --info: #909399;
+      --page: #f2f5f8;
+      --surface: #ffffff;
+      --surface-soft: #f5f7fa;
+      --text: #303133;
+      --regular: #606266;
+      --muted: #909399;
+      --placeholder: #c0c4cc;
+      --line: #ebeef5;
+      --control-line: #dcdfe6;
+      --sidebar-width: 200px;
+      --header-height: 56px;
+      --tabs-height: 40px;
+      --title-height: 64px;
+      --radius: 4px;
+      --font-ui: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
+        "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      --shadow-float: 0 4px 14px rgba(0, 0, 0, 0.12);
+    }
+
+    * { box-sizing: border-box; }
+    html, body { margin: 0; min-height: 100%; }
+    body {
+      min-width: 0;
+      color: var(--regular);
+      background: var(--page);
+      font: 14px/1.5 var(--font-ui);
+    }
+    button, input, select { font: inherit; }
+    button, a, select { cursor: pointer; }
+    button:focus-visible,
+    input:focus-visible,
+    select:focus-visible,
+    a:focus-visible {
+      outline: 2px solid #79bbff;
+      outline-offset: 2px;
+    }
+    button:disabled { cursor: not-allowed; opacity: .55; }
+    .page {
+      min-height: calc(100vh - var(--header-height) - var(--tabs-height) - var(--title-height));
+      padding: 32px 31px;
+      background: var(--page);
+    }
+    .panel {
+      min-height: 560px;
+      padding: 20px;
+      overflow: hidden;
+      background: #fff;
+      border-radius: var(--radius);
+    }
+
+    .filters {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 14px 28px;
+    }
+    .filters.two-line { max-width: 1480px; }
+    .filters.withdraw-filters { column-gap: 18px; }
+    .withdraw-auto-refresh {
+      min-height: 34px;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      white-space: nowrap;
+    }
+    .withdraw-auto-refresh-label { color: var(--regular); }
+    .withdraw-auto-refresh-help {
+      position: relative;
+      width: 16px;
+      height: 16px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex: 0 0 auto;
+      padding: 0;
+      color: var(--muted);
+      background: #fff;
+      border: 1px solid #b8c0cc;
+      border-radius: 50%;
+      font-size: 11px;
+      font-weight: 600;
+      line-height: 1;
+      cursor: help;
+    }
+    .withdraw-auto-refresh-help::before,
+    .withdraw-auto-refresh-help::after {
+      position: absolute;
+      z-index: 20;
+      left: 50%;
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transition: opacity .16s ease, transform .16s ease, visibility .16s ease;
+    }
+    .withdraw-auto-refresh-help::before {
+      content: "";
+      bottom: calc(100% + 3px);
+      border: 5px solid transparent;
+      border-top-color: #303133;
+      transform: translate(-50%, 4px);
+    }
+    .withdraw-auto-refresh-help::after {
+      content: attr(data-tooltip);
+      bottom: calc(100% + 13px);
+      width: max-content;
+      max-width: 240px;
+      padding: 8px 10px;
+      color: #fff;
+      background: #303133;
+      border-radius: 4px;
+      box-shadow: var(--shadow-float);
+      font-size: 12px;
+      font-weight: 400;
+      line-height: 1.5;
+      white-space: normal;
+      transform: translate(-50%, 4px);
+    }
+    .withdraw-auto-refresh-help:hover::before,
+    .withdraw-auto-refresh-help:hover::after,
+    .withdraw-auto-refresh-help:focus-visible::before,
+    .withdraw-auto-refresh-help:focus-visible::after {
+      opacity: 1;
+      visibility: visible;
+      transform: translate(-50%, 0);
+    }
+    .withdraw-auto-refresh-status { min-width: 136px; color: var(--muted); font-size: 12px; }
+    .withdraw-summary {
+      margin: 16px 0;
+      overflow-x: auto;
+      background: #fff;
+      border-top: 1px solid #edf1f6;
+      border-bottom: 1px solid #edf1f6;
+    }
+    .withdraw-summary-strip {
+      min-width: 1320px;
+      min-height: 58px;
+      display: flex;
+      align-items: center;
+    }
+    .withdraw-summary-item { min-width: 164px; padding: 0 16px; border-right: 1px solid #edf1f6; }
+    .withdraw-summary-item:first-child { min-width: 210px; }
+    .withdraw-summary-item:last-child { border-right: 0; }
+    .withdraw-summary-label { display: block; color: var(--regular); white-space: nowrap; }
+    .withdraw-summary-values { display: flex; gap: 10px; margin-top: 5px; white-space: nowrap; }
+    .withdraw-summary-value { color: var(--text); font-weight: 600; font-variant-numeric: tabular-nums; }
+    .withdraw-summary-value em { margin-right: 3px; color: var(--muted); font-size: 11px; font-style: normal; font-weight: 400; }
+    .withdraw-summary-value.done { color: var(--success); }
+    .withdraw-summary-value.pending { color: var(--warning); }
+    .withdraw-summary-value.cancelled { color: var(--danger); }
+    .withdraw-summary-value.amount { color: #2d78d1; }
+    .withdraw-summary-note { display: block; margin-top: 4px; color: var(--muted); font-size: 11px; white-space: nowrap; }
+    .field {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      min-height: 34px;
+    }
+    .field label {
+      color: var(--regular);
+      white-space: nowrap;
+    }
+    .control {
+      height: 32px;
+      padding: 0 11px;
+      color: var(--regular);
+      background: #fff;
+      border: 1px solid var(--control-line);
+      border-radius: var(--radius);
+      transition: border-color .18s ease, box-shadow .18s ease;
+    }
+    .control:hover { border-color: #c0c4cc; }
+    .control:focus { border-color: var(--primary); box-shadow: 0 0 0 2px rgba(64,158,255,.12); }
+    input.control { width: 202px; }
+    select.control { width: 160px; }
+    .control::placeholder { color: var(--placeholder); }
+    .range {
+      width: 360px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: space-between;
+      color: var(--placeholder);
+    }
+    .range strong { color: var(--regular); font-weight: 400; }
+
+    .btn {
+      height: 34px;
+      padding: 0 16px;
+      color: var(--regular);
+      background: #fff;
+      border: 1px solid var(--control-line);
+      border-radius: var(--radius);
+      font-weight: 500;
+      transition: color .18s ease, background-color .18s ease, border-color .18s ease;
+    }
+    .btn:hover { color: var(--primary); border-color: #9ac7f7; background: #ecf5ff; }
+    .btn.primary { color: #fff; background: var(--primary); border-color: var(--primary); }
+    .btn.primary:hover { background: var(--primary-hover); border-color: var(--primary-hover); }
+    .btn.danger { color: #fff; background: var(--danger); border-color: var(--danger); }
+    .btn.danger:hover { background: #f78989; border-color: #f78989; }
+    .btn.warning { color: #fff; background: var(--warning); border-color: var(--warning); }
+    .btn.warning:hover { background: #ebb563; border-color: #ebb563; }
+    .btn.success { color: #fff; background: var(--success); border-color: var(--success); }
+    .btn.small { height: 28px; padding: 0 11px; font-size: 13px; }
+    .button-row { display: flex; gap: 12px; align-items: center; }
+
+    .summary {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 14px 28px;
+      margin-top: 35px;
+      color: var(--regular);
+    }
+    .summary strong { margin-left: 5px; font-weight: 600; }
+    .red { color: var(--danger); }
+    .green { color: var(--success); }
+    .blue { color: var(--primary); }
+    .warning-text { color: var(--warning); }
+    .action-line { margin-top: 25px; }
+
+    .stats-ribbon {
+      min-height: 46px;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      align-items: center;
+      margin-top: 24px;
+      padding: 0 24px;
+      background: #eef3fb;
+      border-radius: 12px;
+      color: var(--text);
+      text-align: center;
+      font-size: 15px;
+    }
+    .stats-ribbon strong { margin-left: 6px; font-size: 18px; font-weight: 500; }
+
+    .recharge-states {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(160px, 1fr));
+      gap: 14px;
+      margin: 20px 0 14px;
+    }
+    .recharge-state {
+      min-height: 86px;
+      padding: 16px;
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      box-shadow: 0 2px 8px rgba(35, 62, 96, .035);
+    }
+    .recharge-state span { display: block; color: var(--regular); }
+    .recharge-state strong {
+      display: block;
+      margin-top: 4px;
+      color: var(--primary);
+      font-size: 25px;
+      font-weight: 500;
+    }
+    .recharge-state.review strong { color: var(--warning); }
+    .recharge-state.done strong { color: var(--success); }
+    .recharge-summary {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      min-height: 48px;
+      margin-bottom: 14px;
+      padding: 9px 14px;
+      background: #fff;
+      border: 1px solid var(--line);
+    }
+    .recharge-metric {
+      display: flex;
+      align-items: baseline;
+      gap: 6px;
+      padding-right: 18px;
+      margin: 2px 18px 2px 0;
+      border-right: 1px solid var(--line);
+      white-space: nowrap;
+    }
+    .recharge-metric:last-child { padding-right: 0; margin-right: 0; border-right: 0; }
+    .recharge-metric strong { font-size: 15px; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+    .recharge-empty { height: 120px; color: var(--muted); text-align: center; }
+
+    .subtabs {
+      display: flex;
+      gap: 36px;
+      height: 40px;
+      align-items: flex-start;
+      border-bottom: 1px solid var(--control-line);
+    }
+    .subtab {
+      position: relative;
+      height: 40px;
+      padding: 6px 0 0;
+      color: var(--text);
+      background: transparent;
+      border: 0;
+      font-weight: 600;
+    }
+    .subtab.active { color: var(--primary); }
+    .subtab.active::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: -1px;
+      height: 2px;
+      background: var(--primary);
+    }
+
+    .table-wrap {
+      position: relative;
+      margin-top: 30px;
+      overflow-x: auto;
+      border-top: 1px solid var(--line);
+      border-left: 1px solid var(--line);
+      scrollbar-color: #c7ccd3 #f3f4f6;
+      scrollbar-width: thin;
+    }
+    .crypto-rate-table th:last-child,
+    .crypto-rate-table td:last-child {
+      position: sticky;
+      right: 0;
+      z-index: 2;
+      background: #fff;
+      box-shadow: -8px 0 10px -10px rgba(35, 62, 96, .45);
+    }
+    .crypto-rate-table th:last-child { z-index: 3; background: #fafafa; }
+    .crypto-order-table { min-width: 3310px; }
+    .crypto-order-table .crypto-order-hash { overflow: hidden; text-overflow: ellipsis; }
+    .crypto-order-table .crypto-order-actions {
+      position: sticky;
+      right: 0;
+      z-index: 1;
+      background: #fff;
+      box-shadow: -8px 0 10px -10px rgba(35, 62, 96, .45);
+    }
+    .crypto-order-table tbody tr:nth-child(even) .crypto-order-actions { background: #fcfcfd; }
+    .crypto-order-table tbody tr:hover .crypto-order-actions { background: #f5faff; }
+    .crypto-order-actions .btn.small { margin-left: 12px; }
+    .crypto-repair-dialog {
+      width: min(900px, calc(100% - 32px));
+      max-height: calc(100% - 32px);
+      padding: 0;
+      color: var(--regular);
+      border: 0;
+      border-radius: 6px;
+      box-shadow: 0 12px 40px rgba(0, 0, 0, .22);
+    }
+    .crypto-repair-dialog::backdrop { background: rgba(0, 0, 0, .46); }
+    dialog[open][aria-labelledby="cryptoOrderDetailTitle"] { display:grid; grid-template-columns:clamp(88px,17%,140px) minmax(0,1fr); grid-template-rows:auto minmax(0,1fr) auto; height:min(680px,calc(100% - 32px)); }
+    [aria-labelledby="cryptoOrderDetailTitle"] > header { grid-column:1/-1;grid-row:1; }
+    [aria-labelledby="cryptoOrderDetailTitle"] > footer { grid-column:1/-1;grid-row:3; }
+    .crypto-detail-tabs { grid-column:1;grid-row:2;display:flex;flex-direction:column;gap:6px;padding:8px 4px;border-right:1px solid var(--line);overflow:auto; }
+    .crypto-detail-tabs .btn {min-height:36px; flex:none;white-space:normal;}
+
+    .crypto-detail-tabs [aria-pressed="true"] { background:var(--primary); color:white; }
+    .crypto-detail-content { grid-column:2; grid-row:2; min-width:0; overflow:auto; padding-bottom:16px; }
+    @media (max-width:640px) {
+      dialog[open][aria-labelledby="cryptoOrderDetailTitle"] {grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr) auto}
+      .crypto-detail-tabs {grid-row:2;flex-direction:row;border:0;border-bottom:1px solid var(--line)}
+      .crypto-detail-content {grid-column:1;grid-row:3}
+      [aria-labelledby="cryptoOrderDetailTitle"] > footer {grid-row:4}
+    }
+    .crypto-detail-content h3 { font-size:15px; margin:16px; }
+    .crypto-order-detail-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
+      gap: 0;
+      margin: 0 16px;
+      border-top: 1px solid var(--line);
+      border-left: 1px solid var(--line);
+    }
+    .crypto-order-detail-grid > div { padding: 10px 12px; border: solid var(--line); border-width: 0 1px 1px 0; }
+    .crypto-order-detail-grid dt { font-weight: 600; }
+    .crypto-order-detail-grid dd { margin: 5px 0 0; overflow-wrap: anywhere; white-space: pre-wrap; }
+    .crypto-order-empty { text-align: center; color: var(--muted); }
+    .crypto-repair-dialog .modal-header { min-height: 54px; padding: 0 16px; border-bottom: 0; }
+    .crypto-repair-dialog .modal-header h2 { font-weight: 600; }
+    .crypto-repair-body { padding: 0 16px 20px; }
+    .crypto-repair-summary {
+      margin: 0 0 20px;
+      padding: 14px 16px;
+      display: grid;
+      gap: 7px 12px;
+      grid-template-columns: minmax(110px, 150px) minmax(0, 1fr);
+      background: #f4f6fa;
+      border-radius: 4px;
+    }
+    .crypto-repair-summary dd { margin: 0; overflow-wrap: anywhere; }
+    .crypto-repair-summary .link { margin-left: 8px; }
+    .crypto-repair-table-wrap { overflow: auto; border: 1px solid var(--line); }
+    .crypto-repair-table { min-width: 640px; }
+    .crypto-repair-table th, .crypto-repair-table td {
+      height: 38px;
+      padding: 8px;
+      text-align: center;
+      white-space: normal;
+      overflow-wrap: anywhere;
+    }
+    .crypto-repair-table th:nth-child(5), .crypto-repair-table th:nth-child(6) { width: 20%; }
+    .crypto-repair-table th:last-child { width: 15%; }
+    .crypto-repair-table td:last-child { overflow-wrap: normal; }
+    .crypto-repair-fields { margin: 20px 0 0; padding-top: 18px; border-top: 1px solid var(--line); }
+    .crypto-repair-field {
+      display: grid;
+      grid-template-columns: 100px minmax(0, 1fr);
+      gap: 10px;
+      align-items: start;
+      margin-bottom: 12px;
+    }
+    .crypto-repair-field > label { padding-top: 8px; text-align: right; }
+    .crypto-repair-required { color: var(--danger); }
+    .crypto-repair-field > input { width: 100%; }
+    .crypto-repair-stepper { display: flex; }
+    .crypto-repair-stepper .control {
+      flex: 1;
+      min-width: 0;
+      border-radius: 0;
+      text-align: center;
+      appearance: textfield;
+    }
+    .crypto-repair-stepper input::-webkit-inner-spin-button,
+    .crypto-repair-stepper input::-webkit-outer-spin-button { appearance: none; }
+    .crypto-repair-stepper .btn { padding: 0 11px; background: #f5f7fa; }
+    .crypto-repair-stepper .btn:first-child { border-right: 0; border-radius: 4px 0 0 4px; }
+    .crypto-repair-stepper .btn:last-child { border-left: 0; border-radius: 0 4px 4px 0; }
+    .crypto-repair-remark { position: relative; }
+    .crypto-repair-remark textarea.control {
+      display: block;
+      width: 100%;
+      height: auto;
+      min-height: 74px;
+      padding: 8px 10px 25px;
+      resize: vertical;
+    }
+    .crypto-repair-counter { position: absolute; right: 9px; bottom: 6px; color: var(--muted); font-size: 12px; }
+    .crypto-repair-address {
+      margin-top: 28px;
+      padding: 14px 16px;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      background: #f8fafc;
+    }
+    .crypto-repair-address h3 { display: inline; margin: 0 8px 0 0; font-size: 14px; color: var(--text); }
+    .crypto-repair-address h3::before { content: "•"; margin-right: 6px; color: var(--primary); }
+    .crypto-repair-address small, .crypto-repair-address p { color: var(--muted); font-size: 12px; }
+    .crypto-repair-lookup { display: flex; gap: 8px; align-items: center; margin-top: 12px; }
+    .crypto-repair-lookup label, .crypto-repair-lookup button { flex-shrink: 0; }
+    .crypto-repair-lookup input { flex: 1; min-width: 0; }
+    .crypto-repair-address p { margin: 12px 0 0; }
+    .crypto-repair-error { margin: 6px 0 0; color: #c45656; font-size: 12px; }
+    .crypto-repair-error:empty { display: none; }
+    .crypto-repair-footer { display: flex; justify-content: flex-end; gap: 10px; padding: 12px 16px 18px; }
+    .crypto-order-table .crypto-order-rate,
+    .crypto-order-table .crypto-order-float-rate,
+    .crypto-order-table .crypto-order-float-amount {
+      font-variant-numeric: tabular-nums;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+      color: var(--regular);
+      font-size: 13px;
+    }
+    th, td {
+      height: 62px;
+      padding: 9px 12px;
+      border-right: 1px solid var(--line);
+      border-bottom: 1px solid var(--line);
+      text-align: left;
+      vertical-align: middle;
+      white-space: nowrap;
+    }
+    th {
+      height: 40px;
+      color: var(--muted);
+      background: #fff;
+      font-weight: 600;
+    }
+    tbody tr:nth-child(even) { background: #fcfcfd; }
+    tbody tr:hover { background: #f5faff; }
+    .cell-center { text-align: center; }
+    .wrap { white-space: normal; line-height: 1.55; }
+    .ellipsis {
+      max-width: 150px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      height: 24px;
+      padding: 0 9px;
+      border-radius: 12px;
+      color: var(--regular);
+      background: #f1f3f5;
+    }
+    .tag.success { color: #529b2e; background: #f0f9eb; }
+    .tag.warning { color: #b88230; background: #fdf6ec; }
+    .tag.danger { color: #c45656; background: #fef0f0; }
+    .link {
+      color: var(--primary);
+      background: transparent;
+      border: 0;
+      padding: 0;
+      text-decoration: none;
+    }
+    .link:hover { color: var(--primary-hover); }
+    .link + .link { margin-left: 10px; }
+    .op-links { white-space: normal; line-height: 25px; }
+    .op-links .link { display: inline-block; margin: 0 10px 0 0; }
+    .switch-line { display: flex; align-items: center; gap: 8px; }
+    .switch {
+      position: relative;
+      width: 40px;
+      height: 22px;
+      flex: 0 0 auto;
+      padding: 0;
+      border: 0;
+      border-radius: 12px;
+      background: #dcdfe6;
+      transition: background-color .18s ease;
+    }
+    .switch::after {
+      content: "";
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #fff;
+      box-shadow: 0 1px 3px rgba(0,0,0,.2);
+      transition: transform .18s ease;
+    }
+    .switch.on { background: var(--primary); }
+    .switch.on::after { transform: translateX(18px); }
+
+    .pagination {
+      height: 54px;
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 12px;
+      color: var(--regular);
+    }
+    .page-button {
+      min-width: 28px;
+      height: 28px;
+      color: var(--regular);
+      background: #fff;
+      border: 0;
+      border-radius: 4px;
+    }
+    .page-button:hover, .page-button.current { color: var(--primary); }
+    .page-button.current { font-weight: 600; background: #ecf5ff; }
+
+    .modal-layer {
+      position: fixed;
+      z-index: 200;
+      inset: 0;
+      display: grid;
+      place-items: start center;
+      padding: 70px 24px 24px;
+      background: rgba(0, 0, 0, .48);
+    }
+    .merchant-modal {
+      width: min(1040px, calc(100vw - 48px));
+      height: min(760px, calc(100vh - 94px));
+      max-height: calc(100vh - 94px);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      background: #fff;
+      border-radius: 8px;
+      box-shadow: 0 18px 50px rgba(0, 0, 0, .24);
+    }
+    .modal-header {
+      flex: 0 0 auto;
+      min-height: 66px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 22px;
+      background: #fff;
+      border-bottom: 1px solid var(--line);
+    }
+    .modal-header-copy { min-width: 0; }
+    .modal-header h2 { margin: 0; color: var(--text); font-size: 18px; font-weight: 500; }
+    .modal-subtitle {
+      margin-top: 4px;
+      color: var(--muted);
+      font-size: 12px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .modal-close {
+      width: 34px;
+      height: 34px;
+      border: 0;
+      color: var(--muted);
+      background: transparent;
+      font-size: 22px;
+      line-height: 1;
+    }
+    .modal-close:hover { color: var(--primary); }
+    .modal-body {
+      min-height: 0;
+      flex: 1;
+      padding: 0;
+      overflow: hidden;
+      background: #fff;
+    }
+    .config-card {
+      margin: 0;
+      padding: 18px;
+      background: #fbfcfe;
+      border: 1px solid #e8edf3;
+      border-radius: 8px;
+    }
+    .config-card .modal-basic-grid { margin-bottom: 0; }
+    .config-card .config-row:first-child { margin-top: 0; }
+    .modal-basic-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px 22px;
+      margin-bottom: 18px;
+    }
+    .modal-field {
+      display: grid;
+      grid-template-columns: 108px minmax(0, 1fr);
+      gap: 10px;
+      align-items: center;
+    }
+    .modal-field.full { grid-column: 1 / -1; }
+    .modal-field label { color: var(--regular); text-align: right; }
+    .modal-field .required::before { content: "*"; margin-right: 4px; color: var(--danger); }
+    .modal-control {
+      width: 100%;
+      min-height: 32px;
+      padding: 6px 10px;
+      color: var(--regular);
+      background: #fff;
+      border: 1px solid var(--control-line);
+      border-radius: var(--radius);
+    }
+    textarea.modal-control { min-height: 62px; resize: vertical; }
+    .modal-control:focus { border-color: var(--primary); box-shadow: 0 0 0 2px rgba(64, 158, 255, .12); outline: 0; }
+    .modal-control:disabled { color: var(--muted); background: #f5f7fa; cursor: not-allowed; }
+    .modal-section {
+      margin-top: 12px;
+      padding: 14px 16px 16px;
+      background: #f7f8fa;
+      border: 1px solid #eef0f3;
+      border-radius: 6px;
+    }
+    .config-panel > .modal-section {
+      margin-top: 0;
+      padding: 0;
+      background: transparent;
+      border: 0;
+      border-radius: 0;
+    }
+    .config-panel > .modal-section > .modal-section-head {
+      padding: 0 0 12px;
+      margin-bottom: 12px;
+    }
+    .modal-section-head {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding-bottom: 11px;
+      margin-bottom: 12px;
+      border-bottom: 1px solid #e4e7ed;
+    }
+    .modal-section-head strong { color: var(--text); font-size: 15px; }
+    .config-row {
+      display: grid;
+      grid-template-columns: 155px minmax(0, 1fr);
+      gap: 10px;
+      align-items: start;
+      margin-top: 13px;
+    }
+    .config-label { padding-top: 7px; color: var(--regular); text-align: right; }
+    .config-main { min-width: 0; }
+    .config-inline { display: flex; align-items: center; gap: 10px; }
+    .config-inline .modal-control { flex: 1; }
+    .modal-alert {
+      margin-top: 12px;
+      padding: 9px 11px;
+      color: #b88230;
+      background: #fdf6ec;
+      border: 1px solid #faecd8;
+      border-radius: 4px;
+      font-size: 12px;
+      line-height: 1.55;
+    }
+    .modal-footer {
+      flex: 0 0 auto;
+      min-height: 62px;
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 10px;
+      padding: 0 22px;
+      background: #fff;
+      border-top: 1px solid var(--line);
+    }
+
+    .toast {
+      position: fixed;
+      z-index: 100;
+      top: 76px;
+      left: calc(50% + var(--sidebar-width) / 2);
+      transform: translate(-50%, -14px);
+      min-width: 300px;
+      padding: 10px 16px;
+      color: #3f7b23;
+      background: #f0f9eb;
+      border: 1px solid #e1f3d8;
+      border-radius: 5px;
+      box-shadow: 0 4px 12px rgba(0,0,0,.08);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity .2s ease, transform .2s ease;
+    }
+    .toast.show { opacity: 1; transform: translate(-50%, 0); }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
+    }
+
+/* THIRD_PARTY_PAYOUT_STYLE_START */
+.third-payout-shade{position:fixed;inset:0;z-index:3000;background:#0007;display:flex;align-items:center;justify-content:center;padding:20px}
+.third-payout-dialog{width:min(720px,100%);max-height:90vh;background:#fff;border-radius:4px;box-shadow:0 12px 32px #0003;display:flex;flex-direction:column;font-size:13px;line-height:1.5;color:#606266}
+.third-payout-head{display:flex;align-items:center;justify-content:space-between;padding:16px}
+.third-payout-head h2{margin:0;font-size:18px;font-weight:400;color:#303133}.third-payout-close{border:0;background:transparent;font-size:22px;line-height:24px;color:#909399;cursor:pointer}
+.third-payout-body{padding:0 16px;overflow:auto}.third-payout-alert{display:flex;gap:10px;align-items:center;background:#fdf6ec;color:#c8a061;border-radius:4px;padding:10px 16px;margin-bottom:0;font-size:13px;line-height:24px}.third-payout-alert-icon{flex:none;background:#e6a23c;color:#fff;border-radius:50%;width:14px;height:14px;line-height:14px;text-align:center;font-size:11px;font-weight:700}
+.third-payout-info{background:#f2f9fd;border:1px solid #e4eaf0;border-radius:6px;padding:10px 12px}.third-payout-row{display:grid;grid-template-columns:130px minmax(0,1fr);gap:0;min-height:28px;align-items:center}.third-payout-label{color:#909399}.third-payout-value{overflow-wrap:anywhere}.third-payout-mono{font:12px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace}.third-payout-chain{display:inline-block;padding:0 6px;line-height:18px;border:1px solid #fde2e2;background:#fef0f0;border-radius:3px;color:#f56c6c;font-size:11px;margin-right:6px}.third-payout-amount{font-size:16px;font-weight:600;color:#409eff}.third-payout-copy{border:0;background:transparent;color:#409eff;font-size:12px;cursor:pointer;padding:0 5px}.third-payout-foot{padding:16px;display:flex;gap:12px;justify-content:flex-end}.third-payout-button{height:32px;border:1px solid #dcdfe6;border-radius:4px;background:#fff;color:#606266;padding:0 15px;cursor:pointer;font-size:13px}.third-payout-button:hover{background:#ecf5ff;color:#409eff;border-color:#c6e2ff}.third-payout-submit{background:#409eff;color:#fff;border-color:#409eff}.third-payout-submit:hover{background:#66b1ff;color:#fff;border-color:#66b1ff}.third-payout-dialog button:focus-visible{outline:2px solid #79bbff;outline-offset:2px}.third-payout-error{color:#f56c6c;margin:8px 0 0}.third-payout-error:empty{display:none}
+@media(max-width:560px){.third-payout-shade{padding:12px}.third-payout-row{grid-template-columns:110px minmax(0,1fr);padding:3px 0}.third-payout-foot{flex-wrap:wrap}}
+.third-payout-channel-select{width:100%;height:32px;border:1px solid #dcdfe6;border-radius:4px;background:#fff;color:#606266;padding:0 10px;font:inherit}.third-payout-submit:disabled{cursor:not-allowed;background:#a0cfff;border-color:#a0cfff}
+.third-payout-withdraw-dialog{width:min(800px,100%);max-height:90vh}.third-payout-withdraw-dialog .third-payout-head h2{font-size:16px;font-weight:600}.third-payout-withdraw-dialog .third-payout-body{padding-bottom:16px}
+/* THIRD_PARTY_PAYOUT_STYLE_END */
+
+/* MANUAL_WITHDRAW_STYLE_START */
+.manual-withdraw-shade{position:fixed;inset:0;z-index:3000;background:#0007;display:flex;align-items:center;justify-content:center;padding:20px}
+.manual-withdraw-dialog{background:#fff;border-radius:4px;width:min(800px,100%);max-height:90vh;display:flex;flex-direction:column;box-shadow:0 12px 32px #0003;color:#606266;font-size:14px}
+.manual-withdraw-head{display:flex;align-items:center;justify-content:space-between;padding:16px}.manual-withdraw-head h2{font-size:16px;font-weight:600;margin:0;color:#303133}.manual-withdraw-close{border:0;background:transparent;color:#909399;font-size:22px;cursor:pointer}
+.manual-withdraw-body{overflow:auto;padding:0 16px 16px}.manual-withdraw-section{margin:0 0 18px}.manual-withdraw-title{margin:0 0 10px;font-size:14px;font-weight:600;color:#606266}.manual-withdraw-risk-icon{display:inline-block;border-radius:50%;background:#e6a23c;color:white;width:14px;height:14px;font-size:11px;line-height:14px;text-align:center;margin-right:6px}
+.manual-withdraw-risk{padding:12px 16px;border:1px solid #ebeef5;background:#fafafa;border-radius:5px;color:#909399}.manual-withdraw-table{width:100%;min-width:0!important;table-layout:fixed;border-collapse:collapse;font-size:13px}.manual-withdraw-table td{border:1px solid #ebeef5;padding:10px 14px;text-align:left;white-space:normal;overflow-wrap:anywhere;height:auto;line-height:20px}.manual-withdraw-table .manual-withdraw-label{background:#fafafa;font-weight:500;width:16%}.manual-withdraw-table .manual-withdraw-value{width:34%;background:#fff}.manual-withdraw-table .pending{color:#409eff}.manual-withdraw-mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px}
+.manual-withdraw-hint{font-size:12px;color:#909399;margin:8px 0;line-height:20px}.manual-withdraw-source-state{padding:12px 10px;color:#909399;font-size:13px}.manual-withdraw-retry{border:0;background:transparent;color:#409eff;padding:0 4px;cursor:pointer}.manual-withdraw-divider{display:flex;align-items:center;gap:18px;margin:12px 0 18px;color:#909399;font-size:13px}.manual-withdraw-divider::before,.manual-withdraw-divider::after{content:"";height:1px;background:#ebeef5;flex:1}
+.manual-withdraw-input{height:34px;padding:0 11px;border:1px solid #dcdfe6;border-radius:4px;color:#606266;width:100%;background:white;font:inherit}.manual-withdraw-input::placeholder{color:#a8abb2}.manual-withdraw-input:focus{outline:none;border-color:#409eff}.manual-withdraw-input[aria-invalid="true"]{border-color:#f56c6c}.manual-withdraw-error{color:#f56c6c;font-size:12px;margin:5px 0}.manual-withdraw-error:empty{display:none}.manual-withdraw-amount{color:#303133;font-weight:600;margin:0 0 14px}.manual-withdraw-amount span{font-weight:400;color:#909399;font-size:13px}
+.manual-withdraw-field{display:flex;align-items:flex-start;gap:8px;margin:14px 0}.manual-withdraw-field>label,.manual-withdraw-field-label{width:76px;flex:none;line-height:34px}.manual-withdraw-field .manual-withdraw-input{max-width:400px}.manual-withdraw-upload-list{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-start}.manual-withdraw-upload{position:relative;width:96px;height:96px;display:flex;align-items:center;justify-content:center;border:1px dashed #d9d9d9;border-radius:6px;background:#fafafa;color:#909399;font-size:26px;cursor:pointer;overflow:hidden}.manual-withdraw-upload:hover{border-color:#409eff;color:#409eff}.manual-withdraw-upload input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}.manual-withdraw-upload:focus-within{outline:2px solid #79bbff;outline-offset:2px}.manual-withdraw-preview{position:relative;width:96px;height:96px;border:1px solid #dcdfe6;border-radius:6px;overflow:hidden}.manual-withdraw-preview img{height:100%;width:100%;object-fit:cover}.manual-withdraw-preview button{position:absolute;right:0;top:0;border:0;background:#0009;color:white;cursor:pointer;padding:0 5px;line-height:22px}
+.manual-withdraw-foot{padding:12px 16px 16px;display:flex;justify-content:flex-end;gap:12px}.manual-withdraw-button{height:32px;padding:0 15px;border:1px solid #dcdfe6;border-radius:4px;background:white;color:#606266;cursor:pointer;font:inherit;font-size:13px}.manual-withdraw-button:hover{background:#ecf5ff;border-color:#c6e2ff;color:#409eff}.manual-withdraw-confirm{background:#409eff;border-color:#409eff;color:white}.manual-withdraw-confirm:hover{background:#66b1ff;color:white}.manual-withdraw-confirm:disabled{cursor:not-allowed;background:#a0cfff;border-color:#a0cfff;opacity:1}.manual-withdraw-dialog button:focus-visible{outline:2px solid #79bbff;outline-offset:2px}
+@media(max-width:560px){.manual-withdraw-shade{padding:12px}.manual-withdraw-table td{padding:8px 7px;font-size:12px}.manual-withdraw-field{gap:4px}.manual-withdraw-field>label,.manual-withdraw-field-label{width:65px}}
+/* MANUAL_WITHDRAW_STYLE_END */
+
+:root { --primary:#205665; --primary-hover:#337080; --primary-active:#163d49; --page:#f3f6f7; --text:#172d37; --regular:#344d5c; --muted:#617784; --radius:8px; }
+.page {min-height:100vh;padding:16px}
+.panel {min-height:0;border:1px solid #dce6e9}
+.panel .panel {border:none;padding:0}
+.btn.primary, .btn.primary:hover {background:var(--primary);border-color:var(--primary);color:white}
+.toast {top:14px;left:50%;z-index:4000}
+.table-wrap table:not(.crypto-order-table):not([style]) {min-width:580px}
+@media(max-width:700px){.page{padding:10px}.panel{padding:12px}.config-inline,.pagination{flex-wrap:wrap}.config-inline .modal-control{min-width:120px}.filters{gap:10px}}
+    .wallet-balance-view{margin-top:16px;min-width:0}
+    .wallet-info{padding:10px 12px;background:#f4f6f7;color:var(--regular);border-radius:6px}
+    #walletFilter,.wallet-tools{display:flex;align-items:center;flex-wrap:wrap;gap:12px 18px;margin:16px 0}
+    #walletFilter label,.wallet-tools label{display:inline-flex;align-items:center;gap:6px}
+    #walletFilter .control{width:148px}.wallet-tools details{position:relative;margin-left:auto}
+    .wallet-tools summary{cursor:pointer;color:var(--primary)}.wallet-tools details>div{position:absolute;z-index:2;right:0;background:#fff;border:1px solid var(--border);padding:12px;display:grid;gap:8px;min-width:150px;box-shadow:0 2px 8px #0001}
+    .wallet-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:12px;margin-bottom:16px}
+    .wallet-cards>div{padding:14px;background:#edf6f2;border:1px solid #d3e7dc;border-radius:6px}.wallet-cards>div:nth-child(2){background:#eef5fb;border-color:#d2e2ee}.wallet-cards>div:nth-child(3){background:#f6f7f8;border-color:#e1e5e9}
+    .wallet-cards strong{display:block;margin-top:8px;font-size:20px;font-variant-numeric:tabular-nums}.wallet-cards small{font-size:12px}
+    #walletBalanceTable table{table-layout:auto;width:max-content;min-width:100%}
+    #walletBalanceTable [data-wallet-field="balance"],#walletBalanceTable [data-wallet-field="risk"]{text-align:right;font-variant-numeric:tabular-nums}
+    .wallet-label-dialog label{display:grid;gap:6px;margin-top:12px}
+#pagePanel { border:2px solid #d92d32; }
+</style></head><body><main class="page"><section class="panel" id="pagePanel"></section></main><div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script>
+(() => {
+
+  const frame = window.frameElement;
+  const tenant = frame?.dataset.tenantId;
+  const routes = {
+    'usdt-recharge-orders': 'cryptoOrder',
+    'usdt-merchant-withdrawals': 'withdraw',
+    'usdt-merchant-fees': 'feeConfig'
+  };
+  const currentPage = routes[frame?.dataset.initialHash];
+  const demoTenant = tenant === 'HS-TEN-001';
+  function permitted() {
+    return currentPage && frame?.isConnected && tenant &&
+      window.top.__HSBeautyDemo?.currentTenantId === tenant && window.top.HSAddressPortal?.info(tenant)?.usdt;
+  }
+  function denyAccess() { document.body.textContent = '当前租户未开通 USDT 代收'; }
+  if (!permitted()) { denyAccess(); return; }
+  for (const type of ['click', 'submit']) {
+    document.addEventListener(type, event => {
+      if (permitted()) return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      denyAccess();
+    }, true);
+  }
+  const payoutChannels = ['新万能','远航'].map((name,index) => ({
+    id: 'PC-DEMO-00' + (index+1), name: name+'下分演示通道', provider: name+'通道商', category: '下分', enabled: true
+  }));
+function withdrawOrderInfoHtml(order) {
+  const esc=value=>String(value??'—').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const money=value=>value==null?'—':Number(value).toFixed(2);
+  const pair=(label,value)=>`<td class="manual-withdraw-label">${label}</td><td class="manual-withdraw-value">${esc(value)}</td>`;
+  return `<section class="manual-withdraw-section"><h4 class="manual-withdraw-title"><span class="manual-withdraw-risk-icon" aria-hidden="true">!</span>收款地址风险</h4><div class="manual-withdraw-risk">查询失败</div></section>
+    <section class="manual-withdraw-section" aria-label="订单信息"><h4 class="manual-withdraw-title">订单信息</h4><table class="manual-withdraw-table"><tbody>
+    <tr>${pair('单号',order.id)+pair('提交时间',order.created)}</tr>
+    <tr>${pair('商户名称/商户号',order.merchant)+pair('操作时间',order.operated)}</tr>
+    <tr>${pair('提现金额',money(order.amount))+pair('操作人',order.operator)}</tr>
+    <tr>${pair('手续费',money(order.fee))}<td class="manual-withdraw-label">状态</td><td class="manual-withdraw-value pending">${esc(order.status)}</td></tr>
+    <tr>${pair('到账金额',money(order.net))+pair('币种',order.currency)}</tr>
+    <tr>${pair('协议类型',order.protocol)}<td class="manual-withdraw-label"></td><td class="manual-withdraw-value"></td></tr>
+    <tr><td class="manual-withdraw-label">收款钱包地址</td><td class="manual-withdraw-value manual-withdraw-mono" colspan="3">${esc(order.recipient)}</td></tr>
+    <tr><td class="manual-withdraw-label">备注</td><td class="manual-withdraw-value" colspan="3">${esc(order.remark)}</td></tr>
+    </tbody></table></section>`;
+}
+// WITHDRAW_ORDER_INFO_END
+
+function canSubmitThirdPartyPayout(order) {
+  return !!order && ['待处理', '待支付'].includes(order.status) && order.confirm === '已确认' && order.third === '未提交';
+}
+function selectedThirdPartyChannel(order, id) {
+  return (order.getChannels?.() || []).find(c=>c.id===id && c.category==='下分' && c.enabled);
+}
+function submitThirdPartyPayout(order, channel) {
+  if (!canSubmitThirdPartyPayout(order)) return false;
+  if (order.business === 'withdraw') {
+    if (!channel || channel.category !== '下分' || !channel.enabled) return false;
+    order.sourceWithdrawalNo = order.id;
+    order.channelId = channel.id; order.channelName = channel.name; order.channelProvider = channel.provider;
+  }
+  order.status = '代付处理中';
+  order.third = '已提交';
+  return true;
+}
+function thirdPartyPayoutBody(order, channels = order.getChannels?.() || []) {
+  const escape = text => String(text ?? '—').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const currency = escape(order.currency), amount = Number(order.outAmount).toFixed(2), balance = Number(order.balance).toFixed(2);
+  const withdrawal = order.business === 'withdraw';
+  const chain = `<span class="third-payout-chain">${escape(order.chain)}</span>`;
+  const row = (label, value) => `<div class="third-payout-row"><span class="third-payout-label">${label}</span><span class="third-payout-value">${value}</span></div>`;
+  if (withdrawal) {
+    const info = order.withdrawInfo || {id:order.id,merchant:order.merchant+'/'+order.merchantNo,amount:order.amount,fee:order.fee,net:order.outAmount,currency:order.currency,protocol:order.chain,recipient:order.recipient,status:order.status};
+    return `${withdrawOrderInfoHtml(info)}
+      <section class="manual-withdraw-section"><h4 class="manual-withdraw-title"><label for="withdrawPayoutChannel">代付通道</label></h4><select class="third-payout-channel-select" id="withdrawPayoutChannel" aria-label="代付通道" ${channels.length?'':'disabled'}><option value="">${channels.length?'请选择下分代付通道':'暂无已开启的下分通道'}</option>${channels.map(c=>`<option value="${escape(c.id)}">${escape(c.name)}</option>`).join('')}</select><p class="manual-withdraw-hint">仅可选择已开启的下分类通道；确认后提交至所选通道，等待通道回调更新出款结果。</p></section>
+      <div class="manual-withdraw-amount">到账金额：${Number(info.net).toFixed(2)} ${currency} <span>（按此金额提交所选通道）</span></div>
+      <div class="manual-withdraw-field"><label for="thirdPayoutRemark">备注：</label><input class="manual-withdraw-input" id="thirdPayoutRemark" placeholder="请输入备注"></div>
+      <div class="manual-withdraw-field"><span class="manual-withdraw-field-label">审核图片：</span><div><div class="manual-withdraw-upload-list" id="thirdPayoutImages"><label class="manual-withdraw-upload">+<input id="thirdPayoutImageInput" type="file" multiple accept="image/jpeg,image/png,image/gif" aria-label="上传审核图片"></label></div><p class="manual-withdraw-hint">可上传多张凭证图</p><p class="manual-withdraw-error" id="thirdPayoutUploadError" role="status"></p></div></div>
+      <p class="third-payout-error" role="status" aria-live="polite"></p>`;
+  }
+  return `<div class="third-payout-alert" role="alert"><span class="third-payout-alert-icon" aria-hidden="true">!</span><span>确认后订单将提交到三方代付，当前状态改为「代付处理中」。需等待三方转账回调后，再同步最终状态给商户。</span></div>
+    <div class="third-payout-info">${[
+      row('商户订单号', `<span class="third-payout-mono">${escape(order.merchantOrder)}</span>`),
+      row('平台订单号', `<span class="third-payout-mono">${escape(order.id)}</span>`),
+      row('商户名称', escape(order.merchant)), row('商户号', escape(order.merchantNo)),
+      row(currency + '剩余预付', balance + ' ' + currency),
+      row('收款钱包地址', chain + `<span class="third-payout-mono">${escape(order.recipient)}</span><button type="button" class="third-payout-copy" data-third-copy="${escape(order.recipient)}" aria-label="复制收款钱包地址">▣</button>`),
+      row('协议类型', chain),
+      row('出款金额', `<span class="third-payout-amount">${amount} ${currency}</span><button type="button" class="third-payout-copy" data-third-copy="${amount}" aria-label="复制出款金额">复制</button>`),
+      row('三方处理状态', '未提交第三方：本地订单未记录第三方订单号，可走普通提交第三方流程'),
+      row('处理方式', '提交三方代付，等待三方转账回调')
+    ].join('')}</div><p class="third-payout-error" role="status" aria-live="polite"></p>`;
+}
+
+function openThirdPartyPayout(order, onSubmitted, notify) {
+  if (!canSubmitThirdPartyPayout(order)) return notify('该订单当前不可提交代付');
+  if (document.querySelector('.third-payout-shade')) return;
+  const previousFocus = document.activeElement, previousOverflow = document.body.style.overflow, images = [];
+  const shade = document.createElement('div');
+  shade.className = 'third-payout-shade';
+  shade.innerHTML = `<section class="third-payout-dialog ${order.business === 'withdraw' ? 'third-payout-withdraw-dialog' : ''}" role="dialog" aria-modal="true" aria-labelledby="thirdPayoutTitle"><header class="third-payout-head"><h2 id="thirdPayoutTitle">代付出款</h2><button class="third-payout-close" type="button" aria-label="关闭此对话框">×</button></header><div class="third-payout-body">${thirdPartyPayoutBody(order)}</div><footer class="third-payout-foot"><button type="button" class="third-payout-button third-payout-cancel">取消</button><button type="button" class="third-payout-button third-payout-submit">${order.business === 'withdraw' ? '确认提交代付出款' : '确认提交三方代付'}</button></footer></section>`;
+  function close() { images.forEach(image=>URL.revokeObjectURL(image.url)); shade.remove(); document.body.style.overflow = previousOverflow; document.removeEventListener('keydown', keydown, true); if (previousFocus?.isConnected) previousFocus.focus(); }
+  function keydown(event) {
+    if (event.key === 'Escape') { event.preventDefault(); event.stopImmediatePropagation(); close(); return; }
+    if (event.key !== 'Tab') return;
+    const buttons = [...shade.querySelectorAll('button:not(:disabled),input:not(:disabled),select:not(:disabled),textarea:not(:disabled)')].filter(el=>el.getClientRects().length), first = buttons[0], last = buttons.at(-1);
+    if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
+    else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
+  }
+  shade.querySelector('.third-payout-close').onclick = shade.querySelector('.third-payout-cancel').onclick = close;
+  shade.onclick = event => { if (event.target === shade) close(); };
+  shade.querySelectorAll('[data-third-copy]').forEach(button => button.onclick = async () => {
+    try { await navigator.clipboard.writeText(button.dataset.thirdCopy); notify('复制成功'); }
+    catch { shade.querySelector('.third-payout-error').textContent = '请选中对应内容复制'; }
+  });
+  const upload = shade.querySelector('#thirdPayoutImageInput');
+  if (upload) upload.onchange = event => {
+    const errors=[];
+    for (const file of event.target.files) {
+      if (!['image/jpeg','image/png','image/gif'].includes(file.type)) { errors.push(file.name); continue; }
+      const image={name:file.name,url:URL.createObjectURL(file)}, item=document.createElement('div');images.push(image);item.className='manual-withdraw-preview';
+      const preview=document.createElement('img');preview.src=image.url;preview.alt=file.name;
+      const remove=document.createElement('button');remove.type='button';remove.textContent='×';remove.setAttribute('aria-label','移除审核图片 '+file.name);remove.onclick=()=>{URL.revokeObjectURL(image.url);images.splice(images.indexOf(image),1);item.remove()};
+      item.append(preview,remove);shade.querySelector('#thirdPayoutImages').insertBefore(item,shade.querySelector('.manual-withdraw-upload'));
+    }
+    shade.querySelector('#thirdPayoutUploadError').textContent=errors.length?'请选择 JPG、PNG 或 GIF 图片':'';event.target.value='';
+  };
+  const selector = shade.querySelector('#withdrawPayoutChannel'), submit = shade.querySelector('.third-payout-submit');
+  if (selector) { submit.disabled = true; selector.onchange = () => { submit.disabled = !selector.value; shade.querySelector('.third-payout-error').textContent = ''; }; }
+  shade.querySelector('.third-payout-submit').onclick = () => {
+    const channel = selector ? selectedThirdPartyChannel(order, selector.value) : undefined;
+    if (selector && !channel) { submit.disabled = true; shade.querySelector('.third-payout-error').textContent = '请选择已开启的下分通道；所选通道可能已关闭或被删除'; return; }
+    if (!submitThirdPartyPayout(order, channel)) { shade.querySelector('.third-payout-error').textContent = '订单状态已变化，请关闭后刷新查看'; return; }
+    if (selector) { order.operationRemark=shade.querySelector('#thirdPayoutRemark').value.trim(); order.auditImageNames=images.map(image=>image.name); }
+    close(); onSubmitted(order); notify(order.business === 'withdraw' ? '已模拟提交至'+order.channelName+'，等待通道回调' : '已模拟提交新万能代付，等待三方回调');
+  };
+  document.body.appendChild(shade); document.body.style.overflow = 'hidden';
+  document.addEventListener('keydown', keydown, true); shade.querySelector('.third-payout-cancel').focus();
+}
+// THIRD_PARTY_PAYOUT_END
+    let toastTimer;
+    const WITHDRAW_AUTO_REFRESH_MS = 10000;
+    let withdrawAutoRefresh = false;
+    let withdrawAutoRefreshTimer = null;
+    let withdrawLastRefreshAt = "";
+    const merchants = [
+      ["远航商户", "M00000901", "500.00", "1,000.00"],
+      ["北辰商户", "M00000902", "120.00", "360.00"],
+      ["星河商户", "M00000903", "0.00", "0.00"],
+      ["晨曦商户", "M00000904", "75.50", "680.00"],
+      ["启明商户", "M00000905", "18.00", "280.00"],
+      ["云帆商户", "M00000906", "0.00", "150.00"]
+    ];
+    let activeWithdrawFeeCurrency = "USDT";
+    let editingWithdrawFeeIndex = null;
+    const transferOrders = [
+      { no: "TRF202608050001", sourceNo: "M00000901", targetNo: "M00000902", sourceWallet: "collect", targetWallet: "payout", amount: "120.000000", bot: "商户下分确认机器人 A", group: "资金划转审核群 A", reviewers: ["审核员甲", "审核员乙"], required: 2, created: "2026-08-05 11:40:00" }
+    ];
+    function merchantByNo(merchantNo) { return merchants.find((merchant) => merchant[1] === merchantNo); }
+    function merchantLabel(merchantNo) {
+      const merchant = merchantByNo(merchantNo);
+      return merchant ? `${merchant[0]} / ${merchant[1]}` : merchantNo;
+    }
+    const walletOptions = [
+      { value: "collect", label: "代收 USDT余额" },
+      { value: "payout", label: "代付 USDT代付剩余预付" }
+    ];
+    function walletLabel(wallet) { return walletOptions.find((item) => item.value === wallet)?.label || "未选择钱包"; }
+    const withdrawRows = [
+      ["1", "HS-W202608120001", "单", "远航商户/M00000901", "200.000000", "4.000000", "200.000000", "TRX", "TRON", "待处理", "已确认", "2/2", "审核员甲、审核员乙", "出款　取消"],
+      ["2", "HS-W202608120002", "单", "北辰商户/M00000902", "120.000000", "2.000000", "120.000000", "USDT", "TRC20", "待处理", "待确认", "1/2", "审核员甲、审核员乙", "取消"],
+      ["3", "HS-W202608120003", "单", "星河商户/M00000903", "80.000000", "1.000000", "80.000000", "USDT", "TRC20", "已处理", "已确认", "2/2", "审核员甲、审核员乙", "-"],
+      ["4", "HS-W202608120004", "单", "晨曦商户/M00000904", "50.000000", "1.000000", "50.000000", "USDT", "TRC20", "已取消", "待确认", "0/0", "—", "-"],
+      ["5", "HS-W202608120005", "单", "启明商户/M00000905", "350.000000", "5.000000", "350.000000", "USDT", "TRC20", "已处理", "已确认", "2/2", "审核员甲、审核员乙", "-"],
+      ["6", "HS-W202608120006", "单", "云帆商户/M00000906", "900.000000", "9.000000", "900.000000", "USDT", "TRC20", "待处理", "待确认", "0/2", "审核员甲、审核员乙", "手动确认　取消"],
+      ["7", "HS-W202608120007", "单", "远航商户/M00000901", "120.000000", "2.000000", "120.000000", "USDT", "TRC20", "待处理", "已确认", "2/2", "审核员甲、审核员乙", "出款　取消"]
+    ];
+    function canWithdrawPayout(row) {
+      return !!row && row[9] === '待处理' && row[10] === '已确认' && row[13].split('　').includes('出款');
+    }
+    const withdrawPayoutOrders = new Map();
+    function withdrawPayoutOrder(index) {
+      const row = withdrawRows[index];
+      if (!row) return null;
+      if (!withdrawPayoutOrders.has(row[1])) {
+        const [merchant, merchantNo] = row[3].split('/');
+        withdrawPayoutOrders.set(row[1], {id: row[1], business: 'withdraw', merchantOrder: '—', merchant, merchantNo,
+          currency: row[7], chain: row[8], outAmount: Number(row[6]), balance: row[7] === 'TRX' ? 1500 : 12800,
+          recipient: 'TDEMOWithdrawRecipientAddress00001', status: row[9], confirm: row[10], third: '未提交', channelOrder: '', getChannels: () => payoutChannels});
+      }
+      const order = withdrawPayoutOrders.get(row[1]);
+      order.status = row[9]; order.confirm = row[10]; order.withdrawInfo = manualWithdrawData(row, index);
+      return order;
+    }
+    function withdrawChannelOrder(index) {
+      return withdrawPayoutOrders.get(withdrawRows[index]?.[1])?.channelOrder || '—';
+    }
+    function openWithdrawPayout(index) {
+      const row = withdrawRows[index];
+      if (!canWithdrawPayout(row)) return showToast('下分订单尚未达到可出款条件或已提交出款');
+      const order = withdrawPayoutOrder(index);
+      openThirdPartyPayout(order, submitted => {
+        // Local Demo simulates the channel accepting this withdrawal and returning its own order number.
+        submitted.channelOrder = submitted.channelOrder || 'CH-DEMO-' + row[1].replace('HS-W', '');
+        row[9] = submitted.status;
+        row[13] = '—';
+        withdrawLastRefreshAt = withdrawRefreshTime();
+        renderPage();
+      }, showToast);
+    }
+    let withdrawQuery = { order: "", type: "", status: "" };
+    function field(label, control) { return `<div class="field"><label>${label}</label>${control}</div>`; }
+    function input(placeholder, width = 202) { return `<input class="control" style="width:${width}px" placeholder="${placeholder}">`; }
+    function select(value, width = 160) { return `<select class="control" style="width:${width}px"><option>${value}</option></select>`; }
+    function button(label, kind = "") { return `<button type="button" class="btn ${kind}" data-action="${label}">${label}</button>`; }
+    function mockLink(label) { return `<button type="button" class="link" data-action="${label}">${label}</button>`; }
+    function feeConfigPage() {
+      const currencies = Object.keys(withdrawFeeRules);
+      const rules = withdrawFeeRules[activeWithdrawFeeCurrency] || [];
+      const rows = rules.map((rule, index) => {
+        const next = rules[index + 1];
+        const interval = next ? `[${rule.start}, ${next.start})` : `[${rule.start}, ∞)`;
+        return `<tr><td>${rule.start}${index === 0 ? ' <span class="tag">起始档</span>' : ''}</td><td>${rule.fee === 0 ? '免费' : `${rule.fee} ${activeWithdrawFeeCurrency}`}</td><td>下发 ${interval} ${rule.fee === 0 ? '免手续费' : `手续费 ${rule.fee} ${activeWithdrawFeeCurrency}`}</td><td class="op-links"><button type="button" class="link" data-fee-edit="${index}">修改</button>${index ? `<button type="button" class="link" data-fee-delete="${index}">删除</button>` : ''}</td></tr>`;
+      }).join('') || `<tr><td colspan="4" style="text-align:center;padding:28px;color:var(--muted)">暂未配置 ${activeWithdrawFeeCurrency} 下分手续费</td></tr>`;
+      const tabs = currencies.map((currency) => `<button type="button" class="btn ${currency === activeWithdrawFeeCurrency ? 'primary' : ''}" data-fee-currency="${currency}">币种：${currency}</button>`).join('');
+      const editing = editingWithdrawFeeIndex === null ? null : rules[editingWithdrawFeeIndex];
+      return `<div class="panel" style="margin:0"><div class="section-title">商户手续费配置</div>
+        <div class="modal-alert">按币种维护下发手续费阶梯：金额区间左闭右开，最高档一直到无穷；手续费填 0 表示该档免费。保存后立即生效，不影响已创建订单。</div>
+        <div class="button-row action-line" style="margin-top:16px">${tabs}</div>
+        <div class="table-wrap" style="margin-top:14px"><table><thead><tr><th>金额起始（>=）</th><th>下发手续费</th><th>生效区间（规则说明）</th><th>操作</th></tr></thead><tbody>${rows}</tbody></table></div>
+        <div class="config-card" style="margin-top:16px"><div class="modal-section-head"><strong>${editing ? '修改规则' : '新增规则'} · ${activeWithdrawFeeCurrency}</strong></div><div class="config-inline"><input id="feeRuleStart" class="modal-control" type="number" min="0" step="0.000001" value="${editing ? editing.start : ''}" aria-label="金额起始" placeholder="金额起始（>=）"><input id="feeRuleAmount" class="modal-control" type="number" min="0" step="0.000001" value="${editing ? editing.fee : ''}" aria-label="下发手续费" placeholder="下发手续费（${activeWithdrawFeeCurrency}）"><button type="button" class="btn primary" data-fee-save>${editing ? '保存修改' : '保存规则'}</button>${editing ? '<button type="button" class="btn" data-fee-cancel>取消</button>' : ''}</div><p class="modal-alert" style="margin:12px 0 0">手续费在下发金额之外额外扣除。商户余额扣减 = 下发金额 + 手续费；收款方到账金额 = 下发金额。币种之间不换算、不共用阶梯。</p></div>
+      </div>`;
+    }
+
+    function escapeTierText(value) {
+      return String(value).replace(/[&<>"']/g, (char) => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#039;"
+      })[char]);
+    }
+
+    function withdrawRefreshTime() {
+      return new Date().toLocaleTimeString("zh-CN", { hour12: false, hour: "2-digit", minute: "2-digit", second: "2-digit" });
+    }
+
+    function refreshWithdrawData() {
+      if (currentPage !== "withdraw" || withdrawTab!=="records" || !withdrawAutoRefresh) return;
+      withdrawLastRefreshAt = withdrawRefreshTime();
+      renderPage();
+    }
+
+    function syncWithdrawAutoRefresh() {
+      clearInterval(withdrawAutoRefreshTimer);
+      withdrawAutoRefreshTimer = null;
+      if (currentPage === "withdraw" && withdrawTab==="records" && withdrawAutoRefresh) {
+        withdrawAutoRefreshTimer = setInterval(refreshWithdrawData, WITHDRAW_AUTO_REFRESH_MS);
+      }
+    }
+
+
+// MANUAL_WITHDRAW_START
+function manualWithdrawData(row, index) {
+  const chain = row[8] === 'TRON' ? 'TRC20' : row[8];
+  return {id:row[1],merchant:row[3],amount:Number(row[4]),fee:Number(row[5]),net:Number(row[6]),currency:row[7],protocol:row[7]+'-'+chain,
+    recipient:'TDEMOWithdrawRecipientAddress00001',status:row[9],created:'2026-08-04 10:2'+index+':00',
+    operated:index<3?'2026-08-04 10:30:00':'—',operator:index<3?'运营员':'—',remark:index===0?'优先处理':'—'};
+}
+function validManualWithdrawAddress(value, protocol) {
+  return protocol.includes('ERC20') ? /^0x[0-9a-f]{40}$/i.test(value.trim()) : /^T[1-9A-HJ-NP-Za-km-z]{33}$/.test(value.trim());
+}
+function manualWithdrawBody(order) {
+  const esc=escapeTierText, money=value=>Number(value).toFixed(2);
+  return `${withdrawOrderInfoHtml(order)}
+    <section class="manual-withdraw-section"><h4 class="manual-withdraw-title">推荐源地址（0 个）</h4><p class="manual-withdraw-hint">候选按「同协议链 + 余额 ≥ ${money(order.net)} ${esc(order.currency)} + 余额降序」筛选 Top 5；默认选中余额最高</p><div class="manual-withdraw-source-state"><span>加载失败</span><button type="button" class="manual-withdraw-retry">重试</button></div></section>
+    <section class="manual-withdraw-section"><div class="manual-withdraw-divider">或</div><h4 class="manual-withdraw-title"><label for="manualWithdrawAddress">出款地址</label></h4><input class="manual-withdraw-input manual-withdraw-mono" id="manualWithdrawAddress" placeholder="请输入 ${esc(order.protocol)} 地址${order.protocol.includes('ERC20')?'（以 0x 开头，42 位）':'（以 T 开头，34 位）'}" autocomplete="off" aria-describedby="manualWithdrawAddressHint manualWithdrawAddressError"><p class="manual-withdraw-error" id="manualWithdrawAddressError" role="status"></p><p class="manual-withdraw-hint" id="manualWithdrawAddressHint">点击上方推荐地址会自动填入，可修改或清空后重新输入；确认出款以本框地址为准</p></section>
+    <div class="manual-withdraw-amount">到账金额：${money(order.net)} <span>（请按照此金额给商户付款）</span></div>
+    <div class="manual-withdraw-field"><label for="manualWithdrawRemark">备注：</label><input class="manual-withdraw-input" id="manualWithdrawRemark" placeholder="请输入备注"></div>
+    <div class="manual-withdraw-field"><span class="manual-withdraw-field-label">审核图片：</span><div><div class="manual-withdraw-upload-list" id="manualWithdrawImages"><label class="manual-withdraw-upload">+<input id="manualWithdrawImageInput" type="file" multiple accept="image/jpeg,image/png,image/gif" aria-label="上传审核图片"></label></div><p class="manual-withdraw-hint">可上传多张凭证图</p><p class="manual-withdraw-error" id="manualWithdrawUploadError" role="status"></p></div></div>`;
+}
+function openManualWithdraw(index) {
+  const row=withdrawRows[index];
+  if (!row || row[9] !== '待处理' || !row[13].split('　').includes('出款')) return showToast('该订单当前不可人工出款');
+  if (document.querySelector('.manual-withdraw-shade')) return;
+  const order=manualWithdrawData(row,index), previousFocus=document.activeElement, previousOverflow=document.body.style.overflow;
+  const shade=document.createElement('div'), images=[];
+  shade.className='manual-withdraw-shade';
+  shade.innerHTML=`<section class="manual-withdraw-dialog" role="dialog" aria-modal="true" aria-labelledby="manualWithdrawTitle"><header class="manual-withdraw-head"><h2 id="manualWithdrawTitle">出款</h2><button type="button" class="manual-withdraw-close" aria-label="关闭此对话框">×</button></header><div class="manual-withdraw-body">${manualWithdrawBody(order)}</div><footer class="manual-withdraw-foot"><button type="button" class="manual-withdraw-button manual-withdraw-confirm" disabled>确认出款</button><button type="button" class="manual-withdraw-button manual-withdraw-dismiss">关闭</button></footer></section>`;
+  const address=shade.querySelector('#manualWithdrawAddress'), confirm=shade.querySelector('.manual-withdraw-confirm');
+  function close(){images.forEach(image=>URL.revokeObjectURL(image.url));shade.remove();document.body.style.overflow=previousOverflow;document.removeEventListener('keydown',keydown,true);if(previousFocus?.isConnected)previousFocus.focus()}
+  function keydown(event){if(event.key==='Escape'){event.preventDefault();event.stopImmediatePropagation();close();return}if(event.key!=='Tab')return;const items=[...shade.querySelectorAll('button:not(:disabled),input')],first=items[0],last=items.at(-1);if(event.shiftKey&&document.activeElement===first){event.preventDefault();last.focus()}else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first.focus()}}
+  address.oninput=()=>{const valid=validManualWithdrawAddress(address.value,order.protocol);confirm.disabled=!valid;address.setAttribute('aria-invalid',String(!!address.value&&!valid));shade.querySelector('#manualWithdrawAddressError').textContent=address.value&&!valid?'请输入有效的 '+order.protocol+' 地址':''};
+  shade.querySelector('.manual-withdraw-retry').onclick=()=>{showToast('推荐源地址加载失败，请重试或填写出款地址')};
+  shade.querySelector('#manualWithdrawImageInput').onchange=event=>{const errors=[];for(const file of event.target.files){if(!['image/jpeg','image/png','image/gif'].includes(file.type)){errors.push(file.name);continue}const image={url:URL.createObjectURL(file)},item=document.createElement('div');image.item=item;images.push(image);item.className='manual-withdraw-preview';const preview=document.createElement('img');preview.src=image.url;preview.alt=file.name;const remove=document.createElement('button');remove.type='button';remove.textContent='×';remove.setAttribute('aria-label','移除审核图片 '+file.name);remove.onclick=()=>{URL.revokeObjectURL(image.url);images.splice(images.indexOf(image),1);item.remove()};item.append(preview,remove);shade.querySelector('#manualWithdrawImages').insertBefore(item,shade.querySelector('.manual-withdraw-upload'))}shade.querySelector('#manualWithdrawUploadError').textContent=errors.length?'请选择 JPG、PNG 或 GIF 图片':'';event.target.value=''};
+  confirm.onclick=()=>{if(!validManualWithdrawAddress(address.value,order.protocol))return;if(row[9]!=='待处理'){showToast('订单状态已变化，请关闭后刷新查看');return}close();showToast('已确认人工出款演示，不执行真实出款')};
+  shade.querySelector('.manual-withdraw-close').onclick=shade.querySelector('.manual-withdraw-dismiss').onclick=close;
+  shade.onclick=event=>{if(event.target===shade)close()};document.body.appendChild(shade);document.body.style.overflow='hidden';document.addEventListener('keydown',keydown,true);shade.querySelector('.manual-withdraw-dismiss').focus();
+}
+// MANUAL_WITHDRAW_END
+
+    let withdrawTab = 'records';
+    function withdrawTabs() {
+      return '<div class="subtabs" aria-label="商户下分视图">'+[['records','商户下分记录'],['balances','平台收款钱包余额']].map(([id,label])=>
+        `<button type="button" class="subtab ${withdrawTab===id?'active':''}" aria-pressed="${withdrawTab===id}" data-withdraw-tab="${id}">${label}</button>`).join('')+'</div>';
+    }
+
+    const walletSnapshots = demoTenant ? [
+    { seq:"001", addr:"TJNVLQnVF92TQUBZThEfKYd7VWuURfB6HL", chain:"TRC20", coin:"USDT", balance:69264.13, note:"手机01",     time:"2026-06-19 12:00:15", risk:39, riskTag:["制裁实体","制裁实体"], status:"启用" },
+    { seq:"002", addr:"TAfu38sAFPy1wMd6gfEWvRtpbqJJu3cEMB", chain:"TRC20", coin:"USDT", balance:54046.40, note:"老王手机",   time:"2026-06-19 12:00:41", risk:38, riskTag:["制裁实体"],          status:"启用" },
+    { seq:"003", addr:"THDbuLj3Jt1EPhgeAw5TExwc7hpGMTxs3r", chain:"TRC20", coin:"USDT", balance:16756.56, note:"VIP收款机",   time:"2026-06-19 12:00:49", risk:40, riskTag:["制裁实体","高风险交易所"], status:"启用" },
+    { seq:"004", addr:"TNLF9xCGPGCigSenRqHrBsrQrRU4uYNPki", chain:"TRC20", coin:"USDT", balance:6720.71,  note:"财务备用机", time:"2026-06-19 12:00:34", risk:40, riskTag:["制裁实体","制裁实体"], status:"启用" },
+    { seq:"005", addr:"TK8sLrFqaY2pdNmWcoFz9bXe3hVtRuP7Yc", chain:"TRC20", coin:"USDT", balance:1469.50,  note:"",           time:"2026-06-19 12:00:22", risk:39, riskTag:["制裁实体"],          status:"启用" },
+    { seq:"012", addr:"0x8C7eF4A1b2C3d4E5f6A7b8C9d0E1f2A3b4C5d6E7", chain:"ERC20", coin:"USDT", balance:5046.93, note:"ERC备用",   time:"2026-06-19 12:00:58", risk:21, riskTag:["高风险交易所"],     status:"启用" },
+    { seq:"028", addr:"0x91aB2c3D4e5F6a7B8c9D0e1F2a3B4c5D6e7F8a9B", chain:"ERC20", coin:"USDT", balance:3000.00, note:"运营测试机", time:"2026-06-19 12:01:05", risk:18, riskTag:[],                  status:"停用" },
+    { seq:"103", addr:"TQmZ7Yd8KpWcVfRbNs2Lh4Gx6Ej9Aq3Uw5", chain:"TRC20", coin:"USDT", balance:850.00,   note:"手机01（换机后）", time:"2026-06-19 12:01:12", risk:35, riskTag:["制裁实体"],     status:"启用" },
+    { seq:"104", addr:"TPx5Wd2Nq8Rb3Vf7Lh6Gc4Es9Aj1Uk0Ym", chain:"TRC20", coin:"USDT", balance:120.00,   note:"零钱归集",   time:"2026-06-19 12:01:20", risk:42, riskTag:["制裁实体","高风险交易所","混币器"], status:"启用" },
+    { seq:"205", addr:"0xA1b2C3d4E5f6A7b8C9d0E1f2A3b4C5d6E7f8A9b0", chain:"ERC20", coin:"USDT", balance:0.00, note:"",          time:"2026-06-19 12:01:27", risk:12, riskTag:[],                  status:"停用" }
+  ] : [];
+    const balanceColumns = {seq:'序号',addr:'钱包地址',chain:'链类型',coin:'币种',balance:'当前余额',note:'备注',time:'最后查询时间',risk:'地址风险值',riskTag:'风险标签',status:'地址状态',actions:'操作'};
+    const balanceQuery = {addr:'', seq:'', note:'', chain:'', status:''};
+    const balanceKey='huisheng.withdraw-wallets.'+tenant+'.';
+    const balanceMoney=value=>value.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:6});
+    function readWalletSetting(key,initial){
+      try{return JSON.parse(localStorage.getItem(balanceKey+key))??initial;}catch{return initial;}
+    }
+    const columnPreference='columns.'+(window.parent.__HSOwnAccountDemo?.getAccount()||'demo');
+    const hiddenBalanceColumns=new Set(readWalletSetting(columnPreference,[]));
+    let balanceSort='balance';
+    function displayedWallets(){
+      const edits=readWalletSetting('labels',{});
+      return walletSnapshots.map(wallet=>({...wallet,seq:edits[wallet.addr]?.seq??wallet.seq,note:edits[wallet.addr]?.note??wallet.note}));
+    }
+    function matchingWallets(){
+      const seqs=balanceQuery.seq.split(/[\s,，、]+/).filter(Boolean);
+      return displayedWallets().filter(w=>
+        w.addr.toLowerCase().includes(balanceQuery.addr.toLowerCase()) &&
+        (!seqs.length||seqs.some(s=>/^\d+$/.test(s)&&Number(s)===Number(w.seq))) &&
+        w.note.toLowerCase().includes(balanceQuery.note.toLowerCase()) &&
+        (!balanceQuery.chain||w.chain===balanceQuery.chain) && (!balanceQuery.status||w.status===balanceQuery.status)
+      ).sort((a,b)=>balanceSort==='seq'?Number(a.seq)-Number(b.seq):b.balance-a.balance||Number(a.seq)-Number(b.seq));
+    }
+    function balanceTable(){
+      const esc=escapeTierText, keys=Object.keys(balanceColumns).filter(k=>!hiddenBalanceColumns.has(k)||['seq','addr'].includes(k));
+      const rows=matchingWallets();
+      const cell=(wallet,key)=>{
+        const addr=esc(wallet.addr);
+        if(key==='addr')return `<span class="mono">${addr}</span> <button type="button" class="link" data-wallet-copy="${addr}" aria-label="复制钱包地址">复制</button>`;
+        if(key==='actions')return `<button type="button" class="link" data-wallet-edit="${addr}">编辑</button> <button type="button" class="link" data-wallet-copy="${addr}">复制</button>`;
+        if(key==='riskTag')return wallet.riskTag.length?wallet.riskTag.slice(0,2).map(tag=>'<span class="tag">'+esc(tag)+'</span>').join(' ')+(wallet.riskTag.length>2?' <span title="'+esc(wallet.riskTag.join('、'))+'">…</span>':''):'—';
+        if(key==='balance')return balanceMoney(wallet.balance);
+        return esc(wallet[key] === '' ? '—' : wallet[key]);
+      };
+      return `<table aria-label="平台收款钱包余额"><thead><tr>${keys.map(k=>'<th scope="col" data-wallet-field="'+k+'">'+balanceColumns[k]+'</th>').join('')}</tr></thead><tbody>${rows.map(w=>'<tr>'+keys.map(k=>'<td data-wallet-field="'+k+'">'+cell(w,k)+'</td>').join('')+'</tr>').join('')||'<tr><td colspan="'+keys.length+'">暂无匹配的钱包</td></tr>'}</tbody></table>`;
+    }
+    function walletBalancePage(){
+      const input=(k,label,hint)=>`<label>${label}<input name="${k}" class="control" value="${escapeTierText(balanceQuery[k])}" placeholder="${hint}"></label>`;
+      const select=(k,label,options)=>`<label>${label}<select name="${k}" class="control"><option value="">全部</option>${options.map(x=>`<option ${x===balanceQuery[k]?'selected':''}>${x}</option>`).join('')}</select></label>`;
+      const cards=[['USDT 总余额',''],['TRC20 USDT','TRC20'],['ERC20 USDT','ERC20']];
+      const latest=walletSnapshots.map(w=>w.time).sort().at(-1)||'—';
+      return withdrawTabs()+`<section class="wallet-balance-view">
+        <p class="wallet-info">地址清单来自租户地址池，余额为链上查询快照（演示数据）。</p>
+        <form id="walletFilter">${input('addr','钱包地址','完整地址或片段')}${input('seq','序号','多个序号用空格或逗号分隔')}${input('note','备注','备注关键字')}${select('chain','链类型',['TRC20','ERC20'])}${select('status','地址状态',['启用','停用'])}
+          <button class="btn primary" type="submit">搜索</button><button class="btn" type="button" data-wallet-reset>重置</button><small>最近更新时间：${latest}</small></form>
+        <div class="wallet-tools"><span>排序方式</span>${[['balance','按余额排序（大到小）'],['seq','按序号排序（升序）']].map(([v,l])=>`<label><input type="radio" name="walletSort" value="${v}" ${balanceSort===v?'checked':''}>${l}</label>`).join('')}
+        <details><summary>字段展示设置</summary><div>${Object.entries(balanceColumns).map(([k,v])=>`<label><input type="checkbox" data-wallet-column="${k}" ${hiddenBalanceColumns.has(k)?'':'checked'} ${['seq','addr'].includes(k)?'disabled':''}>${v}</label>`).join('')}</div></details></div>
+        <div class="wallet-cards">${cards.map(([label,chain])=>{
+          const sum=walletSnapshots.filter(w=>!chain||w.chain===chain).reduce((c,w)=>c+Math.round(w.balance*100),0);
+          return `<div><span>${label}</span><strong>${balanceMoney(sum/100)} <small>USDT</small></strong></div>`;
+        }).join('')}</div>
+        <div class="table-wrap" id="walletBalanceTable">${balanceTable()}</div></section>`;
+    }
+    function updateBalanceTable(){document.getElementById('walletBalanceTable').innerHTML=balanceTable();}
+    function editWalletLabel(addr){
+      const w=displayedWallets().find(w=>w.addr===addr);if(!w)return;
+      const dialog=document.createElement('dialog');dialog.className='crypto-repair-dialog wallet-label-dialog';
+      dialog.setAttribute('aria-label','钱包信息编辑');
+      dialog.innerHTML=`<form><header class="modal-header"><h2>钱包信息编辑</h2></header>
+        <div class="manual-withdraw-body"><p>钱包地址　<span class="mono">${escapeTierText(addr)}</span></p>
+        <label>固定序号<input required pattern="[0-9]+" inputmode="numeric" class="control" name="seq" value="${escapeTierText(w.seq)}"></label>
+        <label>备注<input maxlength="40" class="control" name="note" value="${escapeTierText(w.note)}"></label></div>
+        <footer class="modal-footer"><button type="button" class="btn">取消</button><button class="btn primary">保存</button></footer></form>`;
+      document.body.append(dialog);dialog.addEventListener('close',()=>dialog.remove(),{once:true});
+      dialog.querySelector('[type=button]').onclick=()=>dialog.close();
+      const form=dialog.querySelector('form'),seq=form.elements.seq;
+      seq.oninput=()=>seq.setCustomValidity('');
+      form.onsubmit=e=>{
+        e.preventDefault();
+        const normalized=seq.value.replace(/^0+(?=\d)/,'').padStart(3,'0');
+        if(displayedWallets().some(other=>other.addr!==addr&&other.seq===normalized)){seq.setCustomValidity('该序号已使用');seq.reportValidity();return;}
+        const edits=readWalletSetting('labels',{});edits[addr]={seq:normalized,note:form.elements.note.value.trim()};
+        try{localStorage.setItem(balanceKey+'labels',JSON.stringify(edits));}catch{showToast('保存失败，请重试');return;}
+        dialog.close();updateBalanceTable();showToast('钱包信息已保存');
+      };
+      dialog.showModal();
+    }
+
+    function withdrawPage() {
+      const records = withdrawRecords();
+      const rows = records.map((record) => {
+        if (record.kind === "transfer") return `<tr>
+          <td></td><td class="cell-center">—</td><td>${record.no}</td><td>—</td><td><span class="tag">划转</span></td>
+          <td class="wrap">${record.merchant}</td><td>${record.amount}</td><td>0.000000</td><td>${record.net}</td><td>${record.currency}</td>
+          <td class="wrap">${record.target}</td><td>内部划转</td><td class="wrap">${record.source}</td>
+          <td><span class="tag warning">待审核</span></td><td><span class="tag warning">待确认</span></td><td>${record.confirmed}</td><td class="wrap">${record.reviewers}</td>
+          <td class="wrap">${record.remark}</td><td>${record.created}</td><td>—</td><td>运营员</td><td>${record.operationRemark}</td><td>—</td><td class="op-links">${mockLink("查看")}</td>
+        </tr>`;
+        const r = record.raw;
+        return `<tr>
+        <td></td><td class="cell-center">${r[0]}</td><td>${r[1]}</td><td>${escapeTierText(withdrawChannelOrder(record.index))}</td><td><span class="tag">${r[2]}</span></td>
+        <td class="wrap">${r[3]}</td><td>${r[4]}</td><td>${r[5]}</td><td>${r[6]}</td><td>${r[7]}</td>
+        <td><div class="ellipsis" title="TDEMOWithdrawRecipientAddress00001">TDEMOW…00001</div></td><td>${r[8]}</td>
+        <td><div class="ellipsis">${record.index < 2 ? "TNq4mL…Y2wK" : "—"}</div></td>
+        <td><span class="tag ${["待处理", "代付处理中"].includes(r[9]) ? "warning" : r[9] === "已取消" ? "danger" : "success"}">${r[9]}</span></td>
+        <td><span class="tag ${r[10] === "已确认" ? "success" : "warning"}">${r[10]}</span></td><td>${r[11]}</td><td class="wrap">${r[12]}</td>
+        <td>${record.index === 0 ? "优先处理" : ""}</td><td>2026-08-04 10:2${record.index}:00</td><td>${record.index < 3 ? "2026-08-04 10:30:00" : "—"}</td>
+        <td>${record.index < 3 ? "运营员" : "—"}</td><td>${record.index === 1 ? "等待第二人确认" : ""}</td><td>${record.index < 3 ? "查看" : "—"}</td>
+        <td class="op-links"><button type="button" class="link" data-withdraw-detail="${record.index}">详情</button>${r[13].split("　").filter(label => !["-", "—"].includes(label)).flatMap(label => label === "出款" ? (canWithdrawPayout(r) ? ["人工出款", "代付出款"] : ["人工出款"]) : [label]).map(label => label === "代付出款" ? `<button type="button" class="link" data-withdraw-payout="${record.index}">代付出款</button>` : label === "人工出款" ? `<button type="button" class="link" data-manual-withdraw="${record.index}">人工出款</button>` : mockLink(label)).join("")}</td>
+      </tr>`;
+      }).join("") || '<tr><td colspan="24" style="padding:42px;text-align:center;color:var(--muted)">当前筛选条件下暂无下分记录</td></tr>';
+      return `${withdrawTabs()}
+      <div class="filters withdraw-filters" style="margin-top:14px">
+        ${field("单号", `<input id="withdrawOrder" class="control" style="width:200px" placeholder="输入单号搜索" value="${escapeTierText(withdrawQuery.order)}">`)}
+        ${field("下分单类型", `<select id="withdrawType" class="control" style="width:140px"><option value="">全部</option><option value="单" ${withdrawQuery.type === "单" ? "selected" : ""}>单</option><option value="划转" ${withdrawQuery.type === "划转" ? "selected" : ""}>划转</option></select>`)}
+        ${field("状态", `<select id="withdrawStatus" class="control" style="width:140px"><option value="">全部</option><option value="待处理" ${withdrawQuery.status === "待处理" ? "selected" : ""}>待处理</option><option value="已处理" ${withdrawQuery.status === "已处理" ? "selected" : ""}>已处理</option><option value="已取消" ${withdrawQuery.status === "已取消" ? "selected" : ""}>已取消</option><option value="代付处理中" ${withdrawQuery.status === "代付处理中" ? "selected" : ""}>代付处理中</option></select>`)}
+        ${field("提交时间", '<div class="control range" style="width:280px"><span>◷　开始时间</span><strong>-</strong><span>结束时间</span></div>')}
+        <div class="withdraw-auto-refresh">
+          <span class="withdraw-auto-refresh-label">自动刷新</span>
+          <button type="button" class="withdraw-auto-refresh-help" aria-label="自动刷新说明：每 10 秒自动刷新，保留当前筛选条件。" data-tooltip="每 10 秒自动刷新，保留当前筛选条件。">?</button>
+          <button type="button" class="switch ${withdrawAutoRefresh ? "on" : ""}" data-withdraw-auto-refresh role="switch" aria-checked="${withdrawAutoRefresh}" aria-label="自动刷新商户下分记录"></button>
+          <span class="withdraw-auto-refresh-status">${withdrawAutoRefresh ? `每 10 秒${withdrawLastRefreshAt ? ` · 上次刷新 ${withdrawLastRefreshAt}` : ""}` : withdrawLastRefreshAt ? `已关闭 · 上次刷新 ${withdrawLastRefreshAt}` : "已关闭"}</span>
+        </div>
+        <button type="button" class="btn primary" data-withdraw-search>搜索</button>
+        <button type="button" class="btn" data-withdraw-export>导出</button>
+      </div>
+      ${withdrawSummary(records)}
+      <div class="table-wrap"><table style="min-width:2810px">
+        <colgroup><col style="width:45px"><col style="width:60px"><col style="width:150px"><col style="width:210px"><col style="width:100px"><col style="width:170px"><col style="width:90px"><col style="width:85px"><col style="width:90px"><col style="width:75px"><col style="width:210px"><col style="width:90px"><col style="width:210px"><col style="width:100px"><col style="width:105px"><col style="width:85px"><col style="width:190px"><col style="width:120px"><col style="width:145px"><col style="width:145px"><col style="width:100px"><col style="width:150px"><col style="width:100px"><col style="width:150px"></colgroup>
+        <thead><tr><th></th><th>序号</th><th>单号</th><th>通道单号</th><th>下分单类型</th><th>商户名称/商户号</th><th>提现金额</th><th>手续费</th><th>到账金额</th><th>币种</th><th>收款钱包地址</th><th>协议类型</th><th>付款地址</th><th>状态</th><th>TG确认状态</th><th>确认人数</th><th>确认人</th><th>备注</th><th>提交时间</th><th>操作时间</th><th>操作人</th><th>操作备注</th><th>审核图片</th><th>操作</th></tr></thead>
+        <tbody>${rows}</tbody></table></div>${pagination(records.length)}`;
+    }
+
+    function withdrawRecords() {
+      const transfers = transferOrders.map((order) => ({
+        kind: "transfer", no: order.no, type: "划转", status: "待处理", merchant: merchantLabel(order.sourceNo),
+        amount: Number(order.amount), fee: 0, net: Number(order.amount), currency: "USDT",
+        target: `${order.targetNo} / ${walletLabel(order.targetWallet)}`, source: `${order.sourceNo} / ${walletLabel(order.sourceWallet)}`,
+        confirmed: `0/${order.required}`, reviewers: order.reviewers.join("、"), remark: `审核机器人：${order.bot}；审核群：${order.group}`,
+        created: order.created, operationRemark: `等待${order.required}人确认`
+      }));
+      const withdrawals = withdrawRows.map((raw, index) => ({
+        kind: "withdraw", raw, index, no: raw[1], type: raw[2], status: raw[9], merchant: raw[3],
+        amount: Number(raw[4]), fee: Number(raw[5]), net: Number(raw[6]), currency: raw[7]
+      }));
+      return [...transfers, ...withdrawals].filter((record) =>
+        (!withdrawQuery.order || record.no.toLowerCase().includes(withdrawQuery.order.toLowerCase())) &&
+        (!withdrawQuery.type || record.type === withdrawQuery.type) &&
+        (!withdrawQuery.status || record.status === withdrawQuery.status)
+      );
+    }
+
+    function withdrawSummary(records) {
+      const statisticRecords = records.filter((record) => record.type !== "划转");
+      const currencies = [...new Set(["USDT", "TRX", ...statisticRecords.map((record) => record.currency)])];
+      const recordsFor = (currency) => statisticRecords.filter((record) => record.currency === currency);
+      const count = (currency, status) => recordsFor(currency).filter((record) => record.status === status).length;
+      const total = (currency, key, onlyProcessed = false) => recordsFor(currency).reduce((sum, record) => sum + ((!onlyProcessed || record.status === "已处理") ? record[key] : 0), 0);
+      const rows = [
+        ["总下分笔数", (currency) => recordsFor(currency).length, ""],
+        ["待处理笔数", (currency) => count(currency, "待处理") + count(currency, "代付处理中"), "pending"],
+        ["已处理笔数", (currency) => count(currency, "已处理"), "done"],
+        ["已取消笔数", (currency) => count(currency, "已取消"), "cancelled"],
+        ["下分申请金额", (currency) => total(currency, "amount").toFixed(2), "amount"],
+        ["实际到账金额", (currency) => total(currency, "net", true).toFixed(2), "done"],
+        ["已收手续费", (currency) => total(currency, "fee", true).toFixed(2), "amount"]
+      ];
+      const items = rows.map(([label, calculate, tone], index) => `<div class="withdraw-summary-item"><span class="withdraw-summary-label">${label}</span><div class="withdraw-summary-values">${currencies.map((currency) => `<span class="withdraw-summary-value ${tone}"><em>${currency}</em>${calculate(currency)}</span>`).join("")}</div>${index === 0 ? '<span class="withdraw-summary-note">按当前筛选汇总，不含划转类型</span>' : ""}</div>`).join("");
+      return `<section class="withdraw-summary" aria-label="商户下分统计" aria-live="polite"><div class="withdraw-summary-strip">${items}</div></section>`;
+    }
+
+    const cryptoOrders = window.HSTenantCryptoOrders;
+    let cryptoOrderQuery = {};
+    function cryptoOrderRecord(order) {
+      return {
+        "序号": order.idx,
+        "系统订单号": order.plat,
+        "通道订单号": order.channel,
+        "商家订单号": order.merch,
+        "商户名称": order.merchantName,
+        "商户号": order.merchantNo,
+        "订单类型": "虚拟币充值",
+        "类型": order.cur,
+        "交易金额": order.amt,
+        "币种": order.cur,
+        "服务费": order.fee,
+        "汇率": order.rate,
+        "浮动费率": order.floatRate,
+        "浮动金额": order.floatAmount,
+        "协议类型": order.protocol,
+        "IP白名单": order.ipWhite,
+        "地址池类型": order.pool,
+        "到账金额": order.real,
+        "收款钱包地址": order.addr,
+        "付款地址": order.payAddr,
+        "交易哈希": order.hash,
+        "支付状态": order.status,
+        "通知状态": order.notify,
+        "创建时间": order.createdAt ?? order.time,
+        "支付时间": order.payTime,
+        "回调时间": order.callbackTime,
+        "驳回描述": order.remark,
+        "IP": order.ip,
+        "提交时间": order.time,
+        "补单备注": order.repairRemark
+      };
+    }
+
+    function filterCryptoOrders(orders, query) {
+      const includes = (value, term) => !term || value.toLowerCase().includes(term.toLowerCase());
+      return orders.filter((order) =>
+        includes(order.plat, query.plat) &&
+        includes(order.channel, query.channel) &&
+        includes(order.merch, query.merch) &&
+        ["merchantNo", "cur", "status", "notify", "protocol"].every((key) => !query[key] || order[key] === query[key])
+      );
+    }
+
+    function cryptoOrdersCsv(orders) {
+      const quoteCell = (value) => {
+        let text = String(value ?? "");
+        // Spreadsheet apps interpret these prefixes as formulas even inside quoted CSV cells.
+        if (/^\s*[=+@-]/.test(text) && !/^-\d+(?:\.\d+)?$/.test(text)) text = "'" + text;
+        return '"' + text.replaceAll('"', '""') + '"';
+      };
+      const records = orders.map(cryptoOrderRecord);
+      const lines = [Object.keys(cryptoOrderRecord({})), ...records.map(Object.values)];
+      return "\uFEFF" + lines.map((line) => line.map(quoteCell).join(",")).join("\r\n");
+    }
+    // CRYPTO_ORDER_EXPORT_END
+
+    function downloadCryptoOrders() {
+      const orders = filterCryptoOrders(cryptoOrders, cryptoOrderQuery);
+      if (!orders.length) {
+        showToast("当前筛选没有可导出的订单");
+        return;
+      }
+      const file = new Blob([cryptoOrdersCsv(orders)], { type: "text/csv;charset=utf-8" });
+      const url = URL.createObjectURL(file);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = "数字货币代收订单.csv";
+      document.body.append(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      showToast(`已导出 ${orders.length} 条订单`);
+    }
+
+    function openCryptoOrderDetail(trigger) {
+      const order = cryptoOrders.find(({ plat }) => plat === trigger.dataset.cryptoOrderDetail);
+      if (currentPage !== "cryptoOrder" || !order) return;
+
+      const dialog = document.createElement("dialog");
+      const record = cryptoOrderRecord(order);
+      const groups = {
+        "订单资料":["序号","系统订单号","通道订单号","商家订单号","商户名称","商户号","订单类型","类型","提交时间","创建时间","IP"],
+        "金额与汇率":["交易金额","币种","服务费","汇率","浮动费率","浮动金额","到账金额"],
+        "链上信息":["协议类型","IP白名单","地址池类型","收款钱包地址","付款地址","交易哈希"],
+        "支付与通知":["支付状态","通知状态","支付时间","回调时间","驳回描述","补单备注"]
+      };
+      dialog.className = "crypto-repair-dialog";
+      dialog.setAttribute("aria-labelledby", "cryptoOrderDetailTitle");
+      dialog.innerHTML = `
+        <header class="modal-header">
+          <h2 id="cryptoOrderDetailTitle">订单详情</h2>
+          <button type="button" class="modal-close" aria-label="关闭此对话框" autofocus>×</button>
+        </header>
+        <nav class="crypto-detail-tabs" aria-label="订单详情分类">
+          ${["全部", ...Object.keys(groups)].map((label,i) => `<button type="button" class="btn small" data-detail-section="${i}" aria-pressed="${i===0}">${label}</button>`).join("")}
+        </nav>
+        <div class="crypto-detail-content">
+          ${Object.entries(groups).map(([heading,keys],i) => `<section data-detail-group="${i+1}"><h3>${heading}</h3>
+            <dl class="crypto-order-detail-grid">${keys.map(label => `<div><dt>${label}</dt><dd>${escapeTierText(record[label] ?? "—") || "—"}</dd></div>`).join("")}</dl></section>`).join("")}
+        </div>
+        <footer class="crypto-repair-footer"><button type="button" class="btn">关闭</button></footer>`;
+      for (const button of dialog.querySelectorAll(".modal-close, footer button")) {
+        button.addEventListener("click", () => dialog.close());
+      }
+      for (const tab of dialog.querySelectorAll("[data-detail-section]")) {
+        tab.onclick = () => {
+          for (const button of dialog.querySelectorAll("[data-detail-section]")) button.setAttribute("aria-pressed", String(button === tab));
+          for (const section of dialog.querySelectorAll("[data-detail-group]")) section.hidden = tab.dataset.detailSection !== "0" && section.dataset.detailGroup !== tab.dataset.detailSection;
+          dialog.querySelector(".crypto-detail-content").scrollTop = 0;
+        };
+      }
+      dialog.addEventListener("close", () => {
+        dialog.remove();
+        trigger.focus();
+      }, { once: true });
+      document.body.append(dialog);
+      dialog.showModal();
+    }
+
+    function cryptoOrderCells(o) {
+      const short = (value, leading) => escapeTierText(value.length > 20 ? value.slice(0, leading) + "…" + value.slice(-4) : value);
+      const repair = o.status === "已过期"
+        ? `<button type="button" class="btn danger small" data-crypto-recharge-repair="${escapeTierText(o.plat)}">补单</button>`
+        : "";
+      return `
+        <td>${o.idx}</td><td class="mono">${o.plat}</td><td class="mono">${o.channel}<br>${o.merch}</td><td>${o.name}</td><td>虚拟币充值</td><td class="mono">${o.amt}</td><td><span class="tag">${o.cur}</span></td><td>${o.fee}</td><td class="mono crypto-order-rate">${o.rate}</td><td class="mono crypto-order-float-rate">${o.floatRate}</td><td class="mono crypto-order-float-amount">${o.floatAmount}</td><td>${o.protocol}</td><td>${o.ipWhite}</td><td>${o.pool}</td><td class="mono">${o.real}</td><td class="mono">${short(o.addr, 6)}</td><td class="mono">${short(o.payAddr, 6)}</td><td class="mono crypto-order-hash" title="${escapeTierText(o.hash)}">${short(o.hash, 4)}</td><td><span class="status ${o.cls==="success"?"done":o.cls==="warning"?"processing":o.cls==="danger"?"rejected":"expired"}">${o.status}</span></td><td>${o.notify}</td><td>${o.payTime}</td><td>${o.callbackTime}</td><td>${o.remark || "—"}</td><td>${o.ip}</td><td>${o.time}</td><td class="crypto-order-actions"><button type="button" class="link" data-crypto-order-detail="${escapeTierText(o.plat)}">详情</button>${repair}</td>`;
+    }
+
+    function cryptoOrderRows(orders) {
+      return orders.length
+        ? orders.map((order) => `<tr>${cryptoOrderCells(order)}</tr>`).join("")
+        : '<tr><td class="crypto-order-empty" colspan="26">暂无符合条件的订单</td></tr>';
+    }
+
+    function renderCryptoOrderResults() {
+      const orders = filterCryptoOrders(cryptoOrders, cryptoOrderQuery);
+      document.getElementById("cryptoOrderRows").innerHTML = cryptoOrderRows(orders);
+      document.querySelector("#cryptoOrderPagination .pagination > span").textContent = `共 ${orders.length} 条`;
+    }
+
+    function cryptoOrderPage() {
+      const orders = filterCryptoOrders(cryptoOrders, cryptoOrderQuery);
+      const esc = escapeTierText;
+      const textFilter = (key, label) => field(label,
+        `<input class="control" style="width:202px" name="${key}" aria-label="${label}" placeholder="请输入${label}" value="${esc(cryptoOrderQuery[key] || "")}">`);
+      const selectFilter = (key, label, placeholder, options, width = 120) => field(label,
+        `<select class="control" style="width:${width}px" name="${key}" aria-label="${label}">
+          <option value="">${placeholder}</option>
+          ${options.map(([value, text]) => `<option value="${esc(value)}"${cryptoOrderQuery[key] === value ? " selected" : ""}>${esc(text)}</option>`).join("")}
+        </select>`);
+      const sameLabels = (values) => values.map((value) => [value, value]);
+      const merchants = [...new Map(cryptoOrders.map((order) => [order.merchantNo, order.name])).entries()];
+      return `<form class="filters" id="cryptoOrderFilters">
+        ${textFilter("plat", "系统订单号")}${textFilter("channel", "通道订单号")}${textFilter("merch", "商家订单号")}
+        ${selectFilter("merchantNo", "商户", "全部商户", merchants)}
+        ${selectFilter("cur", "币种", "全部币种", sameLabels(["USDT", "TRX"]), 110)}
+        ${selectFilter("status", "支付状态", "支付状态", sameLabels(["待支付", "支付成功", "支付失败", "已过期"]))}
+        ${selectFilter("notify", "通知状态", "通知状态", sameLabels(["未通知", "通知成功"]))}
+        ${selectFilter("protocol", "协议类型", "协议类型", sameLabels(["TRC20", "TRON"]))}
+        <button type="submit" class="btn primary">搜索</button>
+        <button type="button" class="btn" data-crypto-order-export>导出数据</button>
+        ${button("导出任务列表")}
+      </form>
+      <div class="table-wrap"><table class="crypto-order-table">
+        <colgroup class="crypto-order-columns"><col style="width:60px"><col style="width:150px"><col style="width:180px"><col style="width:120px"><col style="width:100px"><col style="width:120px"><col style="width:70px"><col style="width:100px"><col style="width:210px"><col style="width:160px"><col style="width:100px"><col style="width:100px"><col style="width:90px"><col style="width:110px"><col style="width:160px"><col style="width:140px"><col style="width:140px"><col style="width:120px"><col style="width:100px"><col style="width:100px"><col style="width:150px"><col style="width:150px"><col style="width:220px"><col style="width:130px"><col style="width:150px"><col style="width:132px"></colgroup>
+        <thead><tr><th>序号</th><th>系统订单号</th><th>通道订单号/商家订单号</th><th>商户名/商户号</th><th>类型</th><th>交易金额</th><th>币种</th><th>服务费</th><th>汇率</th><th>浮动费率</th><th>浮动金额</th><th>协议类型</th><th>IP白名单</th><th>地址池类型</th><th>到账金额</th><th>收款钱包地址</th><th>付款地址</th><th>Hash</th><th>支付状态</th><th>通知状态</th><th>支付时间</th><th>回调时间</th><th>驳回描述</th><th>IP</th><th>提交时间</th><th class="crypto-order-actions">操作</th></tr></thead>
+        <tbody id="cryptoOrderRows">${cryptoOrderRows(orders)}</tbody></table></div><div id="cryptoOrderPagination">${pagination(orders.length)}</div>`;
+    }
+    function stepCryptoRepairAmount(value, step) {
+      const parts = /^(\d+)(?:\.(\d+))?$/.exec(value);
+      const whole = BigInt(parts?.[1] ?? "0") + BigInt(step);
+      const fraction = (parts?.[2] ?? "").padEnd(2, "0");
+      const limit = BigInt(Number.MAX_SAFE_INTEGER);
+      if (whole < 0n) return "0." + "0".repeat(fraction.length);
+      if (whole >= limit) return limit + "." + "0".repeat(fraction.length);
+      return whole + "." + fraction;
+    }
+
+    function openCryptoRechargeRepair(trigger) {
+      const order = cryptoOrders.find(({ plat }) => plat === trigger.dataset.cryptoRechargeRepair);
+      if (currentPage !== "cryptoOrder" || order?.status !== "已过期") return;
+      if (document.querySelector(".crypto-repair-dialog")) return;
+
+      const dialog = document.createElement("dialog");
+      const esc = escapeTierText;
+      const idPair = order.channel + " / " + order.merch;
+      const tableCells = [order.amt, order.real, order.cur, order.protocol, order.addr, order.payAddr, order.time];
+
+      dialog.className = "crypto-repair-dialog";
+      dialog.setAttribute("aria-labelledby", "cryptoRepairTitle");
+      dialog.innerHTML = `
+        <header class="modal-header">
+          <h2 id="cryptoRepairTitle">补单</h2>
+          <button class="modal-close" type="button" aria-label="关闭此对话框" data-crypto-repair-close autofocus>×</button>
+        </header>
+        <form novalidate>
+          <div class="crypto-repair-body">
+            <dl class="crypto-repair-summary">
+              <dt>系统订单号:</dt><dd>${esc(order.plat)}</dd>
+              <dt>通道订单号/商家订单号:</dt><dd>${esc(idPair)} <button class="link" type="button" data-crypto-repair-copy>复制</button><span role="status" data-crypto-repair-copy-status></span></dd>
+              <dt>商户名/商户号:</dt><dd>${esc(order.name)}</dd>
+              <dt>类型:</dt><dd>${esc(order.cur)}</dd>
+            </dl>
+            <div class="crypto-repair-table-wrap">
+              <table class="crypto-repair-table" aria-label="订单金额与地址">
+                <thead><tr><th>交易金额</th><th>到账金额</th><th>币种</th><th>协议类型</th><th>收款地址</th><th>付款地址</th><th>提交时间</th></tr></thead>
+                <tbody><tr>${tableCells.map((value) => `<td>${esc(value)}</td>`).join("")}</tr></tbody>
+              </table>
+            </div>
+            <div class="crypto-repair-fields">
+              <div class="crypto-repair-field">
+                <label for="cryptoRepairAmount"><span class="crypto-repair-required" aria-hidden="true">*</span> 实际到账金额</label>
+                <div>
+                  <div class="crypto-repair-stepper">
+                    <button class="btn" type="button" aria-label="减少数值" data-crypto-repair-step="-1">−</button>
+                    <input class="control" id="cryptoRepairAmount" type="number" inputmode="decimal" min="0" step="any" required value="${esc(order.real.replaceAll(",", ""))}" placeholder="请输入到账金额" aria-describedby="cryptoRepairAmountError">
+                    <button class="btn" type="button" aria-label="增加数值" data-crypto-repair-step="1">＋</button>
+                  </div>
+                  <p id="cryptoRepairAmountError" class="crypto-repair-error" role="status"></p>
+                </div>
+              </div>
+              <div class="crypto-repair-field">
+                <label for="cryptoRepairHash">哈希值</label>
+                <input class="control mono" id="cryptoRepairHash" type="text" placeholder="请输入交易哈希值（TxID）" autocomplete="off" autocapitalize="off" spellcheck="false">
+              </div>
+              <div class="crypto-repair-field">
+                <label for="cryptoRepairRemark">备注</label>
+                <div class="crypto-repair-remark">
+                  <textarea class="control" id="cryptoRepairRemark" maxlength="500" rows="2" placeholder="请输入备注信息（选填）"></textarea>
+                  <span class="crypto-repair-counter" aria-hidden="true">0 / 500</span>
+                </div>
+              </div>
+            </div>
+            <section class="crypto-repair-address" aria-labelledby="cryptoRepairAddressTitle">
+              <h3 id="cryptoRepairAddressTitle">地址识别</h3><small>代收方向 · 本地演示</small>
+              <div class="crypto-repair-lookup">
+                <label for="cryptoRepairAddress">钱包地址</label>
+                <input class="control" id="cryptoRepairAddress" value="${esc(order.addr)}" placeholder="请输入钱包地址">
+                <button type="button" class="btn primary" data-crypto-repair-lookup>查询</button>
+              </div>
+              <p role="status" data-crypto-repair-address-result>点击「查询」识别地址类型</p>
+            </section>
+          </div>
+          <footer class="crypto-repair-footer">
+            <button type="button" class="btn" data-crypto-repair-close>关闭</button>
+            <button type="submit" class="btn primary">确认提交</button>
+          </footer>
+        </form>`;
+
+      const amount = dialog.querySelector("#cryptoRepairAmount");
+      const hash = dialog.querySelector("#cryptoRepairHash");
+      const remark = dialog.querySelector("#cryptoRepairRemark");
+      const address = dialog.querySelector("#cryptoRepairAddress");
+      const error = dialog.querySelector("#cryptoRepairAmountError");
+      const result = dialog.querySelector("[data-crypto-repair-address-result]");
+      function clearAmountError() {
+        error.textContent = "";
+        amount.removeAttribute("aria-invalid");
+      }
+      for (const button of dialog.querySelectorAll("[data-crypto-repair-close]")) {
+        button.addEventListener("click", () => dialog.close());
+      }
+      dialog.addEventListener("close", () => {
+        dialog.remove();
+        if (trigger.isConnected) trigger.focus();
+        else {
+          const details = [...document.querySelectorAll("[data-crypto-order-detail]")];
+          (details.find((button) => button.dataset.cryptoOrderDetail === order.plat) ||
+            document.querySelector("#cryptoOrderFilters button[type=submit]"))?.focus();
+        }
+      }, { once: true });
+      dialog.querySelector("[data-crypto-repair-copy]").addEventListener("click", async () => {
+        const status = dialog.querySelector("[data-crypto-repair-copy-status]");
+        try {
+          await navigator.clipboard.writeText(order.merch);
+          status.textContent = " 已复制";
+        } catch {
+          status.textContent = " 复制失败，请手动复制";
+        }
+      });
+      amount.addEventListener("input", clearAmountError);
+      for (const button of dialog.querySelectorAll("[data-crypto-repair-step]")) {
+        button.addEventListener("click", () => {
+          amount.value = stepCryptoRepairAmount(amount.value, Number(button.dataset.cryptoRepairStep));
+          clearAmountError();
+        });
+      }
+      remark.addEventListener("input", () => {
+        dialog.querySelector(".crypto-repair-counter").textContent = remark.value.length + " / 500";
+      });
+      address.addEventListener("input", () => {
+        result.textContent = "点击「查询」识别地址类型";
+      });
+      dialog.querySelector("[data-crypto-repair-lookup]").addEventListener("click", () => {
+        const value = address.value.trim();
+        if (!value) result.textContent = "请输入钱包地址";
+        else if (value === order.addr) result.textContent = "本地已识别 · " + order.pool + " · " + order.protocol;
+        else result.textContent = "未命中演示地址";
+      });
+      address.addEventListener("keydown", (event) => {
+        if (event.key !== "Enter") return;
+        event.preventDefault();
+        dialog.querySelector("[data-crypto-repair-lookup]").click();
+      });
+      dialog.querySelector("form").addEventListener("submit", (event) => {
+        event.preventDefault();
+        if (order.status !== "已过期") return;
+        const value = amount.valueAsNumber;
+        if (!(value > 0 && value <= Number.MAX_SAFE_INTEGER) || !/^\d+(?:\.\d+)?$/.test(amount.value)) {
+          error.textContent = "请输入大于 0 的有效到账金额";
+          amount.setAttribute("aria-invalid", "true");
+          amount.focus();
+          return;
+        }
+        Object.assign(order, {
+          real: amount.value, status: "支付成功", cls: "success",
+          payTime: new Date().toLocaleString("zh-CN", { hour12: false }),
+          hash: hash.value.trim() || order.hash,
+          repairRemark: remark.value.trim()
+        });
+        renderCryptoOrderResults();
+        dialog.close();
+        showToast("已模拟补单成功");
+      });
+
+      document.body.append(dialog);
+      dialog.showModal();
+    }
+
+    function showToast(message) {
+      const toast = document.getElementById("toast");
+      clearTimeout(toastTimer);
+      toast.textContent = message;
+      toast.classList.add("show");
+      toastTimer = setTimeout(() => toast.classList.remove("show"), 2200);
+    }
+
+    if (!demoTenant) {
+      withdrawRows.length = 0;
+      transferOrders.length = 0;
+      cryptoOrders.length = 0;
+    }
+    const withdrawFeeRules = {USDT: [], TRX: []};
+    const feeKey = currency => 'huisheng.usdt.withdraw-fees.v1.' + tenant + (currency === 'USDT' ? '' : '.' + currency);
+    let feeSnapshot;
+    function readFeeRows(currency) {
+      const raw = localStorage.getItem(feeKey(currency));
+      const factor = currency === 'TRX' ? 2 : 1;
+      const rows = raw === null ? (demoTenant ? [[0,0],[50,factor],[200,2*factor]] : []) : JSON.parse(raw);
+      if (!Array.isArray(rows) || rows.some(row => !Array.isArray(row) || row.length !== 2 ||
+        row.some(value => !Number.isFinite(value) || value < 0))) throw Error('手续费配置数据格式有误');
+      return rows;
+    }
+    function pagination(total) {
+      return '<div class="pagination"><span>共 '+total+' 条</span><span>10 条/页</span><button type="button" class="page-button current" aria-current="page">1</button></div>';
+    }
+    function renderPage() {
+      if (!permitted()) { denyAccess(); return; }
+      const panel = document.getElementById('pagePanel');
+      if (currentPage === 'feeConfig') {
+        const rows = readFeeRows(activeWithdrawFeeCurrency);
+        feeSnapshot = JSON.stringify(rows);
+        withdrawFeeRules[activeWithdrawFeeCurrency] = rows.map(([start,fee]) => ({start,fee}));
+        panel.innerHTML = feeConfigPage();
+        if (!rows.length || editingWithdrawFeeIndex === 0) {
+          const start = document.getElementById('feeRuleStart');
+          start.value = 0;
+          start.readOnly = true;
+        }
+      } else if (currentPage === 'withdraw') {
+        panel.innerHTML = withdrawTab==='balances'?walletBalancePage():withdrawPage();
+      } else {
+        panel.innerHTML = cryptoOrderPage();
+        const form = document.getElementById('cryptoOrderFilters');
+        form.addEventListener('submit', event => {
+          event.preventDefault();
+          cryptoOrderQuery = Object.fromEntries([...new FormData(form)].map(([key,value]) => [key,value.trim()]));
+          renderCryptoOrderResults();
+        });
+      }
+    }
+    document.addEventListener('submit',event=>{
+      if(event.target.id!=='walletFilter')return;
+      event.preventDefault();
+      Object.assign(balanceQuery,Object.fromEntries([...new FormData(event.target)].map(([k,v])=>[k,v.trim()])));
+      updateBalanceTable();
+    });
+    document.addEventListener('change',event=>{
+      const el=event.target;
+      if(withdrawTab!=='balances'||!permitted())return;
+      if(el.name==='walletSort'){balanceSort=el.value;updateBalanceTable();}
+      if(el.dataset.walletColumn){
+        if(el.checked)hiddenBalanceColumns.delete(el.dataset.walletColumn);else hiddenBalanceColumns.add(el.dataset.walletColumn);
+        localStorage.setItem(balanceKey+columnPreference,JSON.stringify([...hiddenBalanceColumns]));
+        updateBalanceTable();
+      }
+    });
+    async function changeFees(removeIndex = null) {
+      const currency = activeWithdrawFeeCurrency;
+      const index = removeIndex ?? editingWithdrawFeeIndex;
+      const key = feeKey(currency);
+      const snapshot = feeSnapshot;
+      const values = ['feeRuleStart','feeRuleAmount'].map(id => document.getElementById(id).value.trim());
+      if (removeIndex === 0) return;
+      if (removeIndex !== null && !window.confirm('确认删除此手续费阶梯？')) return;
+      try {
+        await navigator.locks.request(key, () => {
+          if (!permitted()) throw Error('授权或租户已变更');
+          const rows = readFeeRows(currency);
+          if (JSON.stringify(rows) !== snapshot) throw Error('配置已更新，请重新选择规则');
+          const next = rows.filter((rule,i) => i !== index);
+          if (removeIndex === null) {
+            if (!values.every(v => /^(0|[1-9]\d{0,8})(\.\d{1,6})?$/.test(v))) throw Error('请输入非负数，最多 9 位整数和 6 位小数');
+            const [start,fee] = values.map(Number);
+            if (next.some(rule => rule[0] === start)) throw Error('金额起始不能与已有阶梯相同');
+            next.push([start,fee]);
+          }
+          next.sort((a,b) => a[0]-b[0]);
+          if (next[0]?.[0] !== 0) throw Error('首档起始金额必须为 0');
+          localStorage.setItem(key,JSON.stringify(next));
+        });
+        editingWithdrawFeeIndex = null;
+        renderPage();
+        showToast(removeIndex === null ? '阶梯手续费已保存' : '阶梯手续费已删除');
+      } catch (error) { showToast(error.message); }
+    }
+    window.addEventListener('storage', event => {
+      if (currentPage !== 'feeConfig' || event.key !== feeKey(activeWithdrawFeeCurrency)) return;
+      editingWithdrawFeeIndex = null;
+      renderPage();
+    });
+    document.addEventListener("click", (event) => {
+      const target = event.target.closest("button");
+      if (!target) return;
+      if(target.dataset.withdrawTab){
+        if(withdrawTab!==target.dataset.withdrawTab){withdrawTab=target.dataset.withdrawTab;syncWithdrawAutoRefresh();renderPage();}
+        return;
+      }
+      if(target.hasAttribute('data-wallet-reset')){for(const k of Object.keys(balanceQuery))balanceQuery[k]='';renderPage();return;}
+      if(target.dataset.walletEdit){editWalletLabel(target.dataset.walletEdit);return;}
+      if(target.dataset.walletCopy){
+        navigator.clipboard.writeText(target.dataset.walletCopy).then(()=>showToast('地址已复制'),()=>showToast('复制失败，请手动复制钱包地址'));
+        return;
+      }
+      if (target.dataset.cryptoOrderDetail !== undefined) {
+        openCryptoOrderDetail(target);
+        return;
+      }
+      if (target.hasAttribute("data-crypto-order-export")) {
+        downloadCryptoOrders();
+        return;
+      }
+      if (target.dataset.cryptoRechargeRepair !== undefined) {
+        openCryptoRechargeRepair(target);
+        return;
+      }
+      if (target.dataset.manualWithdraw !== undefined) {
+        openManualWithdraw(Number(target.dataset.manualWithdraw));
+        return;
+      }
+      if (target.dataset.withdrawPayout !== undefined) {
+        openWithdrawPayout(Number(target.dataset.withdrawPayout));
+        return;
+      }
+      if (target.dataset.withdrawAutoRefresh !== undefined) {
+        withdrawAutoRefresh = !withdrawAutoRefresh;
+        if (withdrawAutoRefresh) withdrawLastRefreshAt = withdrawRefreshTime();
+        syncWithdrawAutoRefresh();
+        renderPage();
+        showToast(withdrawAutoRefresh ? "已开启自动刷新，每 10 秒更新下分统计与记录。" : "已关闭自动刷新。");
+        return;
+      }
+      if (target.dataset.withdrawSearch !== undefined) {
+        withdrawQuery = {
+          order: document.getElementById("withdrawOrder")?.value.trim() || "",
+          type: document.getElementById("withdrawType")?.value || "",
+          status: document.getElementById("withdrawStatus")?.value || ""
+        };
+        withdrawLastRefreshAt = withdrawRefreshTime();
+        renderPage();
+        showToast("已按当前筛选条件刷新下分统计与记录。");
+        return;
+      }
+      if (target.dataset.withdrawExport !== undefined) {
+        const records = withdrawRecords();
+        showToast(records.length ? `已按当前筛选条件生成 ${records.length} 条模拟导出（完整结果）。` : "当前筛选条件下暂无可导出数据。");
+        return;
+      }
+      if (target.dataset.feeCurrency !== undefined) {
+        activeWithdrawFeeCurrency = target.dataset.feeCurrency;
+        editingWithdrawFeeIndex = null;
+        renderPage();
+        return;
+      }
+      if (target.dataset.feeEdit !== undefined) {
+        editingWithdrawFeeIndex = Number(target.dataset.feeEdit);
+        renderPage();
+        return;
+      }
+      if (target.dataset.feeCancel !== undefined) {
+        editingWithdrawFeeIndex = null;
+        renderPage();
+        return;
+      }
+
+      if (target.hasAttribute('data-fee-save')) return changeFees();
+      if (target.hasAttribute('data-fee-delete')) return changeFees(Number(target.dataset.feeDelete));
+      if (target.hasAttribute('data-withdraw-detail')) {
+        const index = Number(target.dataset.withdrawDetail);
+        const dlg = document.createElement('dialog');
+        dlg.className = 'crypto-repair-dialog';
+        dlg.setAttribute('aria-label','下分详情');
+        dlg.innerHTML = '<header class="modal-header"><h2>下分详情</h2></header><div class="manual-withdraw-body">'+withdrawOrderInfoHtml(manualWithdrawData(withdrawRows[index],index))+'</div><footer class="modal-footer"><button class="btn">关闭</button></footer>';
+        document.body.append(dlg);
+        dlg.querySelector('button').onclick = () => dlg.close();
+        dlg.addEventListener('close', () => dlg.remove(), {once:true});
+        dlg.showModal();
+        return;
+      }
+      if (target.dataset.action) showToast(target.dataset.action+' · 演示入口');
+    });
+    renderPage();
+
+})();
+</script></body></html>

@@ -9,11 +9,11 @@
     return prefix + id;
   };
   const read = id => JSON.parse(localStorage.getItem(key(id)) || 'null');
-  const beauty = id => id === previewId || JSON.parse(localStorage.getItem('huisheng.beauty.authorization.v1') || '{}')[id] === true;
+  const beauty = id => id === previewId || (JSON.parse(localStorage.getItem('huisheng.beauty.authorization.v1') || '{}')[id] ?? (id === 'HS-TEN-001')) === true;
   const granted = (s, biz) => biz === 'usdt' ? s.usdt : biz === 'beauty' && beauty(s.id);
   const now = () => new Date().toLocaleString('sv-SE', { timeZone: 'Asia/Shanghai' });
   const initialTiers = () => [{lower:0,upper:100},{lower:100,upper:500},{lower:500,upper:null}];
-  const empty = (id, name) => ({ id, name, usdt:false, accounts:[], addresses:[], requests:[], log:[], tiers:initialTiers() });
+  const empty = (id, name) => ({ id, name, usdt:id === 'HS-TEN-001', accounts:[], addresses:[], requests:[], log:[], tiers:initialTiers() });
   const serial = (id, fn) => navigator.locks.request(key(id), fn);
   const save = s => localStorage.setItem(key(s.id), JSON.stringify(s));
   const log = (s, actor, event, biz = '', ref = '') => s.log.unshift({time:now(),actor,event,biz,ref});
@@ -25,6 +25,12 @@
   async function account(login, role) {
     const password = pwd(), salt = crypto.randomUUID();
     return { initial: {login,password}, record:{login,role,salt,hash:await digest(password,salt)} };
+  }
+  async function provisionAdmin(s) {
+    if (s.accounts.length) return;
+    const admin = await account('addr_'+s.id.slice(7).toLowerCase(),'管理员');
+    s.accounts.push(admin.record);
+    return admin.initial;
   }
   function seedReviewPreview(s) {
     const beautyAddress={id:'preview-beauty-main',biz:'beauty',name:'美人桥主收款地址',currency:'USDT',
@@ -74,6 +80,18 @@
     const policy={enabled,rules};
     if (!permitsIp(policy)) throw Error('启用白名单时，请保留当前登录来源 IP 或其所在网段');
     s.ipPolicy=policy;
+  }
+  function tenantPolicyState(id) {
+    if (id !== window.__HSBeautyDemo?.currentTenantId) throw Error('当前租户已变化，请重新打开商户资料');
+    const state = read(id) || empty(id, id);
+    if (!state.usdt && !beauty(id)) throw Error('当前租户尚未开通地址池业务');
+    return state;
+  }
+  function checkPolicySnapshot(state, expected) {
+    const current = state.ipPolicy || defaultPolicy();
+    if (expected && (current.enabled !== expected.enabled || JSON.stringify(current.rules) !== JSON.stringify(expected.rules))) {
+      throw Error('地址池白名单已在另一入口修改，请重新打开查看最新配置');
+    }
   }
   const builtins = [
     {name:'管理员', submit:true, review:true}, {name:'操作员', submit:true, review:false},
@@ -138,19 +156,25 @@
     titles,
     info(id) {
       const s = read(id);
-      return {name:s?.name,usdt:!!s?.usdt,login:s?.accounts[0]?.login,beauty:beauty(id)};
+      return {name:s?.name,usdt:s?.usdt ?? (id === 'HS-TEN-001'),login:s?.accounts[0]?.login,beauty:beauty(id)};
     },
+    loginDomain(id) { key(id); return 'https://tenant-'+id.slice(7).toLowerCase()+'.address.hs-pay.com/login'; },
     url(id) { key(id); const url=new URL(location.href); url.hash=''; url.search=''; url.searchParams.set('addressTenant',id); return url.href; },
+    ensureGrantedAdmin(id, name) {
+      return serial(id, async () => {
+        const s = read(id) || empty(id,name);
+        if (s.accounts.length || !(s.usdt || beauty(id))) return;
+        const initial = await provisionAdmin(s);
+        save(s);
+        return initial;
+      });
+    },
     configure(id, name, biz, enabled) {
       return serial(id, async () => {
         const s = read(id) || empty(id,name);
         s.name=name;
         if (biz==='usdt') s.usdt=enabled;
-        let initial;
-        if (enabled && !s.accounts.length) {
-          const a=await account('addr_'+id.slice(7).toLowerCase(),'管理员');
-          s.accounts.push(a.record); initial=a.initial;
-        }
+        const initial = enabled ? await provisionAdmin(s) : undefined;
         save(s);
         return initial;
       });
@@ -268,8 +292,22 @@
         log(s,user.login,'编辑菜单','',id+' · '+label);
       });
     },
-    saveIpPolicy(token,enabled,entries) {
+    tenantIpPolicy(id) {
+      return {...(tenantPolicyState(id).ipPolicy || defaultPolicy()), sourceIp};
+    },
+    saveTenantIpPolicy(id, expected, enabled, rules, actor, validateForm) {
+      return serial(id, () => {
+        const state = tenantPolicyState(id);
+        checkPolicySnapshot(state, expected);
+        setIpRules(state, enabled, rules);
+        validateForm();
+        log(state, actor, '租户端修改地址池登录 IP 白名单', '', (enabled ? '已启用' : '未启用') + ' · ' + (rules.join('、') || '无规则'));
+        save(state);
+      });
+    },
+    saveIpPolicy(token,enabled,entries,expected) {
       return change(token,'admin',null,(s,user)=>{
+        checkPolicySnapshot(s, expected);
         const rules = [...new Set(entries.map(v=>v.trim()).filter(Boolean))];
         setIpRules(s,enabled===true,rules);
         log(s,user.login,(enabled?'启用':'停用')+'登录 IP 白名单','',rules.join('、') || '无规则');

@@ -15,6 +15,8 @@ const {resolve}=require('node:path');
  async function content(f,selector){await f.waitForFunction(sel=>!!document.querySelector('iframe')?.contentDocument?.querySelector(sel),{},selector);return(await f.$('iframe')).contentFrame()}
  async function business(){const p=await surface('platform');await menu(p,'租户管理');const f=await content(p,'[data-open="HS-TEN-001"]');await f.click('[data-open="HS-TEN-001"]');await f.click('[data-tab="business"]');return f}
  async function authorize(enabled){const f=await business();await f.click('#beautyAuthorizationRow [data-confirm]');await f.waitForFunction(()=>document.querySelector('#confirmModal').getAnimations().every(a=>a.playState!=='running'));await f.type('#confirmReason','美人桥迁移回归');await f.type('#confirmOperator2fa','123456');await f.$eval('#confirmActionBtn',button=>button.click());await f.waitForFunction(expected=>document.querySelector('#beautyAuthorizationRow').innerText.includes(expected),{timeout:5000},enabled?'已授权':'未授权').catch(async e=>{console.error('AUTH_DEBUG',enabled,await f.evaluate(()=>({modal:document.querySelector('#confirmModal')?.innerText,row:document.querySelector('#beautyAuthorizationRow')?.innerText,state:window.HSBeautyDemo.enabled('HS-TEN-001')})),errors);throw e});return f}
+ await page.waitForFunction(()=>window.__HSBeautyDemo?.enabled('HS-TEN-001'));
+ await page.evaluate(()=>window.__HSBeautyDemo.setEnabled('HS-TEN-001',false));
  let t=await surface('tenant');assert.equal(await t.evaluate(()=>document.body.innerText.includes('美人桥业务')),false);
  // Direct route must be denied even though no menu is present.
  await t.evaluate(()=>{location.hash='admin-pay-order'});await t.waitForFunction(()=>document.body.innerText.includes('当前租户未开通美人桥业务'));assert.equal(await t.$$eval('iframe',xs=>xs.length),0);
@@ -34,9 +36,9 @@ const {resolve}=require('node:path');
  t=await surface('tenant');await menu(t,'商户管理');
  const merchantFrame=await content(t,'[data-detail="MCH-1188"]');
  await merchantFrame.click('[data-detail="MCH-1188"]');
- await merchantFrame.waitForSelector('#merchantBasicName');
+ await merchantFrame.waitForSelector('#moreEditName');
  assert.equal(await merchantFrame.$('#merchantBeautyLoginField'),null);
- assert.match(await merchantFrame.$eval('#merchantBasicName',e=>e.closest('.form-grid').innerText),/商户后台登录地址/);
+ assert.match(await merchantFrame.$eval('#moreEditName',e=>e.closest('.form-grid').innerText),/商户后台登录地址/);
  await merchantFrame.click('#modalClose');
  await menu(t,'租户配置');
  const addressFrame=await content(t,'[data-tenant-tab="access"]');
@@ -63,7 +65,7 @@ const {resolve}=require('node:path');
  assert.equal(await t.evaluate(()=>document.body.innerText.includes('骗子库')),false);
  // Existing wallet -> ledger navigation remains in the same tenant surface.
  await menu(t,'商户管理',true);let f=await content(t,'#app');await f.waitForSelector('[data-wallet-detail]');await f.click('[data-wallet-detail]');await f.click('#walletDetailLedger');await t.waitForFunction(()=>location.hash==='#admin-beauty-wallet-ledger');
- b=await surface('beauty');for(const id of ['beauty-order-list','beauty-wallet-home','beauty-wallet-records']){await b.waitForSelector('#menu button');await b.evaluate(id=>[...document.querySelectorAll('#menu button')].find(x=>x.onclick&&x.textContent.includes({'beauty-order-list':'订单列表','beauty-wallet-home':'首页钱包','beauty-wallet-records':'钱包记录'}[id])).click(),id);f=await content(b,'body');await f.waitForFunction(()=>document.body.innerText.trim().length>100)}
+ b=await surface('beauty');for(const id of ['beauty-order-list','beauty-wallet-home','beauty-wallet-records']){await b.waitForSelector('#menu button');await b.evaluate(id=>[...document.querySelectorAll('#menu button')].find(x=>x.textContent.includes({'beauty-order-list':'订单列表','beauty-wallet-home':'首页钱包','beauty-wallet-records':'钱包记录'}[id])).click(),id);f=await content(b,'body');await f.waitForFunction(()=>document.body.innerText.trim().length>100)}
 
  // The same account IDs in each tenant belong to independent snapshots. No tenant switch is added to product UI.
  t=await surface('tenant');await menu(t,'商户管理',true);f=await content(t,'#app');

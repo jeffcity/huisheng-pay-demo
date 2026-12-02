@@ -1,5 +1,6 @@
 import { prepareBeautyDocument } from '../../../src/beauty-document.js';
 import feeWalletModel from '../../../src/tenant-fee-wallet-model.js?raw';
+import cryptoOrders from './crypto-order-fixtures.js?raw';
 import providerModel from '../../../src/provider-model.js?raw';
 import settlementModel from '../../../src/settlement-model.js?raw';
 import channelRecordsModel from './channel-records-model.js?raw';
@@ -76,7 +77,8 @@ function routeBridge(moduleName) {
 
 function prepareEmbeddedModule(html, moduleName) {
   if (moduleName === 'login') return html;
-  const models = providerModel + (moduleName === 'notifications' ? '\n' + notificationBroadcastModel : '') + (['channels','merchants','notifications'].includes(moduleName) ? '\n' + merchantProfileFixtures + '\n' + notificationGroups : '') + (moduleName === 'overview' ? '\n' + settlementModel + '\n' + feeWalletModel : '') + (moduleName === 'reports' ? '\n' + dailyReportsModel : '') + (moduleName === 'channel-records' ? '\n' + channelRecordsModel : '') + ((moduleName === 'notifications' || moduleName === 'merchants') ? '\n' + notificationBotModel : '');
+  if (moduleName === 'usdt') return html.replace('</head>', () => '<script>' + cryptoOrders + '</script></head>');
+  const models = providerModel + (moduleName === 'overview' ? '\n' + cryptoOrders : '') + (moduleName === 'notifications' ? '\n' + notificationBroadcastModel : '') + (['channels','merchants','notifications'].includes(moduleName) ? '\n' + merchantProfileFixtures + '\n' + notificationGroups : '') + (moduleName === 'overview' ? '\n' + settlementModel + '\n' + feeWalletModel : '') + (moduleName === 'reports' ? '\n' + dailyReportsModel : '') + (moduleName === 'channel-records' ? '\n' + channelRecordsModel : '') + ((moduleName === 'notifications' || moduleName === 'merchants') ? '\n' + notificationBotModel : '');
   const modelBridge = '<script>' + models.replace(/<\/script/gi, '<\\/script') + '</script>';
   const withHead = html.includes('</head>') ? html.replace('</head>', () => modelBridge + headBridge + '</head>') : modelBridge + headBridge + html;
   return withHead.includes('</body>') ? withHead.replace('</body>', routeBridge(moduleName) + '</body>') : withHead + routeBridge(moduleName);
@@ -85,6 +87,9 @@ function prepareEmbeddedModule(html, moduleName) {
 export async function prepareEmbeddedDocument(sourceKey, moduleName, config = {}) {
   const tenantId = moduleName === 'beauty' ? (config.tenantId || window.HSBeautyDemo.currentTenantId) : null;
   const html = await fetchSource(sourceKey);
+  if (sourceKey === 'merchant-rates' && moduleName === 'usdt') {
+    return html.replace('</head>', () => '<script>' + feeWalletModel + '</script></head>');
+  }
   if (moduleName === 'beauty') return prepareBeautyDocument(html, { boot: config.initialHash, pageId: config.id, tenantId });
   return prepareEmbeddedModule(html, moduleName);
 }

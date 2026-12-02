@@ -14,7 +14,7 @@
     .currency-tabs{display:flex;gap:28px;padding:0 20px;border-bottom:1px solid var(--border);overflow:auto}.currency-tab{border:0;border-bottom:2px solid transparent;background:transparent;padding:14px 2px 12px;color:var(--muted);white-space:nowrap}.currency-tab[aria-selected="true"]{color:var(--primary);border-bottom-color:var(--primary);font-weight:600}.currency-tab:hover{color:var(--primary)}.remark-cell{min-width:190px;max-width:250px}.remark-text{display:block;white-space:pre-wrap;overflow-wrap:anywhere}.remark-field label{display:block;margin-bottom:8px;color:var(--muted)}textarea.control{height:140px;padding:10px;resize:vertical;line-height:1.6}.dialog-footer .btn+.btn{margin-left:8px}
     @media(max-width:700px){.page{padding:16px}.page-head{flex-direction:column;gap:10px}.filters{padding:16px;gap:12px}.field{flex:1;min-width:135px}.field.wide{flex-basis:100%;min-width:0}.dates input{width:calc(50% - 14px)}.actions{flex-basis:100%;flex-wrap:wrap}.meta{flex-direction:column;gap:4px;padding:12px 16px}.pagination{padding:12px}.wallet-grid{grid-template-columns:1fr}.dialog-head,.dialog-body{padding:16px}}
   </style>
-</head>
+<style>#currencyTabs [data-currency="USDT"],#currencyTabs [data-currency="TRX"]{outline:2px solid #d92d32;outline-offset:-2px;border-radius:5px;}</style></head>
 <body>
   <main class="page">
     <header class="page-head"><div><h1 id="reportTitle"></h1><p id="reportDescription"></p></div><span class="scope">当前租户 · 汇盛东南亚</span></header>
@@ -46,10 +46,11 @@
 (() => {
   const model=window.HSDailyReports,provider=window.HSProviderDemo,$=id=>document.getElementById(id),esc=model.escapeHtml;
   const requested=window.__UNIFIED_DEMO_HASH||location.hash.slice(1),route=model.configs[requested]?requested:'payout-channel-daily',config=model.configs[route];
-  const tenantId=provider?.tenantId||'',columns=config.columns,moneyFields=model.moneyFields,countFields=model.countFields,sumFields=model.sumFields;
-  const sourceRows=model.fixtures(route,tenantId).map(row=>({...row}));
+  const tenantId=window.frameElement?.dataset.tenantId||provider?.tenantId||'',columns=config.columns,moneyFields=model.moneyFields,countFields=model.countFields,sumFields=model.sumFields;
+  const currencies = window.top.HSAddressPortal?.info(tenantId)?.usdt ? ['CNY','USDT','TRX'] : ['CNY'];
+  const sourceRows=currencies.flatMap(c=>model.fixtures(route,tenantId,c)).map(row=>({...row}));
   const remarkStorageKey='huisheng-demo:'+tenantId+':daily-report-remarks:v1';
-  const remarkId=row=>JSON.stringify([config.direction,'CNY',row.date,row.merchantId,row.channel]);
+  const remarkId=row=>JSON.stringify([config.direction,row.currency,row.date,row.merchantId,row.channel]);
   function readRemarks(){const saved=JSON.parse(window.top.localStorage.getItem(remarkStorageKey)||'{}');return saved&&typeof saved==='object'&&!Array.isArray(saved)?saved:{}}
   try{const saved=readRemarks();sourceRows.forEach(row=>{if(typeof saved[remarkId(row)]==='string')row.remark=saved[remarkId(row)]})}catch{}
   const fieldClass=key=>moneyFields.has(key)?'money':countFields.has(key)||key==='rate'||key==='id'?'number':'';
@@ -58,27 +59,46 @@
   document.title='汇盛支付租户端 · '+config.title;document.body.dataset.report=route;
   $('reportTitle').textContent=config.title;
   $('reportDescription').textContent=config.kind==='platform'?'查看当前租户内业务的每日成交、费用与余额汇总。':config.kind==='merchant'?'按商户查看每日交易结果、余额和预付记录。':'按日期、商户和通道查看每日交易结果。';
-  document.querySelector('.scope').textContent='当前租户 · CNY';
   $('snapshotTime').textContent='示例数据 · 截至 '+model.demoToday+' 16:30（UTC+8）';
-  $('reportNote').textContent='仅展示 CNY；合计覆盖当前筛选的全部记录，余额和预付快照不跨日期累加。';
-  $('currencyTabs').innerHTML='<button class="currency-tab" id="currency-CNY" type="button" role="tab" aria-controls="currencyPanel" aria-selected="true">CNY</button>';
-  $('currencyPanel').setAttribute('aria-labelledby','currency-CNY');
+  $('reportNote').textContent='合计按当前币种和筛选范围统计，余额和预付快照不跨日期累加。';
+  $('currencyTabs').innerHTML=currencies.map(c=>'<button class="currency-tab" type="button" role="tab" data-currency="'+c+'" id="currency-'+c+'" aria-controls="currencyPanel">'+c+'</button>').join('');
+  function selectCurrency(currency){
+    if(!currencies.includes(currency))return;
+    applied.currency=currency;page=1;
+    updateEntities();applied.entity=$('entityFilter').value;
+    error('');render();
+  }
+  $('currencyTabs').onclick=e=>{if(e.target.dataset.currency)selectCurrency(e.target.dataset.currency)};
+  $('currencyTabs').onkeydown=e=>{
+    const i=currencies.indexOf(e.target.dataset.currency);
+    if(i<0||!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;
+    e.preventDefault();
+    const c=e.key==='Home'?currencies[0]:e.key==='End'?currencies.at(-1):currencies[(i+(e.key==='ArrowRight'?1:-1)+currencies.length)%currencies.length];
+    selectCurrency(c);$('currency-'+c).focus();
+  };
   const entityName={channel:'通道',merchant:'商户',platform:''}[config.kind];
   $('entityLabel').textContent=entityName;$('entityFilter').closest('.field').hidden=config.kind==='platform';
-  $('entityFilter').innerHTML='<option value="">全部'+esc(entityName)+'</option>'+model.entities(route).map(([id,name])=>'<option value="'+esc(id)+'">'+esc(name)+' · '+esc(id)+'</option>').join('');
+  function updateEntities(){ const previous=applied.entity;
+    $('entityFilter').innerHTML='<option value="">全部'+esc(entityName)+'</option>'+model.entities(route,applied.currency).map(([id,name])=>'<option value="'+esc(id)+'">'+esc(name)+' · '+esc(id)+'</option>').join('');
+    if([...$('entityFilter').options].some(o=>o.value===previous))$('entityFilter').value=previous;
+  }
+  updateEntities();
   $('reportHead').innerHTML='<tr>'+columns.map(([key,label])=>'<th scope="col" class="'+fieldClass(key)+'">'+esc(label)+'</th>').join('')+'</tr>';
   $('reportTable').style.minWidth=(config.kind==='platform'?Math.max(1480,columns.length*110):config.kind==='merchant'?Math.max(1560,columns.length*110):1420)+'px';
-  function scopeValid(){return !!tenantId&&provider?.tenantId===tenantId}
+  function scopeValid(){return !!tenantId&&(window.top.__HSBeautyDemo?.currentTenantId||provider?.tenantId)===tenantId}
   function error(message){$('filterError').textContent=message;$('filterError').hidden=!message}
   function filtered(){if(!scopeValid()){error('租户已切换，请重新打开页面');return []}return model.query(sourceRows,route,tenantId,applied)}
   function render(){
     const rows=filtered(),pages=Math.max(1,Math.ceil(rows.length/pageSize));page=Math.max(1,Math.min(page,pages));
-    $('resultCount').textContent='共 '+rows.length+' 条 · CNY';
+    for(const c of currencies){const tab=$('currency-'+c);tab.setAttribute('aria-selected',String(c===applied.currency));tab.tabIndex=c===applied.currency?0:-1}
+    $('currencyPanel').setAttribute('aria-labelledby','currency-'+applied.currency);
+    document.querySelector('.scope').textContent='当前租户 · '+applied.currency;
+    $('resultCount').textContent='共 '+rows.length+' 条 · '+applied.currency;
     $('reportRows').innerHTML=rows.length?rows.slice((page-1)*pageSize,page*pageSize).map(row=>'<tr data-row-key="'+esc(row.key)+'">'+columns.map(([key])=>{
-      if(key==='remark')return '<td class="remark-cell"><span class="remark-text">'+esc(row.remark||'—')+'</span><button class="link-btn" type="button" data-remark-key="'+esc(row.key)+'" aria-label="编辑 '+esc(row.merchant)+' '+row.date+' '+esc(row.channel)+' CNY 备注">编辑</button></td>';
+      if(key==='remark')return '<td class="remark-cell"><span class="remark-text">'+esc(row.remark||'—')+'</span><button class="link-btn" type="button" data-remark-key="'+esc(row.key)+'" aria-label="编辑 '+esc(row.merchant)+' '+row.date+' '+esc(row.channel)+' '+row.currency+' 备注">编辑</button></td>';
       return '<td class="'+fieldClass(key)+'">'+(moneyFields.has(key)?money(row[key]):esc(row[key]??'—'))+'</td>';
     }).join('')+'</tr>').join(''):'<tr><td colspan="'+columns.length+'" class="empty">当前筛选条件下暂无数据</td></tr>';
-    const total=model.totals(rows,route,tenantId);
+    const total=model.totals(rows,route,tenantId,applied.currency);
     $('reportTotal').innerHTML=rows.length?'<tr>'+columns.map(([key],i)=>'<td class="'+fieldClass(key)+'">'+(i===0?'合计':sumFields.has(key)?(moneyFields.has(key)?money(total[key]):total[key]):key==='rate'?total.rate:'—')+'</td>').join('')+'</tr>':'';
     $('pageInfo').textContent='第 '+page+' / '+pages+' 页';$('previousPage').disabled=page===1;$('nextPage').disabled=page===pages;
     const start=Math.max(1,Math.min(page-2,pages-4)),end=Math.min(pages,start+4);
@@ -88,7 +108,7 @@
   function toast(message){clearTimeout(toastTimer);$('toast').textContent=message;$('toast').hidden=false;toastTimer=setTimeout(()=>{$('toast').hidden=true},2400)}
   function applyFilters(){
     if(!scopeValid()){render();return false}
-    const next={entity:$('entityFilter').value,start:$('startDate').value,end:$('endDate').value,currency:'CNY'};
+    const next={entity:$('entityFilter').value,start:$('startDate').value,end:$('endDate').value,currency:applied.currency};
     try{model.query(sourceRows,route,tenantId,next);applied=next;page=1;error('');render();return true}catch(e){error(e.message);return false}
   }
   $('reportFilters').addEventListener('submit',event=>{event.preventDefault();applyFilters()});
@@ -103,7 +123,7 @@
   $('reportRows').onclick=event=>{
     const button=event.target.closest('[data-remark-key]');if(!button||!scopeValid())return;
     const row=filtered().find(item=>item.key===button.dataset.remarkKey);if(!row)return;
-    activeRemarkRow=row;$('remarkInput').value=row.remark;$('remarkContext').textContent=row.date+' · '+row.merchant+'（'+row.merchantId+'） · '+row.channel+' · CNY';
+    activeRemarkRow=row;$('remarkInput').value=row.remark;$('remarkContext').textContent=row.date+' · '+row.merchant+'（'+row.merchantId+'） · '+row.channel+' · '+row.currency;
     $('remarkDialog').showModal();$('remarkInput').focus();
   };
   $('remarkForm').onsubmit=event=>{
@@ -116,8 +136,8 @@
   $('remarkDialog').addEventListener('close',()=>{if(activeRemarkRow)document.querySelector('[data-remark-key="'+activeRemarkRow.key+'"]')?.focus();activeRemarkRow=null});
   $('exportReport').onclick=()=>{
     if(!scopeValid()){render();return}const rows=filtered();if(!rows.length)return;
-    const blob=new Blob([model.csv(rows,route,tenantId)],{type:'text/csv;charset=utf-8'}),url=URL.createObjectURL(blob),link=document.createElement('a');
-    link.href=url;link.download=config.title+'_CNY.csv';document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);toast('已导出当前筛选的 '+rows.length+' 条记录');
+    const blob=new Blob([model.csv(rows,route,tenantId,applied.currency)],{type:'text/csv;charset=utf-8'}),url=URL.createObjectURL(blob),link=document.createElement('a');
+    link.href=url;link.download=config.title+'_'+applied.currency+'.csv';document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);toast('已导出当前筛选的 '+rows.length+' 条记录');
   };
   render();
 })();

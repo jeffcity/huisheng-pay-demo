@@ -69,6 +69,39 @@
       {no:'MB-DEMO-20260827-008',staff:'DEMO-A04',merchant:'演示商户 C',processor:'演示员',method:'USDT',submitted:'2026.08.27 20:43:10',processed:'2026.08.27 20:43:26',creditCny:67.7,payAmount:10,rate:6.77,floatAmount:0,status:'done',address:'TDEMO5pL9xQ4mC8sV1aF6hB3yR2nK7w'}
     ];
     const $=id=>document.getElementById(id);const statusText={pending:'待处理',done:'已处理',expired:'已过期',rejected:'拒绝'};let editing=null;let activeMethod='人民币';
+    const orderStore = 'bluepay.beauty-merchant-orders.v1';
+    function savedOrders() {
+      const stored = JSON.parse(localStorage.getItem(orderStore) || '{}');
+      return stored && typeof stored === 'object' && !Array.isArray(stored) ? stored : {};
+    }
+    function restoreOrders() {
+      const merchantNames = new Set(Array.from($('createMerchant').options, option => option.value));
+      const records = Object.entries(savedOrders()).sort((a, b) => a[1]?.created - b[1]?.created);
+      for (const [no, record] of records) {
+        if (!record || !merchantNames.has(record.merchant)) continue;
+        const original = orders.find(item => item.no === no);
+        if (original) { original.merchant = record.merchant; continue; }
+        if (!/^MB-DEMO-[0-9a-f-]{36}$/.test(no) || !Object.hasOwn(methodConfig, record.method)) continue;
+        if (![record.payAmount, record.rate, record.created].every(n => Number.isFinite(n) && n > 0)) continue;
+        orders.unshift(newOrder(no, record));
+      }
+    }
+    function newOrder(no, record) {
+      const { merchant, method, payAmount, rate, created } = record;
+      const address = { TRX:'等待分配 TRON 地址', USDT:'等待分配 USDT 地址', 人民币:'等待人民币收款信息' }[method];
+      return { no, merchant, method, payAmount, rate, creditCny:payAmount * rate,
+        staff:'DEMO-NEW', processor:'', submitted:new Date(created).toLocaleString('sv-SE'),
+        processed:'—', floatAmount:0, status:'pending', address };
+    }
+    async function remember(no, patch) {
+      const write = () => {
+        const records = savedOrders();
+        records[no] = { ...records[no], ...patch };
+        localStorage.setItem(orderStore, JSON.stringify(records));
+      };
+      if (navigator.locks) await navigator.locks.request(orderStore, write);
+      else write();
+    }
     function money(value,digits=2){return Number(value).toLocaleString('zh-CN',{minimumFractionDigits:digits,maximumFractionDigits:digits})}
     function payText(item){const currency=methodConfig[item.method].currency;return `${money(item.payAmount,currency==='CNY'?2:6)} ${currency}`}
     function rateText(item){const currency=methodConfig[item.method].currency;return currency==='CNY'?'1 CNY ≈ 1 CNY':`1 ${currency} ≈ ${money(item.rate,currency==='TRX'?4:2)} CNY`}
@@ -106,8 +139,39 @@
     document.querySelector('.method-tabs').onclick=event=>{const button=event.target.closest('[data-method]');if(button&&!button.disabled)setMethod(button.dataset.method)};
     $('createAmount').addEventListener('input',updateQuote);
     $('rows').onclick=event=>{const copy=event.target.closest('[data-copy]'),edit=event.target.closest('[data-edit]');if(copy)toast(`已复制订单号 ${copy.dataset.copy}`);if(edit)openEditor(orders.find(item=>item.no===edit.dataset.edit))};
-    $('saveOrder').onclick=()=>{if(editing){const lockedCurrency=methodConfig[editing.method].currency;editing.merchant=$('createMerchant').value;showList();return toast(`订单资料已更新，保留本单锁定的 ${lockedCurrency}/CNY 汇率`)}const rawAmount=$('createAmount').value,inputAmount=Number(rawAmount),config=methodConfig[activeMethod],{quote,payAmount,creditCny}=updateQuote();$('formError').textContent='';if(!inputAmount||inputAmount<=0)return $('formError').textContent=`请输入大于 0 的${config.currency==='CNY'?'金额':`${config.currency}数量`}`;if(decimalPlaces(rawAmount)>config.digits)return $('formError').textContent=`${config.currency==='CNY'?'人民币金额最多支持 2 位小数':`${config.currency}数量最多支持 6 位小数`}，且不支持科学计数法`;if(!quote.effective)return $('formError').textContent=quote.error||'汇率获取失败，暂时无法创建订单';const next={merchant:$('createMerchant').value,method:activeMethod,creditCny,payAmount,rate:quote.effective,floatAmount:0};const address=activeMethod==='TRX'?'等待分配 TRON 地址':activeMethod==='USDT'?'等待分配 USDT 地址':'等待人民币收款信息';orders.unshift({no:`MB-DEMO-20260903-${String(orders.length+1).padStart(3,'0')}`,staff:'DEMO-NEW',processor:'',submitted:'2026.09.03 11:30:00',processed:'—',status:'pending',address,...next});showList();toast(`订单已创建：应收 ${money(payAmount,quote.currency==='CNY'?2:6)} ${quote.currency}，到账后上分 ${money(creditCny)} CNY`)};
+    $('saveOrder').onclick = async () => {
+      const submit = $('saveOrder');
+      if (submit.disabled) return;
+      const merchant = $('createMerchant').value;
+      submit.disabled = true;
+      try {
+        if (editing) {
+          await remember(editing.no, { merchant });
+          editing.merchant = merchant;
+          showList();
+          return toast('订单资料已更新，保留本单锁定汇率');
+        }
+        const rawAmount = $('createAmount').value;
+        const { quote, payAmount } = updateQuote();
+        const config = methodConfig[activeMethod];
+        if (!Number.isFinite(payAmount) || payAmount <= 0) throw Error('请输入大于 0 的充值金额');
+        if (decimalPlaces(rawAmount) > config.digits) throw Error('充值金额最多支持 ' + config.digits + ' 位小数，且不支持科学计数法');
+        if (!quote.effective) throw Error(quote.error || '汇率获取失败，暂时无法创建订单');
+        const no = 'MB-DEMO-' + crypto.randomUUID();
+        const record = { merchant, method:activeMethod, rate:quote.effective, payAmount, created:Date.now() };
+        await remember(no, record);
+        const order = newOrder(no, record);
+        orders.unshift(order);
+        showList();
+        toast('订单已创建：应收 ' + payText(order) + '，到账后上分 ' + money(order.creditCny) + ' CNY');
+      } catch (error) {
+        $('formError').textContent = error.message;
+      } finally {
+        submit.disabled = false;
+      }
+    };
     document.querySelectorAll('.control').forEach(control=>control.addEventListener('keydown',event=>{if(event.key==='Enter'&&!$('createView').hidden)$('saveOrder').click();else if(event.key==='Enter')render()}));
+    try { restoreOrders(); } catch { /* Storage may be unavailable in a standalone preview. */ }
     render();
   </script>
 </body>

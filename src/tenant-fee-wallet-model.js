@@ -198,8 +198,8 @@
       CNY: { source: '欧易（OKX）', floating: '0.1430' },
       VND: { source: 'XE 汇率网', floating: '523.00' }
     };
-    function currencyQuote(currency, source, floating) {
-      const base = quoteSources[currency]?.[source];
+    function currencyQuote(currency, source, floating, sources = quoteSources) {
+      const base = sources[currency]?.[source];
       if (typeof base !== 'string') throw new Error('报价不可用，请选择有效的汇率来源');
       const digits = currency === 'VND' ? 2 : 4;
       const units = parse(floating, digits);
@@ -217,6 +217,33 @@
       const row = currencyQuote(currency, source, floating);
       rateSettings[currency] = { source, floating: row.floating };
       try { owner.sessionStorage.setItem(rateSettingsKey, JSON.stringify(rateSettings)); } catch (_) {}
+    }
+    // Merchant prepayments use the merchant's tenant book, independently of platform system fees.
+    const merchantSources = {
+      CNY: { '欧易（OKX）': '6.9000', '币安（Binance）': '6.9200' },
+      USDT: { 'USDT 固定汇率': '1.0000' }
+    };
+    function merchantRatesFor(tenantId) {
+      if (!/^HS-TEN-[A-Z0-9]+(?:-[A-Z0-9]+)*$/.test(tenantId)) throw Error('商户所属租户无效');
+      const key = currency => 'huisheng.merchant-rates.v1.' + tenantId + '.' + currency;
+      const previewRate = (currency, source, floating) => currencyQuote(currency, source, floating, merchantSources);
+      function current(currency) {
+        const raw = owner.localStorage.getItem(key(currency));
+        const saved = raw ? JSON.parse(raw) : null;
+        if (saved) return previewRate(currency, saved.source, saved.floating);
+        if (currency === 'CNY') return previewRate(currency, '欧易（OKX）', '0.1000');
+        return null;
+      }
+      return {
+        rateSources: () => clone(merchantSources),
+        configuredRates: () => Object.keys(merchantSources).map(current).filter(Boolean),
+        previewRate,
+        saveRate(currency, source, floating) {
+          const row = previewRate(currency, source, floating);
+          owner.localStorage.setItem(key(currency), JSON.stringify({source, floating:row.floating}));
+        },
+        cnyQuote: () => current('CNY')
+      };
     }
     function rechargeQuote(amount, rate) {
       // Preserve the cashier's upward rounding to USDT cents.
@@ -237,6 +264,7 @@
       return demoCashierBase + '#order=' + encodeURIComponent(order.orderNo) + '&amount=' + encodeURIComponent(order.receivable);
     }
     const model = {
+      merchantRatesFor,
       rateSources() { return clone(quoteSources); },
       configuredRates() {
         return Object.entries(rateSettings).map(([currency, row]) => currencyQuote(currency, row.source, row.floating));

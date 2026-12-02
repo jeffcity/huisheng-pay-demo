@@ -8,8 +8,8 @@ import { fileURLToPath } from "node:url";
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const modules = JSON.parse(await readFile(path.join(root, "src/legacy/modules.json"), "utf8"));
 
-test("页面注册表包含 40 个页面", () => {
-  assert.equal(Object.keys(modules).length, 40);
+test("页面注册表包含 44 个页面", () => {
+  assert.equal(Object.keys(modules).length, 44);
   assert.equal(modules.todos, undefined);
   assert.equal(modules.tickets, undefined);
 });
@@ -68,7 +68,7 @@ test("登录页提供 2FA 已绑定与未绑定两条可验证流程", async () 
 
 test("每个页面的源文件存在于 public/legacy/sources", async () => {
   const keys = new Set(Object.values(modules).map(m => m.sourceKey));
-  assert.equal(keys.size, 11);
+  assert.equal(keys.size, 13);
   for (const key of keys) {
     await stat(path.join(root, "public/legacy/sources", `${key}.html`));
   }
@@ -96,6 +96,7 @@ test("每个页面都有 label/group/module/sourceKey/sourceName", () => {
     assert.ok(m.sourceKey, `${id} 缺 sourceKey`);
     assert.ok(m.sourceName, `${id} 缺 sourceName`);
     if (m.module === 'beauty') assert.ok(m.sourceKey.startsWith('beauty-'));
+    else if (id === 'usdt-merchant-rates') { assert.equal(m.module, 'usdt'); assert.equal(m.sourceKey, 'merchant-rates'); }
     else assert.equal(m.sourceKey, m.module, `${id} sourceKey 与 module 不一致`);
   }
 });

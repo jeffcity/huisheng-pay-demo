@@ -57,7 +57,23 @@ for (const [id, [key, boot]] of Object.entries(beautyRoutes)) {
   beautyDocuments[id] = { source, boot, pageId: id };
 }
 const beautyModel = await readFile(path.join(root, 'src/beauty-model.js'), 'utf8');
-const beautyDocument = beautySource.replace('<!-- BEAUTY_PAYLOAD -->', () => `<script>${script(beautyModel)};window.prepareBeautyDocument=${script(prepareBeautyDocument.toString())};</script><script id="beauty-documents" type="application/json">${json(beautyDocuments)}</script>`);
+const beautyLayout = await build({
+  root, configFile: false, publicDir: false,
+  define: { 'process.env.NODE_ENV': '"production"', __VUE_OPTIONS_API__: true,
+    __VUE_PROD_DEVTOOLS__: false, __VUE_PROD_HYDRATION_MISMATCH_DETAILS__: false },
+  build: { write: false, cssCodeSplit: false, lib: {
+    entry: path.join(root, 'surfaces/beauty/merchant-shell.js'), name: 'BeautyMerchant', formats: ['iife']
+  } }
+});
+const layoutFiles = beautyLayout[0].output;
+const layoutJs = layoutFiles.find(file => file.type === 'chunk');
+const layoutCss = layoutFiles.find(file => file.fileName.endsWith('.css'));
+const layoutLicense = await readFile(path.join(root, 'surfaces/beauty/LICENSE-SnowAdmin'), 'utf8');
+const beautyDocument = beautySource
+  .replace('<!-- BEAUTY_LAYOUT -->', () => `<style>${layoutCss.source}</style><script>/*! SnowAdmin
+${layoutLicense} */
+${script(layoutJs.code)}</script>`)
+  .replace('<!-- BEAUTY_PAYLOAD -->', () => `<script>${script(beautyModel)};window.prepareBeautyDocument=${script(prepareBeautyDocument.toString())};</script><script id="beauty-documents" type="application/json">${json(beautyDocuments)}</script>`);
 const addressDocuments = {};
 for (const key of ['amount-level']) {
   addressDocuments[key] = await readFile(path.join(root, 'surfaces/address/sources', key + '.html'), 'utf8');
