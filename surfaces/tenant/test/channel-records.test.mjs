@@ -17,8 +17,8 @@ test('两个运营中心路由接入同一个真实业务源',()=>{
  for(const route of [collect,payout]){assert.equal(modules[route].group,'运营中心');assert.equal(modules[route].sourceKey,'channel-records');assert.equal(modules[route].initialHash,route)}
  const embed=readFileSync(new URL('../src/embed.js',import.meta.url),'utf8');assert.match(embed,/moduleName === 'channel-records'/);
 });
-test('代收代付仅开放CNY，隐藏币种不可查询，类型保持独立',()=>{
- for(const route of [collect,payout]){assert.deepEqual(plain(model.configs[route].currencies),['CNY']);for(const currency of ['USDT','TRX'])assert.equal(model.query([...rows,...outRows],route,tenant,{currency}).length,0)}
+test('代收代付开放三币种，查询按币种隔离，类型保持独立',()=>{
+ for(const route of [collect,payout]){assert.deepEqual(plain(model.configs[route].currencies),['CNY','USDT','TRX']);for(const currency of ['USDT','TRX'])assert.equal(model.query([...rows,...outRows],route,tenant,{currency}).length,0)}
  assert.deepEqual(plain(model.configs[collect].types),['后台调整','代收','结算','下发','活动赠送','其他']);assert.deepEqual(plain(model.configs[payout].types),['代付退回','后台调整','代付','结算','订单冲销']);
  assert.equal(model.query(outRows,payout,tenant,{currency:'TRX'}).length,0);
 });
@@ -65,7 +65,7 @@ test('示例金额精度与变动关系正确，零值、正数、负数和TRX�
 });
 test('只读页面无远程业务请求或钱包写入，内联脚本语法有效',()=>{
  const html=readFileSync(new URL('../public/legacy/sources/channel-records.html',import.meta.url),'utf8');assert.doesNotMatch(html,/\bfetch\(|XMLHttpRequest|localStorage\.setItem|setTenantBilling|\.tenantData\(|\.log\(/);
- assert.match(html,/provider\?\.tenantId!==tenantId/);assert.match(html,/暂无数据/);assert.match(html,/aria-label="商户订单号"/);
+ assert.match(html,/currentTenantId\|\|provider\?\.tenantId\)!==tenantId/);assert.match(html,/暂无数据/);assert.match(html,/aria-label="商户订单号"/);
  for(const match of html.matchAll(/<script>([\s\S]*?)<\/script>/g))new vm.Script(match[1]);
 });
 

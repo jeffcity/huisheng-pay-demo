@@ -21,9 +21,10 @@
     .tabs button[aria-selected="true"]:focus-visible{outline-color:#b9dce5;outline-offset:-4px}
     .workspace{position:relative;min-height:0;overflow:hidden}
     .workspace iframe{display:block;border:0;width:100%;height:100%;background:var(--canvas)}
+    .workspace iframe[data-active-surface="beauty-mobile"]{width:min(100%,430px);margin-inline:auto;box-shadow:0 0 0 1px var(--line)}
     .status{position:absolute;inset:0;display:grid;place-content:center;gap:14px;text-align:center;background:var(--canvas);color:var(--muted);font-size:14px;z-index:1}
     .status[hidden]{display:none}.status button{padding:10px 16px;background:var(--surface);border:1px solid var(--line);border-radius:6px;color:var(--primary);cursor:pointer;font:inherit}
-    @media(max-width:840px){
+    @media(max-width:1030px){
       .unified-demo{grid-template-rows:auto minmax(0,1fr)}
       .topbar{display:block;padding:0 12px}
       .brand{height:42px;font-size:15px}
@@ -33,6 +34,10 @@
     }
     @media(max-width:520px){
       .tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+    }
+    @media(max-width:520px){
+      .unified-demo:has(#tab-beauty-mobile[aria-selected=true]) .tabs{display:flex;overflow-x:auto;scrollbar-width:thin}
+      .unified-demo:has(#tab-beauty-mobile[aria-selected=true]) .tabs button{flex:0 0 auto;padding-inline:12px}
     }
     @media(prefers-reduced-motion:reduce){*{transition:none!important}}
   </style>
@@ -48,6 +53,7 @@
         <button id="tab-address-classic" role="tab" type="button" data-surface="address-classic" aria-controls="surface-panel" aria-selected="false" tabindex="-1">地址池（复刻版）</button>
         <button id="tab-merchant" role="tab" type="button" data-surface="merchant" aria-controls="surface-panel" aria-selected="false" tabindex="-1">商户端</button>
         <button id="tab-beauty" role="tab" type="button" data-surface="beauty" aria-controls="surface-panel" aria-selected="false" tabindex="-1">美人桥商户端</button>
+        <button id="tab-beauty-mobile" role="tab" type="button" data-surface="beauty-mobile" data-document="beauty" aria-controls="surface-panel" aria-selected="false" tabindex="-1">美人桥商户移动端</button>
       </nav>
     </header>
     <main class="workspace" id="surface-panel" role="tabpanel" aria-labelledby="tab-platform">
@@ -98,6 +104,7 @@
           item.setAttribute('aria-selected', String(selected));
           item.tabIndex = selected ? 0 : -1;
         });
+        if (id === 'beauty-mobile') button.scrollIntoView({block:'nearest',inline:'nearest'});
         panel.setAttribute('aria-labelledby', button.id);
         loading.hidden = false;
         retry.hidden = true;
@@ -110,7 +117,7 @@
           if (written && frame.contentDocument?.readyState === 'complete' && panel.contains(frame)) { clearTimeout(timer); loading.hidden = true; }
         });
         try {
-          const html = JSON.parse(document.getElementById('surface-' + id).textContent);
+          const html = JSON.parse(document.getElementById('surface-' + (button.dataset.document || id)).textContent);
           panel.append(frame);
           timer = setTimeout(() => { statusText.textContent = '加载时间较长，请重试'; retry.hidden = false; }, 15000);
           const embedded = frame.contentDocument;

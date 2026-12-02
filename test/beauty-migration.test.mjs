@@ -11,8 +11,8 @@ function windowFixture(sharedTop) {
   vm.runInNewContext(read('src/beauty-model.js'),{window,Map,Set,JSON,Error,URL});
   return {window,handlers,store,model:window.HSBeautyDemo};
 }
-test('美人桥授权默认关闭、按租户独立；停用不触碰钱包数据',()=>{
-  const f=windowFixture(),m=f.model;assert.equal(m.enabled('HS-TEN-001'),false);m.setEnabled('HS-TEN-001',true);
+test('展示租户默认开通美人桥、授权按租户独立；停用不触碰钱包数据',()=>{
+  const f=windowFixture(),m=f.model;assert.equal(m.enabled('HS-TEN-001'),true);m.setEnabled('HS-TEN-001',true);
   assert(m.enabled('HS-TEN-001'));assert.equal(m.enabled('HS-TEN-018'),false);
   f.store.set('huisheng.HS-TEN-001.beauty-wallet.v1','wallet-fixture');m.setEnabled('HS-TEN-001',false);
   assert.equal(f.store.get('huisheng.HS-TEN-001.beauty-wallet.v1'),'wallet-fixture');
@@ -22,7 +22,7 @@ test('切端订阅跟随当前订阅窗口卸载，跨标签授权变更通知�
   const owner=windowFixture(),child=windowFixture(owner.window);let calls=0;
   child.model.subscribe(()=>calls++,child.window);
   owner.model.setEnabled('HS-TEN-001',true);assert.equal(calls,1);
-  owner.handlers.get('storage')({key:'huisheng.beauty.authorization.v1',newValue:'{}'});assert.equal(calls,2);assert.equal(child.model.enabled('HS-TEN-001'),false);
+  owner.handlers.get('storage')({key:'huisheng.beauty.authorization.v1',newValue:'{"HS-TEN-001":false}'});assert.equal(calls,2);assert.equal(child.model.enabled('HS-TEN-001'),false);
   child.window.frameElement.isConnected=false;owner.model.setEnabled('HS-TEN-001',true);assert.equal(calls,2);
 });
 test('嵌入适配器保留业务逻辑，隔离租户存储并先设置原页面启动上下文',()=>{
@@ -97,7 +97,7 @@ test('异步加载捕获原租户，切换后不挂载旧页面',async()=>{
 });
 
 test('美人桥登录地址按租户生成并由网址解析租户，未授权或不匹配地址不默认进入',()=>{
- const f=windowFixture(),m=f.model;assert.equal(m.portalAddress('HS-TEN-001'),'');m.setEnabled('HS-TEN-001',true);m.setEnabled('HS-TEN-018',true);
+ const f=windowFixture(),m=f.model;assert.equal(m.portalAddress('HS-TEN-018'),'');assert.ok(m.portalAddress('HS-TEN-001'));m.setEnabled('HS-TEN-018',true);
  const a=m.portalAddress('HS-TEN-001'),b=m.portalAddress('HS-TEN-018');assert.notEqual(a,b);assert.equal(m.resolvePortal(a),'HS-TEN-001');assert.equal(m.resolvePortal(b),'HS-TEN-018');
  for(const address of ['https://unknown.example/login','https://tenant-001.merchant.hs-pay.com/login','http://tenant-001.beauty.hs-pay.com/login','https://tenant-001.beauty.hs-pay.com:444/login'])assert.throws(()=>m.resolvePortal(address));
  m.setEnabled('HS-TEN-001',false);assert.equal(m.portalAddress('HS-TEN-001'),'');assert.throws(()=>m.resolvePortal(a));assert.equal(m.resolvePortal(b),'HS-TEN-018');
@@ -112,7 +112,8 @@ test('访问域名页签仅展示当前已开通租户的可用美人桥地址�
  const context=vm.createContext({window:{HSProviderDemo:provider},beautyAccessModel:f.model,document:{getElementById:id=>elements[id]},esc:value=>value});
  vm.runInContext(source.slice(start,end),context);
  const render=()=>context.renderBeautyAccessDomains();
- render();assert.equal(elements.beautyAccessDomains.hidden,true);
+ render();assert.equal(elements.beautyAccessDomains.hidden,false);
+ f.model.setEnabled('HS-TEN-001',false);render();assert.equal(elements.beautyAccessDomains.hidden,true);
  f.model.setEnabled('HS-TEN-018',true);render();assert.equal(elements.beautyAccessDomainRows.innerHTML,'');
  f.model.setEnabled('HS-TEN-001',true);render();assert.equal(elements.beautyAccessDomains.hidden,false);
  assert.match(elements.beautyAccessDomainRows.innerHTML,/tenant-001\.beauty/);

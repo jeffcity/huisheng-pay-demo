@@ -1,0 +1,47 @@
+/* Only embedded merchant documents load this stylesheet. */
+.filter-disclosure > summary, .more-fields { display: none }
+@media (max-width: 680px) {
+  .portal-top, .page-head { display: none }
+  .content, .main { padding: 12px !important }
+  #listView { background: transparent; padding: 0; box-shadow: none }
+  #listView { position: relative }
+  #listView .card-head { position: absolute; right: 4px; top: 3px; z-index: 1; margin: 0 }
+  #listView .card-head .btn { min-height: 38px }
+  #listView .card-head h2 { display: none }
+  #listView .filter-disclosure > summary { padding-right: 108px }
+
+  .btn, .control, .tab { min-height: 42px }
+  .filter-disclosure { background: white; border: 1px solid #dce5e9; border-radius: 8px; margin-bottom: 12px }
+  .filter-disclosure > summary { display: list-item; padding: 13px; cursor: pointer; font-weight: 600; color: #345765 }
+  .filter-disclosure .filters { display: grid; grid-template-columns: 1fr; padding: 0 12px 12px; margin: 0; gap: 10px }
+  .filter-disclosure .control { width: 100%; min-width: 0 }
+  .date-range { grid-template-columns: minmax(0,1fr) auto minmax(0,1fr) }
+  .card, #createView { padding: 16px; min-width: 0 }
+  .assets.phase-one, .assets, .collection-layout, .form-layout, .kv { grid-template-columns: minmax(0,1fr) !important }
+  .asset { width: 100%; min-width: 0 }
+  .main .card, .form-card, .modal, .modal-shade { max-width: 100%; min-width: 0 }
+  .modal-shade { padding: 8px }
+  .modal { max-height: 95vh; overflow: auto }
+  .wallet-tabs, .actions, .create-actions { flex-wrap: wrap }
+  .create-actions { margin-top: 24px }
+  #listView .pager > :not(.total) { display: none }
+  .table-wrap:has(> table > tbody > tr[data-card]), #listView .table-wrap { overflow: visible }
+  #listView table, #app .card > .table-wrap > table { display: block; min-width: 0; width: 100%; border: 0 }
+  #listView table :is(colgroup,thead), #app .card > .table-wrap > table > thead { display: none }
+  #listView tbody, #app .card > .table-wrap > table > tbody { display: grid; gap: 10px }
+  .table-wrap tr[data-card] { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 5px 8px; border: 1px solid #dde5ea; border-radius: 10px; padding: 12px 14px; background: white }
+  .table-wrap tr[data-card] td { width: auto; height: auto; min-width: 0; padding: 0; text-align: left; border: 0; white-space: normal; overflow-wrap: anywhere; font-size: 13px; overflow: visible }
+  .table-wrap tr[data-card] td::before { content: attr(data-label); color: #637684; font-size: 12px; padding-right: 8px }
+  #rows tr[data-card] td { grid-column: 1 / -1 }
+  #rows tr[data-card]:not(.expanded) td:not(:nth-child(1),:nth-child(6),:nth-child(9),:nth-child(12),:nth-child(14)) { display: none }
+  #rows tr[data-card] td:nth-child(1) { grid-column: 1; grid-row: 1; align-self: center; font-weight: 600 }
+  #rows tr[data-card] td:nth-child(12) { grid-column: 2; grid-row: 1; align-self: center }
+  #rows tr[data-card] td:nth-child(9) { grid-row: 2; font-size: 17px; font-weight: 650; color: #213a44 }
+  #rows tr[data-card] td:nth-child(6) { grid-row: 3 }
+  #rows tr[data-card] td:nth-child(14) { display: flex; justify-content: flex-end; gap: 12px; border-top: 1px solid #edf1f3; margin-top: 4px }
+  #rows td:is(:first-child,:nth-child(12),:last-child)::before { display: none }
+  #rows .more-fields, #rows .link { display: inline-block; padding: 4px 8px; min-height: 40px; border: 0; background: none; color: #245665; font: inherit; cursor: pointer }
+  #app .card > .table-wrap tr[data-card] { grid-template-columns: 1fr }
+  #app .card > .table-wrap tr[data-card] td { display: flex; justify-content: space-between; gap: 10px; text-align: right }
+  #app tr[data-card] td::before { flex-shrink: 0 }
+}

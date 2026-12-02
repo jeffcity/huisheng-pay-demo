@@ -20784,6 +20784,7 @@
       border-radius: 8px;
     }
 
+    .payout-detail-section > summary,
     .payout-detail-section > h4 {
       margin: -14px -16px 12px;
       padding: 10px 16px;
@@ -20792,6 +20793,27 @@
       border-radius: 8px 8px 0 0;
       font-size: 15px;
       line-height: 20px;
+    }
+
+    .payout-detail-section > summary {
+      display: list-item;
+      cursor: pointer;
+      font-weight: 700;
+    }
+
+    details.payout-detail-section:not([open]) {
+      padding: 0;
+    }
+
+    .payout-detail-section:not([open]) > summary {
+      margin: 0;
+      border-bottom: 0;
+      border-radius: inherit;
+    }
+
+    .payout-detail-section > summary:focus-visible {
+      outline: 2px solid var(--primary);
+      outline-offset: -2px;
     }
 
     .payout-detail-fields {
@@ -28026,17 +28048,19 @@
       return `<div class="tracking-order-times" data-updated-at="${escapeHtml(updatedAt)}">${[["创建",times.createdAt,"订单创建的时间"],["支付",times.paidAt,"实际支付完成的时间"],["通道回调",times.channelCallbackAt,"收到通道订单结果通知的时间；主动查单不算通道回调"],["通知商户",times.merchantNotifyAt,"最近一次向商户发送订单结果通知的时间；是否送达看通知结果"]].map(([label,value,help])=>`<div class="tracking-order-time"><span class="tracking-time-label" title="${escapeHtml(help)}">${label}：</span><span class="tracking-time-value">${escapeHtml(value||"—")}</span></div>`).join("\n")}</div>`;
     }
 
-    function tenantTrackingSuccessfulOrderAmounts(records) {
+    function tenantTrackingSuccessfulOrderAmounts(records,currency='CNY') {
       const totals = {collection:0n,payout:0n};
+      const digits = currency==='CNY'?2:6, scale=10n**BigInt(digits);
       for (const record of records) {
         const direction=String(record.direction||'').trim(), status=String(record.status||'').trim();
         if (status !== '成功' || !['代收','代付'].includes(direction)) continue;
-        const match=/^CNY\s+((?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d{1,2})?)$/.exec(String(record.amount||'').trim());
-        if (!match) continue;
-        const [whole,fraction='']=match[1].replaceAll(',','').split('.');
-        totals[direction==='代收'?'collection':'payout'] += BigInt(whole)*100n+BigInt(fraction.padEnd(2,'0'));
+        const match=/^(CNY|USDT|TRX)\s+((?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?)$/.exec(String(record.amount||'').trim());
+        if (!match || match[1]!==currency) continue;
+        const [whole,fraction='']=match[2].replaceAll(',','').split('.');
+        if(fraction.length>digits)continue;
+        totals[direction==='代收'?'collection':'payout'] += BigInt(whole)*scale+BigInt(fraction.padEnd(digits,'0'));
       }
-      const money=cents=>'CNY '+(cents/100n).toLocaleString('en-US')+'.'+String(cents%100n).padStart(2,'0');
+      const money=units=>currency+' '+(units/scale).toLocaleString('en-US')+'.'+String(units%scale).padStart(digits,'0');
       return {collection:money(totals.collection),payout:money(totals.payout),total:money(totals.collection+totals.payout)};
     }
 
@@ -28060,12 +28084,35 @@
         status:row.cells[4]?.querySelector('.tag')?.textContent,
         amount:row.cells[3]?.querySelector('strong')?.textContent
       }));
-      const amounts=tenantTrackingSuccessfulOrderAmounts(records);
+      const amounts=tenantTrackingSuccessfulOrderAmounts(records,state.trackingCurrency||'CNY');
       for (const key of ['collection','payout','total']) target.querySelector('[data-success-amount="'+key+'"]').textContent=amounts[key];
     }
 
     function renderTenantGlobalOrderTrackingPage() {
-      const page = modulePages["全局订单追踪"];
+      const original = modulePages["全局订单追踪"];
+      const tenantId=window.frameElement?.dataset.tenantId;
+      const currencies=tenantId&&window.top.HSAddressPortal?.info(tenantId)?.usdt?['CNY','USDT','TRX']:['CNY'];
+      const currency=currencies.includes(state.trackingCurrency)?state.trackingCurrency:'CNY';
+      state.trackingCurrency=currency;
+      let page=original;
+      if(currency!=='CNY'){
+        const scope=currentTenantAccount.dataScope;
+        const orders=(tenantId==='HS-TEN-001'?window.HSTenantCryptoOrders:[]).filter(o=>o.cur===currency&&
+          (!scope||scope.scopeCode==='tenant.current'||(scope.scopeCode==='tenant.allowed_merchants'&&scope.merchantIds?.includes(o.merchantNo))));
+        const rows=orders.map(o=>{
+          const status=({'支付成功':'成功','支付失败':'失败','待支付':'处理中','已过期':'已取消'})[o.status]||o.status;
+          const tone=status==='成功'?'green':status==='失败'?'red':'gray';
+          const stamp=v=>v&&v!=='—'?v.replaceAll('/','-'):'';
+          tenantTrackingTimeSamples.set(o.plat,{createdAt:stamp(o.time),paidAt:stamp(o.payTime),channelCallbackAt:stamp(o.callbackTime),merchantNotifyAt:''});
+          return [escapeHtml(o.plat),`<div class="stack"><span class="mono">${escapeHtml(o.channel)}</span><span class="mono">${escapeHtml(o.merch)}</span></div>`,
+            `<div class="stack"><strong>${escapeHtml(o.merchantName)}</strong><span class="mono">${escapeHtml(o.merchantNo)}</span></div>`,
+            `<div class="stack"><span>代收</span><strong class="mono">${currency} ${escapeHtml(o.amt)}</strong></div>`,
+            `<span class="tag tag-${tone}">${escapeHtml(status)}</span>`,status==='失败'?'支付':'-',escapeHtml(o.remark||o.status),escapeHtml(o.notify),
+            tenantTrackingTimeCell(o.plat,stamp(o.callbackTime)||stamp(o.payTime)||stamp(o.time)),'<button class="btn-link" type="button" data-action="tracking-detail">详情</button>'];
+        });
+        const failed=orders.filter(o=>o.status==='支付失败').length,failedNotifications=orders.filter(o=>o.notify==='通知失败').length;
+        page={...original,rows,metrics:[['当前订单',rows.length,currency+' 充值订单'],['当前异常',failed,'支付失败'],['通知失败率',rows.length?(failedNotifications/rows.length*100).toFixed(2)+'%':'—','当前币种']],tableHint:'共 '+rows.length+' 笔 · '+currency};
+      }
       const metricIcons = ["list-tree", "triangle-alert", "bell-ring"];
       return `<div class="tenant-tracking-page">
         <section class="page-head" data-astryx="PageHeader">
@@ -28078,9 +28125,10 @@
             <button class="btn btn-primary" type="button" data-action="export"><i data-lucide="download"></i>导出当前视图</button>
           </div>
         </section>
+        <div class="business-tabs" aria-label="订单币种">${currencies.map(c=>`<button type="button" class="segment ${currency===c?'active':''}" aria-pressed="${currency===c}" data-action="tracking-currency" data-currency="${c}">${c}</button>`).join('')}</div>
         <section class="metric-grid" data-astryx="KPIGrid">
           ${page.metrics.map((item, index) => `<article class="metric-card" data-astryx="KPIStatCard"><div><div class="metric-label"><span>${item[0]}</span><i data-lucide="${metricIcons[index]}"></i></div><div class="metric-value">${item[1]}</div></div><div class="metric-sub"><span>${item[2]}</span></div></article>`).join("")}
-          ${tenantTrackingSuccessAmountCard(tenantTrackingSuccessfulOrderAmounts([]))}
+          ${tenantTrackingSuccessAmountCard(tenantTrackingSuccessfulOrderAmounts([],currency))}
         </section>
         <section class="panel data-panel" data-astryx="DataPanel">
           <div class="panel-header"><h2 class="panel-title">全生命周期记录列表</h2></div>
@@ -29714,24 +29762,24 @@
         ];
         body += `
           <div class="payout-order-detail">
-            <section class="payout-detail-section"><h4>系统订单</h4>${payoutDetailFields(systemFields)}</section>
-            <section class="payout-detail-section"><h4>商户信息</h4>${payoutDetailFields(merchantFields)}</section>
-            <section class="payout-detail-section"><h4>打款详情</h4>${payoutDetailFields(recipientFields)}</section>
-            <section class="payout-detail-section"><h4>费用明细（CNY）</h4>${payoutDetailFields(feeFields)}</section>
-            <section class="payout-detail-section payout-detail-notes"><h4>描述与备注</h4>${payoutDetailFields([["驳回描述", reason], ["备注", "-"]])}</section>
-            <section class="payout-detail-section">
-              <h4>通道信息</h4>
+            <details class="payout-detail-section" open><summary>系统订单</summary>${payoutDetailFields(systemFields)}</details>
+            <details class="payout-detail-section"><summary>商户信息</summary>${payoutDetailFields(merchantFields)}</details>
+            <details class="payout-detail-section"><summary>打款详情</summary>${payoutDetailFields(recipientFields)}</details>
+            <details class="payout-detail-section"><summary>费用明细（CNY）</summary>${payoutDetailFields(feeFields)}</details>
+            <details class="payout-detail-section payout-detail-notes"><summary>描述与备注</summary>${payoutDetailFields([["驳回描述", reason], ["备注", "-"]])}</details>
+            <details class="payout-detail-section">
+              <summary>通道信息</summary>
               <p class="payout-detail-note">共 ${history.attempts.length} 次代付尝试（UTC+8）</p>
               ${payoutDetailAttempts(history.attempts)}
               ${payoutDetailFields(channelFields)}
               <details class="payout-detail-disclosure payout-detail-notes"><summary>通道返回与查询</summary>${payoutDetailFields(returnFields)}</details>
-            </section>
-            <section class="payout-detail-section">
-              <h4>订单流转日志</h4>
+            </details>
+            <details class="payout-detail-section">
+              <summary>订单流转日志</summary>
               <div class="payout-detail-group"><h5>关键时间（UTC+8）</h5>${payoutDetailFields(timeFields)}</div>
               ${reviewFields.length ? '<div class="payout-detail-group"><h5>审核记录</h5>' + payoutDetailFields(reviewFields) + '</div>' : ""}
               <div class="payout-detail-group"><h5>事件明细（UTC+8）</h5>${payoutDetailTimeline(tenantPayoutEvents(history, notifyStatus))}</div>
-            </section>
+            </details>
           </div>`;
         actions = '<button class="btn" type="button" data-action="close-drawer">关闭</button>';
       } else if (action === "payout-detail") {
@@ -32423,6 +32471,10 @@
         } else if (action === "wallet-ledger-reset") {
           state.walletLedgerFilters = { keyword: "", type: "all", from: "", to: "" };
           renderNavPage("平台钱包");
+        } else if (action === "tracking-currency") {
+          state.trackingCurrency=actionButton.dataset.currency;
+          tenantPager().page=1;
+          renderNavPage("全局订单追踪");
         } else if (action === "refresh-page") {
           const sourceContext = state.sourceContext;
           const currentView = captureModuleViewState(state.activePage);

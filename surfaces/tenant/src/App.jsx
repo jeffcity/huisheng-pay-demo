@@ -9,6 +9,10 @@ import { prepareEmbeddedDocument } from './embed.js';
 
 const beauty = window.HSBeautyDemo;
 
+// The platform owns the grant in the top document. Storage events reach the tenant iframe
+// for both same-tab platform changes and changes made in a different browser tab.
+const hasUsdtGrant = id => window.top.HSAddressPortal?.info(id).usdt === true;
+
 const accountSession = createOwnAccountSession({ account: 'admin@tenant.example', baselinePassword: 'Tenant#2026', otp: '246810' });
 window.__HSOwnAccountDemo = accountSession;
 
@@ -18,6 +22,23 @@ const Content = Layout.Content;
 const MenuItem = Menu.Item;
 const ItemGroup = Menu.ItemGroup;
 const SubMenu = Menu.SubMenu;
+
+function reviewNote(id, usdt) {
+  const module = MODULES[id]?.module;
+  if (id === 'settings') return '访问域名新增本租户的地址池后台入口。';
+  if (id === 'merchantList') return '商户详情可直接编辑配置，并区分各后台登录白名单。';
+  if (!usdt) return '';
+  if (module === 'reports') return '日终统计新增 USDT、TRX 币种分页。';
+  if (module === 'channel-records') return '账户记录新增 USDT、TRX 币种分页。';
+  return ({
+    merchantCollect:'代收跑量和钱包金额按 CNY、USDT 分行展示。',
+    'usdt-recharge-orders':'订单详情默认展示全部字段，可按分类查看。',
+    'usdt-merchant-withdrawals':'查看商户下分记录和收款钱包余额。',
+    'usdt-merchant-fees':'配置本租户商户的手续费。',
+    'usdt-merchant-rates':'维护租户与商户之间的业务汇率。',
+    'order-tracking':'可按币种追踪数字货币订单。'
+  })[id] || '';
+}
 
 const PREPAY_REPORT_IDS = new Set(["channel-collect-prepay-change", "channel-payout-receipt-change"]);
 const NAV_ICONS = { home:0, merchantList:1, merchantCollect:1, merchantPayout:1, channels:2, collect:4, payout:4, wallets:4, "order-tracking":5, notifications:4, settings:6, accounts:1, roles:3, security:3, audit:5, "collection-channels":5, "payout-channels":5, "collection-products":2, "payout-products":2 };
@@ -40,10 +61,12 @@ const resolvePageId = id => id === 'reports' ? 'merchant-collect-daily' : id ===
 
 export default function App() {
   const [activePage, setActivePage] = useState(() => {
+    if (new URLSearchParams(window.top.location.search).get('preview') === 'usdt') return 'usdt-recharge-orders';
     const fromHash = resolvePageId(window.location.hash.slice(1));
     return MODULES[fromHash] ? fromHash : 'home';
   });
   const [beautyEnabled, setBeautyEnabled] = useState(() => beauty.enabled(beauty.currentTenantId));
+  const [usdtEnabled, setUsdtEnabled] = useState(() => hasUsdtGrant(beauty.currentTenantId));
   const [openKeys, setOpenKeys] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -59,23 +82,33 @@ export default function App() {
     const config = MODULES[pageId] || MODULES.home;
     const resolved = MODULES[pageId] ? pageId : 'home';
     setActivePage(resolved);
+    if (config.module === 'usdt' && !hasUsdtGrant(tenantId)) {
+      frameHostRef.current?.replaceChildren();
+      frameRef.current = null;
+      setLoading(false); loadingRef.current = false;
+      setError('当前租户未开通 USDT 代收，请联系平台管理员。');
+      return;
+    }
     if (config.module === 'beauty' && !beauty.enabled(beauty.currentTenantId)) {
       frameHostRef.current?.replaceChildren();
       setLoading(false); loadingRef.current = false;
       setError('当前租户未开通美人桥业务，请联系平台管理员。');
       return;
     }
-    if (config.module === 'beauty') { frameHostRef.current?.replaceChildren(); frameRef.current=null; }
+    if (config.module === 'beauty' || config.module === 'usdt') { frameHostRef.current?.replaceChildren(); frameRef.current=null; }
     setLoading(true);
     loadingRef.current = true;
     setError('');
     try {
       const doc = await prepareEmbeddedDocument(config.sourceKey, config.module, { ...config, id: resolved, tenantId });
+      if (config.module === 'usdt' && (tenantId !== beauty.currentTenantId || !hasUsdtGrant(tenantId))) {
+        throw new Error('当前租户未开通 USDT 代收，或租户上下文已变化。');
+      }
       if (config.module === 'beauty' && tenantId !== beauty.currentTenantId) throw new Error('租户上下文已变化，请重新打开页面。');
       if (config.module === 'beauty' && !beauty.enabled(beauty.currentTenantId)) throw new Error('当前租户未开通美人桥业务，请联系平台管理员。');
       const host = frameHostRef.current;
       if (!host || request !== requestRef.current) return;
-      mountFrameDocument(host, doc, { title: '汇盛支付租户端 · ' + config.label, frameRef, dataset: { initialHash: config.initialHash || '' }, onLoad: () => {
+      mountFrameDocument(host, doc, { title: '汇盛支付租户端 · ' + config.label, frameRef, dataset: { initialHash: config.initialHash || '', tenantId }, onLoad: () => {
         if (request !== requestRef.current) return;
         if (loadingRef.current) { loadingRef.current = false; setLoading(false); }
       }});
@@ -93,6 +126,7 @@ export default function App() {
 
   useEffect(() => {
     const page = MODULES[activePage];
+    if (page?.module === 'usdt') document.querySelector('.usdt-review-item.arco-menu-selected')?.scrollIntoView({block:'nearest'});
     if (!page?.subgroup) return;
     const key = `${page.group}/${page.subgroup}`;
     setOpenKeys(keys => keys.includes(key) ? keys : [...keys, key]);
@@ -103,6 +137,23 @@ export default function App() {
     setBeautyEnabled(beauty.enabled(id));
     if (MODULES[activePage]?.module === 'beauty') openPage(activePage);
   }, window), [activePage, openPage]);
+
+  useEffect(() => {
+    let previousTenant, previousGrant;
+    function sync() {
+      const id = beauty.currentTenantId;
+      const granted = hasUsdtGrant(id);
+      if (previousTenant === id && previousGrant === granted) return;
+      const changed = previousTenant !== undefined;
+      previousTenant = id; previousGrant = granted;
+      setUsdtEnabled(granted);
+      if (changed && (['usdt','reports','channel-records','merchants'].includes(MODULES[activePage]?.module) || activePage === 'order-tracking')) openPage(activePage, { updateHash:false });
+    }
+    sync();
+    window.addEventListener('storage', sync);
+    const unsubscribe = beauty.subscribe(sync, window);
+    return () => { window.removeEventListener('storage', sync); unsubscribe(); };
+  }, [activePage, openPage]);
 
   useEffect(() => () => { requestRef.current++; }, []);
 
@@ -131,7 +182,7 @@ export default function App() {
       {!isAuthenticationEntry && <Sider className="tenant-sider" width={220} style={{ display: 'flex', flexDirection: 'column' }}>
         <div className="tenant-brand">
           <Tag color="arcoblue" style={{ fontWeight: 600 }}>HS</Tag>
-          <span><strong>汇盛支付</strong><br /><small style={{ color: 'var(--color-text-3)' }}>租户端控制台</small></span>
+          <span><strong>汇盛支付</strong><br /><small style={{ color: 'var(--color-text-3)' }}>{beauty.currentTenantId === 'HS-TEN-001' ? '汇盛东南亚 · 租户端控制台' : '租户端控制台'}</small></span>
         </div>
         <Menu
           style={{ flex: 1, overflowY: 'auto' }}
@@ -143,14 +194,14 @@ export default function App() {
           {NAV_GROUPS.filter(group => group.title !== '美人桥业务' || beautyEnabled).map((group) => (
             <ItemGroup key={group.title} title={<span className="tenant-nav-group">{group.title}</span>}>
               {group.subgroups.map(title => (
-                <SubMenu key={`${group.title}/${title}`} title={title} className="tenant-nav-submenu">
+                <SubMenu key={`${group.title}/${title}`} title={title} className={'tenant-nav-submenu' + (group.items.some(item => item.subgroup === title && reviewNote(item.id,usdtEnabled)) ? ' review-parent' : '')}>
                   {group.items.filter(item => item.subgroup === title).map(item => (
-                    <MenuItem key={item.id} className={"tenant-nav-leaf" + (PREPAY_REPORT_IDS.has(item.id) ? " tenant-prepay-leaf" : "")}>{PREPAY_REPORT_IDS.has(item.id) && <NavIcon index={4} small />}<span>{item.label}</span></MenuItem>
+                    <MenuItem key={item.id} className={"tenant-nav-leaf" + (reviewNote(item.id,usdtEnabled) ? " review-leaf" : "") + (PREPAY_REPORT_IDS.has(item.id) ? " tenant-prepay-leaf" : "")}>{PREPAY_REPORT_IDS.has(item.id) && <NavIcon index={4} small />}<span>{item.label}</span></MenuItem>
                   ))}
                 </SubMenu>
               ))}
-              {group.items.filter(item => !item.subgroup).map((item) => (
-                <MenuItem key={item.id}><NavIcon index={NAV_ICONS[item.id] ?? 4} small /><span>{item.label}</span></MenuItem>
+              {group.items.filter(item => !item.subgroup && (MODULES[item.id].module !== 'usdt' || usdtEnabled)).map((item) => (
+                <MenuItem key={item.id} className={MODULES[item.id].module === 'usdt' ? 'usdt-review-item' : reviewNote(item.id,usdtEnabled) ? 'review-leaf' : undefined}><NavIcon index={NAV_ICONS[item.id] ?? 4} small /><span>{item.label}</span></MenuItem>
               ))}
             </ItemGroup>
           ))}
@@ -173,7 +224,10 @@ export default function App() {
         {!isAuthenticationEntry && <>
           <Header className="tenant-header">
             <h1>{config.label}</h1>
-            <AccountMenu session={accountSession} onLogout={() => openPage('login')} />
+            <div className="tenant-review-actions">
+              {usdtEnabled && config.module !== 'usdt' && <Button className="usdt-review-entry" onClick={() => openPage('usdt-recharge-orders')}>查看 USDT 代收</Button>}
+              <AccountMenu session={accountSession} onLogout={() => openPage('login')} />
+            </div>
           </Header>
           <div className="tenant-pagebar">
             <Breadcrumb>
@@ -182,6 +236,7 @@ export default function App() {
               {config.subgroup && <Breadcrumb.Item>{config.subgroup}</Breadcrumb.Item>}
               <Breadcrumb.Item>{config.label}</Breadcrumb.Item>
             </Breadcrumb>
+            {reviewNote(activePage,usdtEnabled) && <small className="page-review-note">本次调整 · {reviewNote(activePage,usdtEnabled)}</small>}
           </div>
         </>}
         <Content style={{ position: 'relative', flex: 1, minHeight: 0 }}>
@@ -190,7 +245,7 @@ export default function App() {
           )}
           {error && (
             <div className="frame-overlay">
-              <Result status="error" title="页面来源缺失" subTitle={error} />
+              <Result status="error" title={config.module === 'usdt' ? '无法访问此页面' : '页面来源缺失'} subTitle={error} />
             </div>
           )}
           <div ref={frameHostRef} className="embedded-frame-host" />

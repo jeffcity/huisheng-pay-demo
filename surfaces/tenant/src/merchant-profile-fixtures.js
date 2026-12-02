@@ -16,6 +16,7 @@
         successRate: 94.2,
         todayAmount: "CNY 2,418,320.20",
         volume: {
+          usdtCollect: { amount: "USDT 32,480.00", rate: "97.5%", count: 80, product: "USDT 代收" },
           collect: { amount: "CNY 1,680,240.20", rate: "96.2%", count: 826, product: "银行卡转账 / CNY-快捷支付" },
           payout: { amount: "CNY 738,080.00", rate: "92.8%", count: 214, product: "银行卡代付 / CNY-快捷支付" }
         },
@@ -57,6 +58,7 @@
         callback: "https://api.stargame.example/pay/notify",
         whitelist: "103.88.21.14, 103.88.21.15",
         wallets: [
+          ["USDT", "代收钱包", "48,750.00", "1,250.00", "47,500.00"],
           ["CNY", "提款钱包", "168,900.00", "20,000.00", "148,900.00"],
           ["CNY", "代收钱包", "937,640.50", "12,300.00", "925,340.50"],
           ["CNY", "代付钱包", "608,210.00", "36,820.00", "571,390.00"]
@@ -83,6 +85,7 @@
         successRate: 91.7,
         todayAmount: "CNY 1,112,040.00",
         volume: {
+          usdtCollect: { amount: "USDT 15,260.00", rate: "95.0%", count: 40, product: "USDT 代收" },
           collect: { amount: "CNY 652,040.00", rate: "93.4%", count: 304, product: "扫码收款 / 银行卡转账" },
           payout: { amount: "CNY 460,000.00", rate: "90.1%", count: 88, product: "银行卡代付 / CNY-快捷支付" }
         },
@@ -124,6 +127,7 @@
         callback: "https://gateway.dongsheng.example/hs/callback",
         whitelist: "45.61.20.41",
         wallets: [
+          ["USDT", "代收钱包", "21,600.00", "600.00", "21,000.00"],
           ["CNY", "提款钱包", "886,420.00", "72,400.00", "814,020.00"],
           ["CNY", "代收钱包", "760,200.00", "22,000.00", "738,200.00"],
           ["CNY", "代付钱包", "126,220.00", "50,400.00", "75,820.00"]
@@ -270,6 +274,7 @@
         successRate: 96.5,
         todayAmount: "CNY 612,882.00",
         volume: {
+          usdtCollect: { amount: "USDT 8,920.00", rate: "100.0%", count: 18, product: "USDT 代收" },
           collect: { amount: "CNY 612,882.00", rate: "96.5%", count: 188, product: "CNY 代收 / 法币代收" },
           payout: { amount: "CNY 0.00", rate: "-", count: 0, product: "未开通" }
         },
@@ -308,6 +313,7 @@
         callback: "https://baisheng.example/notify",
         whitelist: "103.88.21.14",
         wallets: [
+          ["USDT", "代收钱包", "12,300.00", "300.00", "12,000.00"],
           ["CNY", "提款钱包", "220,140.10", "5,120.00", "215,020.10"],
           ["CNY", "代收钱包", "220,140.10", "5,120.00", "215,020.10"],
           ["CNY", "代付钱包", "0.00", "0.00", "0.00"]

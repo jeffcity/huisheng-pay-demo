@@ -525,6 +525,11 @@
 #view-audit #tenantAuditPageSize { width:100px; }
 @media(max-width:600px){#view-audit .audit-search-filters .field { flex-basis:100%; }}
 </style>
+<style>
+[data-tenant-tab="access"] {outline:2px solid #d92d32;outline-offset:-2px;}
+#addressPoolAccessDomains {border:2px solid #d92d32;}
+.domain-review-note {margin:8px 14px;color:#a2252b;font-size:12px;}
+</style>
 </head>
 <body>
 <div class="app-shell">
@@ -580,7 +585,11 @@
           <div class="tenant-tabs" role="tablist" aria-label="租户配置分类"><button class="tenant-tab active" type="button" data-tenant-tab="base">基础资料</button><button class="tenant-tab" type="button" data-tenant-tab="brand">品牌配置</button><button class="tenant-tab" type="button" data-tenant-tab="access">访问域名</button><button class="tenant-tab" type="button" data-tenant-tab="authorization">授权与费率</button></div>
           <div class="tenant-tab-content active" data-tenant-panel="base"><div class="config-section-bar"><div><h3>基础资料</h3><p>租户主体信息由平台开户和审核确认，租户端只读展示。</p></div><span class="config-readonly-note">只读展示</span></div><div class="config-value-list"><div class="config-value"><span>租户名称</span><strong>汇盛东南亚</strong><small>展示在顶部租户标识和报表抬头</small></div><div class="config-value"><span>租户编号</span><strong class="mono">HS-TEN-001</strong><small>系统编号，不由租户提交变更</small></div><div class="config-value"><span>默认语言</span><strong>简体中文</strong><small>后台默认文案语言，由平台模板控制</small></div><div class="config-value"><span>平台时区</span><strong>UTC+8</strong><small>业务时间、报表和审计统一使用平台时区</small></div><div class="config-value full"><span>系统后台地址</span><strong class="mono config-copy-row">https://tenant.hs-pay.com/login <button class="icon-action" type="button" data-copy-value="https://tenant.hs-pay.com/login" aria-label="复制系统后台地址" title="复制"><i data-lucide="copy"></i></button></strong><small>这是平台为当前租户自动生成的访问子域名；商户端共享子域名请前往“访问域名”查看。</small></div></div></div>
           <div class="tenant-tab-content" data-tenant-panel="brand"><div class="config-section-bar"><div><h3>品牌展示资料</h3><p>使用图片上传与预览维护品牌资源，确认后直接发布。</p></div><button class="btn primary" data-modal="提交品牌配置"><i data-lucide="image-up"></i>维护品牌配置</button></div><div class="config-value-list"><div class="config-value"><span>租户 Logo</span><strong data-config-value="brandLogo">hs-sea-logo.svg</strong><small>用于租户端、商户端顶部展示</small></div><div class="config-value"><span>Favicon</span><strong data-config-value="brandFavicon">hs-sea.ico</strong><small>用于浏览器标签和登录页</small></div><div class="config-value"><span>品牌主色</span><strong data-config-value="brandPrimary"><i class="color-dot" style="background:#165DFF"></i>#165DFF</strong><small>按钮、链接和重点状态色</small></div><div class="config-value"><span>登录页背景</span><strong data-config-value="brandLoginBg">login-bg-20260705.png</strong><small>资源不可用时回退平台默认品牌</small></div></div></div>
-          <div class="tenant-tab-content" data-tenant-panel="access"><div class="config-section-bar"><div><h3>访问域名</h3><p>查看平台为当前租户配置的访问域名。</p></div><span class="config-readonly-note">只读展示</span></div><div class="notice"><i data-lucide="info"></i><div><strong>生成说明：</strong>租户端和普通商户端的子域名由平台创建租户时生成，租户端只读展示。</div></div><div class="access-history"><div class="access-history-head">租户端访问子域名</div><div class="table-wrap"><table class="data-table" aria-label="当前租户端访问子域名"><thead><tr><th>访问地址</th></tr></thead><tbody id="accessDomainRows"></tbody></table></div></div><div class="access-history"><div class="access-history-head">商户端共享访问子域名</div><div class="table-wrap"><table class="data-table" aria-label="当前租户商户端共享访问子域名"><thead><tr><th>访问地址</th></tr></thead><tbody id="merchantAccessDomainRows"></tbody></table></div></div><p class="muted" style="margin:14px 0 0">访问域名用于识别当前租户。普通商户端共享子域名供当前租户下全部商户登录，登录时再识别具体商户。</p>
+          <div class="tenant-tab-content" data-tenant-panel="access"><div class="config-section-bar"><div><h3>访问域名</h3><p>查看平台为当前租户配置的访问域名。</p></div><span class="config-readonly-note">只读展示</span></div><div class="notice"><i data-lucide="info"></i><div><strong>生成说明：</strong>平台创建租户时分配租户端和普通商户端域名。首次开通 USDT 代收或美人桥时分配地址池后台域名，两项业务共用一个入口。</div></div><div class="access-history"><div class="access-history-head">租户端访问子域名</div><div class="table-wrap"><table class="data-table" aria-label="当前租户端访问子域名"><thead><tr><th>访问地址</th></tr></thead><tbody id="accessDomainRows"></tbody></table></div></div><div class="access-history"><div class="access-history-head">商户端共享访问子域名</div><div class="table-wrap"><table class="data-table" aria-label="当前租户商户端共享访问子域名"><thead><tr><th>访问地址</th></tr></thead><tbody id="merchantAccessDomainRows"></tbody></table></div></div><p class="muted" style="margin:14px 0 0">访问域名用于识别当前租户。普通商户端共享子域名供当前租户下全部商户登录，登录时再识别具体商户。</p>
+            <section class="access-history" id="addressPoolAccessDomains" aria-labelledby="addressPoolDomainTitle">
+              <div class="access-history-head" id="addressPoolDomainTitle">地址池后台登录域名</div><p class="domain-review-note">本次新增 · 本租户的 USDT 代收与美人桥共用此地址池后台，使用独立管理员账号登录。</p>
+              <div class="table-wrap"><table class="data-table" aria-labelledby="addressPoolDomainTitle"><thead><tr><th>访问地址</th></tr></thead><tbody id="addressPoolDomainRows"></tbody></table></div>
+            </section>
             <section class="access-history" id="beautyAccessDomains" aria-labelledby="beautyAccessDomainsTitle" hidden>
               <div class="access-history-head" id="beautyAccessDomainsTitle">美人桥商户端登录地址</div>
               <div class="table-wrap">
@@ -1109,6 +1118,7 @@ function render(){
  renderTenantAudit();
  renderAccountRepairLimits();
  renderAccessConfig();
+ renderAddressPoolDomain();
  renderBeautyAccessDomains();
  renderTenantWhitelistDecision();
 }
@@ -1213,6 +1223,15 @@ function requireVals(form,data,names){const miss=names.filter(n=>!String(data[n]
 function ipv4ToNumber(value){const parts=String(value||'').trim().split('.');if(parts.length!==4||!parts.every(part=>/^\d{1,3}$/.test(part)&&Number(part)<=255))return null;return (((Number(parts[0])<<24)>>>0)+(Number(parts[1])<<16)+(Number(parts[2])<<8)+Number(parts[3]))>>>0}
 function renderAccessConfig(){const body=document.getElementById('accessDomainRows');const merchantBody=document.getElementById('merchantAccessDomainRows');if(body)body.innerHTML=tenantAccessConfig.domains.map(item=>`<tr><td class="mono"><strong>${esc(item.value)}</strong></td></tr>`).join('');if(merchantBody)merchantBody.innerHTML=tenantAccessConfig.merchantDomains.map(item=>`<tr><td class="mono"><strong>${esc(item.value)}</strong></td></tr>`).join('')}
 const beautyAccessModel = window.HSBeautyDemo || window.top?.__HSBeautyDemo;
+function renderAddressPoolDomain() {
+  const tenantId = beautyAccessModel?.currentTenantId || window.frameElement?.dataset.tenantId;
+  const portal = window.top.HSAddressPortal;
+  const info = tenantId && portal?.info(tenantId);
+  document.getElementById('addressPoolDomainRows').innerHTML = info && (info.usdt || info.beauty)
+    ? `<tr><td><strong class="mono">${esc(portal.loginDomain(tenantId))}</strong>　<a href="${esc(portal.url(tenantId))}" target="_blank" rel="noopener">打开演示登录页</a></td></tr>`
+    : '<tr><td>当前租户尚未开通地址池业务</td></tr>';
+}
+window.addEventListener('storage', renderAddressPoolDomain);
 function renderBeautyAccessDomains() {
   const section = document.getElementById('beautyAccessDomains');
   const rows = document.getElementById('beautyAccessDomainRows');
@@ -1224,6 +1243,7 @@ function renderBeautyAccessDomains() {
   ).join('') || '<tr><td class="muted">暂无可用域名，请联系平台管理员启用。</td></tr>';
 }
 beautyAccessModel?.subscribe(id => {
+  renderAddressPoolDomain();
   if (id === window.HSProviderDemo?.tenantId) renderBeautyAccessDomains();
 }, window);
 let tenantAccountEditContext=null;
@@ -1329,7 +1349,7 @@ function toast(msg){const t=document.getElementById('toast');t.textContent=msg;t
 async function copyText(value){try{if(navigator.clipboard&&window.isSecureContext){await navigator.clipboard.writeText(value);return true}const area=document.createElement('textarea');area.value=value;area.style.position='fixed';area.style.opacity='0';document.body.appendChild(area);area.select();const ok=document.execCommand('copy');area.remove();return ok}catch{return false}}
 document.addEventListener('click',async e=>{const copy=e.target.closest('[data-copy-value]');if(copy){const ok=await copyText(copy.dataset.copyValue);toast(ok?'已复制':'复制失败，请手动复制')}})
 const tenantMainRoutes={总览工作台:'../../00-总览/00-租户端总览设计/租户端总览设计-demo.html#home',商户管理:'../../01-商户运营/01-商户管理/租户端商户管理-demo.html#merchant-list',法币代收订单:'../../00-总览/00-租户端总览设计/租户端总览设计-demo.html#collect',授权通道:'../../00-总览/00-租户端总览设计/租户端总览设计-demo.html#channels',经营报表:'../../00-总览/00-租户端总览设计/租户端总览设计-demo.html#reports',工单协同:'../../00-总览/00-租户端总览设计/租户端总览设计-demo.html#tickets'};
-document.addEventListener('click',e=>{const main=e.target.closest('[data-main]');if(main){const route=tenantMainRoutes[main.dataset.main];if(route)window.location.href=new URL(route,window.location.href).href;return}const tenantTab=e.target.closest('[data-tenant-tab]');if(tenantTab){const key=tenantTab.dataset.tenantTab;document.querySelectorAll('.tenant-tab').forEach(b=>b.classList.toggle('active',b===tenantTab));document.querySelectorAll('.tenant-tab-content').forEach(p=>p.classList.toggle('active',p.dataset.tenantPanel===key));if(key==='access')renderBeautyAccessDomains();return}const toggle=e.target.closest('[data-toggle-system]');if(toggle){const sub=document.getElementById('systemSubnav');const expanded=toggle.getAttribute('aria-expanded')==='true';toggle.setAttribute('aria-expanded',String(!expanded));sub?.classList.toggle('collapsed',expanded);toggle.classList.add('active');return}const view=e.target.closest('[data-view]');if(view){switchView(view.dataset.view);return}const modal=e.target.closest('[data-modal]');if(modal){openModal(modal.dataset.modal);return}const close=e.target.closest('[data-close-modal]');if(close){closeModal();return}const action=e.target.closest('[data-action]');if(action){toast(action.dataset.action+'：操作已记录');return}});
+document.addEventListener('click',e=>{const main=e.target.closest('[data-main]');if(main){const route=tenantMainRoutes[main.dataset.main];if(route)window.location.href=new URL(route,window.location.href).href;return}const tenantTab=e.target.closest('[data-tenant-tab]');if(tenantTab){const key=tenantTab.dataset.tenantTab;document.querySelectorAll('.tenant-tab').forEach(b=>b.classList.toggle('active',b===tenantTab));document.querySelectorAll('.tenant-tab-content').forEach(p=>p.classList.toggle('active',p.dataset.tenantPanel===key));if(key==='access'){renderBeautyAccessDomains();renderAddressPoolDomain();}return}const toggle=e.target.closest('[data-toggle-system]');if(toggle){const sub=document.getElementById('systemSubnav');const expanded=toggle.getAttribute('aria-expanded')==='true';toggle.setAttribute('aria-expanded',String(!expanded));sub?.classList.toggle('collapsed',expanded);toggle.classList.add('active');return}const view=e.target.closest('[data-view]');if(view){switchView(view.dataset.view);return}const modal=e.target.closest('[data-modal]');if(modal){openModal(modal.dataset.modal);return}const close=e.target.closest('[data-close-modal]');if(close){closeModal();return}const action=e.target.closest('[data-action]');if(action){toast(action.dataset.action+'：操作已记录');return}});
 document.addEventListener('submit',e=>{
   const form=e.target.closest('form[data-form]');if(!form)return;
   const type=form.dataset.form;

@@ -90,3 +90,5 @@ iframe { position:absolute; inset:0; width:100%; height:100%; border:0; backgrou
   .platform-brand { padding:10px 14px; }
 }
 @media(prefers-reduced-motion:reduce) { .platform-shell * { scroll-behavior:auto!important; transition:none!important; } }
+
+.platform-sider .arco-menu-item.platform-review-item {outline:2px solid #d92d32;outline-offset:-2px;}

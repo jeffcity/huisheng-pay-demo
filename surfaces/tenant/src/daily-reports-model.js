@@ -22,19 +22,25 @@
   const countFields=new Set(['total','success','notPaid']);
   const sumFields=new Set(['amount','orderAmount','notAmount','total','success','notPaid','serviceFee','profit','merchantServiceFee','channelServiceFee','platformServiceFee']);
   const escapeHtml=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  function entities(route) {
-    const c=configs[route]; if(!c)return [];
-    return c.kind==='merchant'?merchants:c.kind==='channel'?channels[c.direction]:[];
+  const currencies=['CNY','USDT','TRX'];
+  function channelChoices(direction,currency) {
+    if(currency==='CNY')return channels[direction];
+    return [[currency+'-TRON',currency+' · TRON']];
   }
-  function fixtures(route,tenantId) {
-    const c=configs[route];if(!c||tenantId!=='HS-TEN-001')return Object.freeze([]);
-    const rows=[],options=entities(route),count=c.kind==='platform'?1:options.length;
+  function entities(route,currency='CNY') {
+    const c=configs[route]; if(!c)return [];
+    return c.kind==='merchant'?merchants:c.kind==='channel'?channelChoices(c.direction,currency):[];
+  }
+  function fixtures(route,tenantId,currency='CNY') {
+    const c=configs[route];if(!c||!currencies.includes(currency)||tenantId!=='HS-TEN-001')return Object.freeze([]);
+    const rows=[],options=entities(route,currency),count=c.kind==='platform'?1:options.length;
     for(let day=0;day<24;day++)for(let n=0;n<count;n++) {
       const when=new Date(demoToday+'T00:00:00Z');when.setUTCDate(when.getUTCDate()-day);
-      const zero=day===0&&n===0,total=zero?0:110+day*3+n*27,success=zero?0:total-5-n;
-      const amount=zero?0:success*(c.direction==='payout'?42850:28600),notAmount=(total-success)*22400;
+      const volume=currency==='CNY'?110:currency==='USDT'?36:58;
+      const zero=day===0&&n===0,total=zero?0:volume+day*3+n*27,success=zero?0:total-5-n;
+      const amount=zero?0:success*(currency==='CNY'?(c.direction==='payout'?42850:28600):currency==='USDT'?5840:14560),notAmount=(total-success)*22400;
       const identity=options[n]||['',''];
-      const row={route,tenantId,currency:'CNY',id:24*count-day*count-n,key:route+':'+day+':'+n,date:when.toISOString().slice(0,10),entityId:identity[0],merchantId:merchants[n%merchants.length][0],merchant:merchants[n%merchants.length][1],channel:channels[c.direction][n%2][1],amount,orderAmount:amount+notAmount,notAmount,total,success,notPaid:total-success,rate:total?(success/total*100).toFixed(2)+'%':'—',
+      const row={route,tenantId,currency,id:24*count-day*count-n,key:route+':'+currency+':'+day+':'+n,date:when.toISOString().slice(0,10),entityId:identity[0],merchantId:merchants[n%merchants.length][0],merchant:merchants[n%merchants.length][1],channel:channelChoices(c.direction,currency)[n%channelChoices(c.direction,currency).length][1],amount,orderAmount:amount+notAmount,notAmount,total,success,notPaid:total-success,rate:total?(success/total*100).toFixed(2)+'%':'—',
         serviceFee:zero?0:16840+n*2500+day*320,
         profit:zero?0:(day%5===1?-1280:9450)+n*350,
         merchantServiceFee:zero?0:32460+n*1540,channelServiceFee:zero?0:18240+n*750,
@@ -43,6 +49,10 @@
         walletDetail:zero?0:[12500,-24000,0][n%3],prepayStart:zero?0:1584200+n*623400,prepayEnd:zero?0:1600540+n*598540,prepayDetail:zero?0:[16340,-24860,0][n%3],
         merchantBalance:zero?0:234850000+day*82000,merchantPrepay:zero?0:328400000+day*12500,channelBalance:zero?0:135200000+day*85000,channelPrepay:zero?0:168000000+day*32000,agentBalance:zero?0:7820000+day*3500,remark:day===0?'期初样例':''};
       // Keep the display-only sample movements consistent with their opening/closing snapshots.
+      if(currency!=='CNY'){
+        const divisor=currency==='USDT'?8:3;
+        for(const key of moneyFields)if(!['amount','orderAmount','notAmount'].includes(key))row[key]=Math.round(row[key]/divisor);
+      }
       row.walletDetail=row.walletEnd-row.walletStart;row.prepayDetail=row.prepayEnd-row.prepayStart;
       if(c.kind==='merchant') {row.merchantId=identity[0];row.merchant=identity[1];}
       rows.push(Object.freeze(row));
@@ -56,13 +66,13 @@
     if(date.toISOString().slice(0,10)!==value)throw new Error('请输入有效日期');return value;
   }
   function query(rows,route,tenantId,filters={}) {
-    if(!configs[route]||!tenantId||(filters.currency||'CNY')!=='CNY')return [];
+    if(!configs[route]||!tenantId||!currencies.includes(filters.currency||'CNY'))return [];
     const start=validDate(filters.start),end=validDate(filters.end);
     if(start&&end&&start>end)throw new Error('开始日期不能晚于结束日期');
-    return rows.filter(r=>r.tenantId===tenantId&&r.route===route&&r.currency==='CNY'&&(!filters.entity||r.entityId===filters.entity)&&(!start||r.date>=start)&&(!end||r.date<=end)).sort((a,b)=>b.date.localeCompare(a.date)||b.id-a.id);
+    return rows.filter(r=>r.tenantId===tenantId&&r.route===route&&r.currency===(filters.currency||'CNY')&&(!filters.entity||r.entityId===filters.entity)&&(!start||r.date>=start)&&(!end||r.date<=end)).sort((a,b)=>b.date.localeCompare(a.date)||b.id-a.id);
   }
-  function totals(rows,route,tenantId) {
-    const scoped=query(rows,route,tenantId),result={};
+  function totals(rows,route,tenantId,currency='CNY') {
+    const scoped=query(rows,route,tenantId,{currency}),result={};
     for(const key of sumFields) result[key]=scoped.reduce((sum,r)=>sum+(r[key]||0),0);
     result.rate=result.total?(result.success/result.total*100).toFixed(2)+'%':'—';return result;
   }
@@ -76,9 +86,9 @@
     return {start:date.toISOString().slice(0,10),end};
   }
   const csvCell=value=>{let text=String(value??'');if(/^[\s]*[=+@-]/.test(text)&&!(/^[+-]?\d+(?:\.\d+)?$/.test(text)||text==='—'))text="'"+text;return '"'+text.replaceAll('"','""')+'"'};
-  function csv(rows,route,tenantId) {
+  function csv(rows,route,tenantId,currency='CNY') {
     const c=configs[route];if(!c)throw new Error('未知报表');
-    const scoped=query(rows,route,tenantId),sum=totals(scoped,route,tenantId);
+    const scoped=query(rows,route,tenantId,{currency}),sum=totals(scoped,route,tenantId,currency);
     const value=(r,key)=>moneyFields.has(key)?(r[key]/100).toFixed(2):r[key];
     const result=[c.columns.map(([,name])=>name),...scoped.map(r=>c.columns.map(([key])=>value(r,key)))];
     if(scoped.length)result.push(c.columns.map(([key],i)=>i===0?'合计':sumFields.has(key)?value(sum,key):key==='rate'?sum.rate:''));

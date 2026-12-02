@@ -91,3 +91,13 @@ iframe { position:absolute; inset:0; width:100%; height:100%; border:0; backgrou
   .tenant-brand { padding:10px 14px; }
 }
 @media(prefers-reduced-motion:reduce) { .tenant-shell * { scroll-behavior:auto!important; transition:none!important; } }
+
+/* Local review markers for the USDT collection module. */
+.tenant-review-actions { display:flex; align-items:center; gap:12px; }
+.tenant-header .usdt-review-entry.arco-btn { padding:5px 10px; border:2px solid #d92d32; border-radius:6px; background:white; color:#9c2025; font-size:13px; text-decoration:none; }
+.usdt-review-entry:hover { background:#fff3f3; }
+.tenant-pagebar {flex-wrap:wrap;}
+.page-review-note {color:#a2252b;}
+.tenant-sider .review-parent > .arco-menu-inline-header,
+.tenant-sider .arco-menu-item.review-leaf,
+.tenant-sider .arco-menu-item.usdt-review-item { outline:2px solid #d92d32; outline-offset:-2px; }
