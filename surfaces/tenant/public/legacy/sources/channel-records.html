@@ -41,7 +41,7 @@ body[data-prepay-report="true"] .currency-tabs{align-items:center;justify-conten
 (() => {
  const model=window.HSChannelRecords,provider=window.HSProviderDemo,$=id=>document.getElementById(id);
  const requested=window.__UNIFIED_DEMO_HASH||location.hash.slice(1),route=model.configs[requested]?requested:'channel-pay-change',config=model.configs[route],tenantId=window.frameElement?.dataset.tenantId||provider?.tenantId||'';
- const currencies = window.top.HSAddressPortal?.info(tenantId)?.usdt ? ['CNY','USDT','TRX'] : ['CNY'];
+ const currencies = window.top.HSUsdtOrders?.enabled(tenantId) ? ['CNY','USDT','TRX'] : ['CNY'];
  const sourceRows=currencies.flatMap(c=>model.fixtures(route,tenantId,c)),esc=model.escapeHtml;
  let applied={currency:'CNY'},page=1,size=10,matched=[],timer,calendarMonth=new Date(2026,9,1),pickStart=true,dateFocus;
  document.title='汇盛支付租户端 · '+config.title;document.body.dataset.record=route;document.body.dataset.prepayReport=String(!!config.prepayReport);

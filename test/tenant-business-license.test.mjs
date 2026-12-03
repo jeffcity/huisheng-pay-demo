@@ -10,7 +10,7 @@ function fixture(){
  const permissions={canEdit:true,canBusinessAuth:true};const errors=[],receipts=[];let inScope=true;
  const ctx=vm.createContext({window,Date,Map,Set,JSON,Error,document:{getElementById:el},tenants:[profile],appState:{editingTenantId:profile.id},getPermissions:()=>permissions,tenantInCurrentScope:()=>inScope,canCreateTenant:()=>false,showFormError:(id,text)=>errors.push(text),ensureTenantAccessState(){},addTenantAudit(){return {};},setOperationReceipt(){},closeTenantModal(){},applyFilters(){},showToast(){},platformNow:()=>'2026-10-24 12:00:00',tenantBillingSummary:tenant=>'saved '+tenant.id,finishTenantAction:(tenant,receipt)=>receipts.push(receipt)});
  vm.runInContext(modelSource,ctx);const billingStart=tenantSource.indexOf('    function readTenantBillingForm()'),billingEnd=tenantSource.indexOf('    function updateTenantBillingPreview()',billingStart);vm.runInContext(tenantSource.slice(billingStart,billingEnd),ctx);const start=tenantSource.indexOf('    function saveTenantProfile()'),end=tenantSource.indexOf('    function finishTenantAction',start);assert(start>0&&end>start);vm.runInContext(tenantSource.slice(start,end),ctx);
- for(const [id,value] of Object.entries({tenantCollectionBillingMode:'percentage',tenantCollectionBillingValue:'',tenantPayoutBillingMode:'percentage',tenantPayoutBillingValue:'',tenantNameInput:profile.name,contactInput:profile.contact,mobileInput:profile.phone,expireInput:profile.expire,tenantRemarkInput:'',domainPrefixInput:'tenant-001',initialLoginIpInput:'192.0.2.1'}))el(id).value=value;
+ for(const [id,value] of Object.entries({tenantCollectionBillingMode:'percentage',tenantCollectionBillingValue:'',tenantUsdtCollectionBillingMode:'percentage',tenantUsdtCollectionBillingValue:'',tenantPayoutBillingMode:'percentage',tenantPayoutBillingValue:'',tenantNameInput:profile.name,contactInput:profile.contact,mobileInput:profile.phone,expireInput:profile.expire,tenantRemarkInput:'',domainPrefixInput:'tenant-001',initialLoginIpInput:'192.0.2.1'}))el(id).value=value;
  return {el,profile,permissions,errors,receipts,model:window.HSProviderDemo,billingOnly(){ctx.appState.editingBillingOnly=true;},setScope(value){inScope=value;},save(){vm.runInContext('saveTenantProfile()',ctx);}};
 }
 test('租户编辑资料不再修改通道商授权业务',()=>{
@@ -38,4 +38,24 @@ test('详情设置费率只保存收费，资料和授权不变，隐藏资料�
 });
 test('详情设置费率拒绝无权限、范围外、关闭租户或非法值，均不部分保存',()=>{
  for(const kind of ['permission','scope','closed','invalid']){const f=fixture();f.billingOnly();f.el('tenantCollectionBillingValue').value='0.45';f.el('tenantPayoutBillingValue').value='0.2';if(kind==='permission')f.permissions.canEdit=false;if(kind==='scope')f.setScope(false);if(kind==='closed')f.profile.status='关闭';if(kind==='invalid')f.el('tenantPayoutBillingValue').value='101';const before=JSON.stringify(f.model.tenantBilling(f.profile.id));f.save();assert.equal(f.errors.length,1,kind);assert.equal(JSON.stringify(f.model.tenantBilling(f.profile.id)),before,kind);assert.equal(f.receipts.length,0,kind);}
+});
+
+test('USDT 代收费率独立保存，非法配置不覆盖 CNY 与原 USDT 设置',()=>{
+  const f=fixture();f.billingOnly();
+  f.el('tenantCollectionBillingValue').value='0.8';
+  f.el('tenantUsdtCollectionBillingValue').value='0.25';
+  f.save();
+  const read=()=>f.model.tenantBilling(f.profile.id);
+  assert.equal(read().usdtCollection.value,'0.25');assert.equal(read().collection.value,'0.8');
+  f.el('tenantUsdtCollectionBillingValue').value='101';f.save();
+  assert.equal(f.errors.length,1);assert.equal(read().usdtCollection.value,'0.25');
+  f.model.setTenantBilling(f.profile.id,{collection:read().collection,payout:read().payout});
+  assert.equal(read().usdtCollection.value,'0.25');
+  f.el('tenantUsdtCollectionBillingMode').value='perTransaction';
+  f.el('tenantUsdtCollectionBillingValue').value='0.031321';f.save();
+  assert.equal(read().usdtCollection.value,'0.031321');
+  f.el('tenantUsdtCollectionBillingValue').value='0.0313211';f.save();
+  assert.equal(f.errors.length,2);assert.equal(read().usdtCollection.value,'0.031321');
+  f.el('tenantUsdtCollectionBillingValue').value='0';f.save();
+  assert.equal(read().usdtCollection.mode,'perTransaction');assert.equal(read().usdtCollection.value,'0');
 });

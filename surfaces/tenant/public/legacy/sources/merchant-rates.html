@@ -25,7 +25,7 @@ html[data-merchant-rates] .card{border:2px solid #d92d32}
 const tenantId = window.frameElement?.dataset.tenantId;
 function allowed() {
   return (window.frameElement?.isConnected && window.top.__HSBeautyDemo?.currentTenantId === tenantId &&
-    window.top.HSAddressPortal?.info(tenantId)?.usdt === true);
+    window.top.HSUsdtOrders?.enabled(tenantId) === true);
 }
 if (!allowed()) { document.body.textContent = '当前租户未开通 USDT 代收'; return; }
 const api = window.HSFeeWallets.merchantRatesFor(tenantId);

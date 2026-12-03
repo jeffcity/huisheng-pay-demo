@@ -28091,7 +28091,7 @@
     function renderTenantGlobalOrderTrackingPage() {
       const original = modulePages["全局订单追踪"];
       const tenantId=window.frameElement?.dataset.tenantId;
-      const currencies=tenantId&&window.top.HSAddressPortal?.info(tenantId)?.usdt?['CNY','USDT','TRX']:['CNY'];
+      const currencies=tenantId&&window.top.HSUsdtOrders?.enabled(tenantId)?['CNY','USDT','TRX']:['CNY'];
       const currency=currencies.includes(state.trackingCurrency)?state.trackingCurrency:'CNY';
       state.trackingCurrency=currency;
       let page=original;

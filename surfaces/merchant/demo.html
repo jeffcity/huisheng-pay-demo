@@ -6477,6 +6477,7 @@
   .sidebar .nav-list { display:grid; gap:2px; width:auto; margin:0 0 12px; }
   .sidebar .nav-item { display:flex; align-items:center; justify-content:flex-start; width:100%; min-width:0; min-height:38px; height:auto; gap:10px; padding:8px 12px; border:0; border-radius:7px!important; color:#445b66; font-size:13px; line-height:20px; }
   .merchant-review-note {display:block; font-size:11px; line-height:15px; color:#a2252b;}
+  .base-table th.account-fee-heading { outline:2px solid #d92d32; outline-offset:-2px; }
   .nav-item.active .merchant-review-note {color:#fff;}
   .sidebar .nav-item.review-marked { position:relative; }
   .sidebar .nav-item.review-marked::after {
@@ -6690,7 +6691,7 @@
     showToast('已查询 '+date+' 的代收与代付数据');
   }
   const orderCols = ['平台订单号','商户订单号','通道','产品','订单金额','交易金额','状态','提交时间','结束时间'];
-  const accountCols = ['序号','平台订单号','商户订单号','币种','类型','账变前余额','变动金额','账变后余额','变动时间','备注'];
+  const accountCols = ['序号','平台订单号','商户订单号','币种','类型','账变前余额','变动金额','手续费','账变后余额','变动时间','备注'];
   const dailyCols = ['日期','总订单数','成功订单数','未支付订单数','订单总金额','订单成功金额','订单未付总额','手续费总额','成功率'];
   const schemas = {
     collect:orderCols, payout:['平台订单号','商户订单号','姓名','银行卡号','订单金额','交易金额','状态','提交时间','结束时间'],
@@ -6705,11 +6706,20 @@
     withdrawal:['序号','单号','提现金额','手续费','审核图片','到账金额','币种','收款钱包地址','协议类型','状态','备注','操作备注','提交时间','操作时间','操作人']
   };
   function initial(id) { return {currency:id==='accountCollect'?'USDT':'CNY',pool:'main',query:{},page:1,size:10,date:merchantHomeDemoDate}; }
+  // 演示账变的实记手续费，按原始十进制文本展示和导出。
+  const accountFeeSamples = {
+    CNY: ['0.30', '0.45', '0.60', '0.75', '0.90'],
+    USDT: ['0.031320000000', '0.217500000000', '0.060900000000', '0.869910000000', '0.434970000000']
+  };
+  const usdtCollectChanges = [10.40, 72.28, 20.23, 289.10, 144.55];
   function sampleRows(id,s) {
     if(id==='cryptoCollect' && s.pool==='self') return [];
     const daily=id.startsWith('daily'), crypto=id.startsWith('crypto'), account=id.startsWith('account'), prepay=id.startsWith('prepay');
-    return Array.from({length:23},(_,i)=>{
-      const amount=(100+(i%5)*50)/(s.currency==='USDT'?10:1), success=i%4!==2, date=`2026-09-${String(28-(daily?i:i%8)).padStart(2,'0')}`, time=date+' 10:30:00';
+    const samples = Array.from({length:23},(_,i)=>{
+      const amount = id === 'accountCollect' && s.currency === 'USDT'
+        ? usdtCollectChanges[i % usdtCollectChanges.length]
+        : (100+(i%5)*50)/(s.currency==='USDT'?10:1);
+      const success=i%4!==2, date=`2026-09-${String(28-(daily?i:i%8)).padStart(2,'0')}`, time=date+' 10:30:00';
       const status=success?'成功':'处理中', currency=crypto?'USDT':s.currency;
       const map={ '序号':i+1,'平台订单号':`DEMO-P-${String(i+1).padStart(4,'0')}`,'商户订单号':`DEMO-M-${String(i+1).padStart(4,'0')}`,'通道':'演示通道 A','产品':'银行卡','姓名':'演示收款人','银行卡号':'6222 **** **** 8800','订单金额':amount.toFixed(2),'交易金额':success?amount.toFixed(2):'0.00','状态':status,'提交时间':time,'结束时间':success?time:'—','币种':currency,'类型':prepay?'预付充值':account?'订单入账':id==='serviceFee'?'服务费扣款':'充值',
         '账变前余额':'1,000.00','变动金额':amount.toFixed(2),'账变后余额':(1000+amount).toFixed(2),'变动时间':time,'备注':'演示记录','原金额':'1,000.00','变动后金额':(1000+amount).toFixed(2),'流水号':`DEMO-F-${i+1}`,'金额(记账币)':'2.00','扣前余额(USDT)':'362.00','扣后余额':'360.00','发生时间':time,
@@ -6717,6 +6727,12 @@
         '通道订单号 / 商户订单号':`DEMO-C-${i+1} / DEMO-M-${i+1}`,'平台订单号 / 商户订单号':`DEMO-P-${i+1} / DEMO-M-${i+1}`,'商户名 / 商户号':'演示商户 / DEMO-001','商户ID / 商户名称':'DEMO-001 / 演示商户','服务费':'2.00','汇率':'1.00','浮动费率':'0.00%','浮动金额':'0.00','汇率 / 浮动金额':'1.00 / 0.00','协议类型':'TRC20','到账金额':success?(amount-2).toFixed(2):'0.00','收款钱包地址':'T-DEMO-ADDRESS（无效演示地址）','付款地址':'T-DEMO-SENDER','Hash':success?`DEMO-HASH-${i+1}`:'—','支付状态':status,'通知状态':success?'通知成功':'待通知','支付时间':success?time:'—','回调时间':success?time:'—','驳回描述':'—','IP':'192.0.2.10','币种 / 协议':'USDT / TRC20','时间':time,
         '单号':`DEMO-W-${i+1}`,'提现金额':amount.toFixed(2),'手续费':'2.00','审核图片':'—','操作备注':'演示审核','操作时间':success?time:'—','操作人':'演示操作员'
       };
+      if (account) {
+        const fees = accountFeeSamples[currency];
+        const fee = fees[i % fees.length];
+        map['手续费'] = fee;
+        map['备注'] = `演示记录，手续费：${fee}`;
+      }
       if (daily && currency === 'USDT') {
         const orders = (id === 'dailyCollect' ? 42 : 28) + i;
         const unpaid = 1 + i % 3;
@@ -6735,12 +6751,19 @@
       if(id==='feeFlow') Object.assign(map,{'关联订单':`DEMO-FEE-${i+1}`,'汇率快照':'7.0000（演示）','操作后余额':'1,400.00','关联对象':'DEMO-001','类型':'手续费充值'});
       return {cells:schemas[id].map(key=>String(map[key]??'—')),date,status,amount,channel:'演示通道 A',currency:map['币种'],notification:map['通知状态'],type:map['类型']};
     });
+    if (id !== 'cryptoCollect') return samples;
+    const orders = window.top.HSUsdtOrders?.list(currentMerchantAccount.tenantId) || [];
+    const own = orders.filter(o=>o.merchantNo===currentMerchantAccount.merchantId).map(o=>{
+      const cells=[o.plat+' / '+o.merch,o.merchantName+' / '+o.merchantNo,'虚拟币充值',o.amt,o.cur,o.fee,o.rate,o.floatRate,o.floatAmount,o.protocol,o.real,o.addr,o.payAddr,o.hash,o.status,o.notify,o.payTime,o.callbackTime,'—',o.ip,o.time];
+      return {cells,date:o.time.slice(0,10),status:o.status,amount:Number(o.amt),currency:o.cur,notification:o.notify,protocol:o.protocol};
+    });
+    return [...own,...samples];
   }
   function selectFilter(name,values) { return `<select name="${name}" aria-label="${values[0]}">${values.map((v,i)=>`<option value="${i?v:''}">${v}</option>`).join('')}</select>`; }
   function filters(id,s) {
     const daily=id.startsWith('daily'), crypto=id.startsWith('crypto'), money=id.startsWith('account')||id.startsWith('prepay')||id==='serviceFee'||id==='feeFlow';
     const text=(name,label)=>`<input name="${name}" aria-label="${label}" placeholder="${label}" autocomplete="off">`;
-    return `<form class="base-filter" data-base-filter>${daily?'<label>统计时间 <input type="month" name="month" aria-label="统计时间" value="2026-09"></label>':`${text('platform',id==='serviceFee'?'流水号':'平台订单号')}${id==='serviceFee'?'':text('merchant','商户订单号')}${selectFilter(money?'type':'status',money?['全部类型','订单入账','预付充值','服务费扣款']:['全部状态','成功','处理中','失败'])}${id==='collect'?selectFilter('channel',['全部通道','演示通道 A','演示通道 B']):''}${crypto?selectFilter('notification',['通知状态','通知成功','待通知'])+selectFilter('protocol',['协议类型','TRC20','ERC20']):''}<input type="date" name="start" aria-label="创建起始时间"><input type="date" name="end" aria-label="创建结束时间">${id==='collect'||id==='payout'?'<input type="date" name="completedStart" aria-label="完成起始时间"><input type="date" name="completedEnd" aria-label="完成结束时间">':''}${crypto?'<input name="min" type="number" min="0" placeholder="最小金额" aria-label="最小金额"><input name="max" type="number" min="0" placeholder="最大金额" aria-label="最大金额">':''}`}
+    return `<form class="base-filter" data-base-filter>${daily?'<label>统计时间 <input type="month" name="month" aria-label="统计时间" value="2026-09"></label>':`${text('platform',id==='serviceFee'?'流水号':'平台订单号')}${id==='serviceFee'?'':text('merchant','商户订单号')}${selectFilter(money?'type':'status',money?['全部类型','订单入账','预付充值','服务费扣款']:['全部状态','成功','处理中','失败',...(id==='cryptoCollect'?['待支付']:[])])}${id==='collect'?selectFilter('channel',['全部通道','演示通道 A','演示通道 B']):''}${crypto?selectFilter('notification',['通知状态','通知成功','待通知'])+selectFilter('protocol',['协议类型','TRC20','ERC20']):''}<input type="date" name="start" aria-label="创建起始时间"><input type="date" name="end" aria-label="创建结束时间">${id==='collect'||id==='payout'?'<input type="date" name="completedStart" aria-label="完成起始时间"><input type="date" name="completedEnd" aria-label="完成结束时间">':''}${crypto?'<input name="min" type="number" min="0" placeholder="最小金额" aria-label="最小金额"><input name="max" type="number" min="0" placeholder="最大金额" aria-label="最大金额">':''}`}
       <div class="base-actions"><button class="btn primary" type="submit">${crypto?'查询':'搜索'}</button><button class="btn" type="reset">重置</button>${!daily?'<button class="btn" type="button" data-base-export>导出</button>':''}</div></form>`;
   }
   function filteredRows(id,s) {
@@ -6748,7 +6771,7 @@
       const q=s.query, text=row.cells.join(' ').toLowerCase();
       return (!q.platform||text.includes(q.platform.toLowerCase())) && (!q.merchant||text.includes(q.merchant.toLowerCase()))
         && (!q.currency||q.currency===row.currency) && (!q.status||q.status===row.status) && (!q.type||q.type===row.type)
-        && (!q.channel||q.channel===row.channel) && (!q.notification||q.notification===row.notification) && (!q.protocol||q.protocol==='TRC20')
+        && (!q.channel||q.channel===row.channel) && (!q.notification||q.notification===row.notification) && (!q.protocol||q.protocol===(row.protocol||'TRC20'))
         && (!q.start||row.date>=q.start) && (!q.end||row.date<=q.end)
         && (!q.completedStart||row.status==='成功'&&row.date>=q.completedStart) && (!q.completedEnd||row.status==='成功'&&row.date<=q.completedEnd)
         && (!q.month||row.date.startsWith(q.month)) && (!q.min||row.amount>=Number(q.min)) && (!q.max||row.amount<=Number(q.max));
@@ -6762,12 +6785,15 @@
   }
   function table(id,s) {
     const rows=filteredRows(id,s), pages=Math.max(1,Math.ceil(rows.length/s.size)); s.page=Math.min(s.page,pages);
-    return `${summary(id,rows)}<section class="base-card base-table"><div class="base-table-toolbar"><strong>${routes[id][0]}${id.startsWith('account')||id.startsWith('daily')?' · '+s.currency:''}</strong><div class="base-actions"><span class="base-muted">固定演示数据</span><button class="btn" data-base-refresh type="button">刷新</button></div></div><div class="base-scroll" tabindex="0" aria-label="${routes[id][0]}数据表，可横向滚动"><table><thead><tr>${schemas[id].map(c=>`<th scope="col">${c}</th>`).join('')}</tr></thead><tbody>${rows.length?rows.slice((s.page-1)*s.size,s.page*s.size).map(row=>`<tr>${row.cells.map(c=>`<td>${esc(c)}</td>`).join('')}</tr>`).join(''):`<tr><td colspan="${schemas[id].length}" class="base-empty">${id==='cryptoCollect'&&s.pool==='self'?'暂无自有地址订单':'暂无匹配数据'}</td></tr>`}</tbody></table></div><div class="base-pagination"><span>共 ${rows.length} 条</span><select data-base-size aria-label="每页条数">${[10,20,50].map(n=>`<option value="${n}" ${s.size===n?'selected':''}>${n} 条/页</option>`).join('')}</select><button class="btn" type="button" data-base-page="${s.page-1}" ${s.page===1?'disabled':''} aria-label="上一页">‹</button><span>${s.page} / ${pages}</span><button class="btn" type="button" data-base-page="${s.page+1}" ${s.page===pages?'disabled':''} aria-label="下一页">›</button></div></section>`;
+    const feeNote = id.startsWith('account') ? '<small class="merchant-review-note">本次新增 · 手续费单独列示，并随当前筛选结果导出</small>' : '';
+    return `${summary(id,rows)}<section class="base-card base-table"><div class="base-table-toolbar"><strong>${routes[id][0]}${id.startsWith('account')||id.startsWith('daily')?' · '+s.currency:''}${feeNote}</strong><div class="base-actions"><span class="base-muted">固定演示数据</span><button class="btn" data-base-refresh type="button">刷新</button></div></div><div class="base-scroll" tabindex="0" aria-label="${routes[id][0]}数据表，可横向滚动"><table><thead><tr>${schemas[id].map(c=>`<th scope="col"${feeNote && c === '手续费' ? ' class="account-fee-heading"' : ''}>${c}</th>`).join('')}</tr></thead><tbody>${rows.length?rows.slice((s.page-1)*s.size,s.page*s.size).map(row=>`<tr>${row.cells.map(c=>`<td>${esc(c)}</td>`).join('')}</tr>`).join(''):`<tr><td colspan="${schemas[id].length}" class="base-empty">${id==='cryptoCollect'&&s.pool==='self'?'暂无自有地址订单':'暂无匹配数据'}</td></tr>`}</tbody></table></div><div class="base-pagination"><span>共 ${rows.length} 条</span><select data-base-size aria-label="每页条数">${[10,20,50].map(n=>`<option value="${n}" ${s.size===n?'selected':''}>${n} 条/页</option>`).join('')}</select><button class="btn" type="button" data-base-page="${s.page-1}" ${s.page===1?'disabled':''} aria-label="上一页">‹</button><span>${s.page} / ${pages}</span><button class="btn" type="button" data-base-page="${s.page+1}" ${s.page===pages?'disabled':''} aria-label="下一页">›</button></div></section>`;
   }
   function list(id,s) {
     const currency=id.startsWith('account')||id.startsWith('daily');
     const prefix=id==='withdrawal'?`<section class="base-card"><h2 class="base-title">余额下发提现</h2><div class="base-columns"><div class="base-account"><div>商户 USDT 余额（可提现）<small>来源：主池收款 · 提现上限即此可提现余额</small></div><strong>12,680.00 USDT</strong></div><div class="base-account"><div>自有地址累计收款<small>此金额不参与提现，资金保留在商户自有钱包</small></div><strong>6,850.00 USDT</strong></div></div><p>提现钱包地址：T-DEMO-ADDRESS（演示无效地址） <span class="base-muted">如需修改请联系客服</span></p><button type="button" class="btn" data-base-withdraw>提现</button></section>`:'';
-    return prefix+`<section class="base-card" ${currency ? 'data-record-currencies' : ''}>${currency?tabs([['CNY','CNY'],['USDT','USDT']],s.currency):''}${id==='cryptoCollect'?tabs([['main','主池订单（虚拟币充值）'],['self','自有地址订单']],s.pool,'pool'):''}${filters(id,s)}</section><div data-base-results style="display:grid;gap:18px">${table(id,s)}</div>`;
+    const canOrder=id==='cryptoCollect' && s.pool==='main' && window.top.HSUsdtOrders?.enabled(currentMerchantAccount.tenantId) && currentMerchantAccount.permissionCodes.has('merchant.collect.create');
+    const orderForm=canOrder?`<section class="base-card" style="border:2px solid #d92d32"><h2 class="base-title">USDT 代收下单</h2><small class="merchant-review-note">本次调整 · 使用演示数据下单，返回的地址仅供测试</small><form data-usdt-order class="base-filter"><label>商户订单号 <input name="order" required maxlength="64" placeholder="输入商户订单号"></label><label>金额（USDT） <input name="amount" type="number" required min="0.000001" step="0.000001" placeholder="输入金额"></label><label>公链网络 <select name="network"><option>TRC20</option><option>ERC20</option></select></label><button type="submit" class="btn primary">提交订单</button><output aria-live="polite"></output></form></section>`:'';
+    return prefix+orderForm+`<section class="base-card" ${currency ? 'data-record-currencies' : ''}>${currency?tabs([['CNY','CNY'],['USDT','USDT']],s.currency):''}${id==='cryptoCollect'?tabs([['main','主池订单（虚拟币充值）'],['self','自有地址订单']],s.pool,'pool'):''}${filters(id,s)}</section><div data-base-results style="display:grid;gap:18px">${table(id,s)}</div>`;
   }
   function integration() {
     const info=rows=>`<table class="base-info"><tbody>${rows.map(([a,b])=>`<tr><th>${a}</th><td>${b}</td></tr>`).join('')}</tbody></table>`;
@@ -6888,6 +6914,19 @@
   },true);
   document.addEventListener('submit',event=>{
     const form=event.target;
+    if(form.matches('[data-usdt-order]')) {
+      event.preventDefault();
+      if(!merchantAuthorizeCurrentOperation('merchant.collect.create',{pageId:'collect'}).ok)return blockMerchantPermission('merchant.collect.create');
+      const submit=form.querySelector('button'), feedback=form.querySelector('output');
+      if(submit.disabled)return;
+      submit.disabled=true;
+      window.top.HSUsdtOrders.create(currentMerchantAccount,Object.fromEntries(new FormData(form))).then(order=>{
+        if(!form.isConnected)return;
+        feedback.textContent='收款地址（'+order.protocol+'） '+order.addr;
+        refreshResults(form.closest('.baseline-root'),state.cryptoCollect);
+      }).catch(err=>{feedback.textContent=err.message;}).finally(()=>{submit.disabled=false;});
+      return;
+    }
     if(form.matches('[data-home-query]')) {
       event.preventDefault();
       queryMerchantHome(form);

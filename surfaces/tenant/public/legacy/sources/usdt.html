@@ -805,7 +805,7 @@
   const demoTenant = tenant === 'HS-TEN-001';
   function permitted() {
     return currentPage && frame?.isConnected && tenant &&
-      window.top.__HSBeautyDemo?.currentTenantId === tenant && window.top.HSAddressPortal?.info(tenant)?.usdt;
+      window.top.__HSBeautyDemo?.currentTenantId === tenant && window.top.HSUsdtOrders?.enabled(tenant);
   }
   function denyAccess() { document.body.textContent = '当前租户未开通 USDT 代收'; }
   if (!permitted()) { denyAccess(); return; }
@@ -1135,7 +1135,7 @@ function openManualWithdraw(index) {
       const cell=(wallet,key)=>{
         const addr=esc(wallet.addr);
         if(key==='addr')return `<span class="mono">${addr}</span> <button type="button" class="link" data-wallet-copy="${addr}" aria-label="复制钱包地址">复制</button>`;
-        if(key==='actions')return `<button type="button" class="link" data-wallet-edit="${addr}">编辑</button> <button type="button" class="link" data-wallet-copy="${addr}">复制</button>`;
+        if(key==='actions')return `<button type="button" class="link" data-wallet-edit="${addr}">编辑序号与备注</button> <button type="button" class="link" data-wallet-copy="${addr}">复制</button>`;
         if(key==='riskTag')return wallet.riskTag.length?wallet.riskTag.slice(0,2).map(tag=>'<span class="tag">'+esc(tag)+'</span>').join(' ')+(wallet.riskTag.length>2?' <span title="'+esc(wallet.riskTag.join('、'))+'">…</span>':''):'—';
         if(key==='balance')return balanceMoney(wallet.balance);
         return esc(wallet[key] === '' ? '—' : wallet[key]);
@@ -1163,8 +1163,8 @@ function openManualWithdraw(index) {
     function editWalletLabel(addr){
       const w=displayedWallets().find(w=>w.addr===addr);if(!w)return;
       const dialog=document.createElement('dialog');dialog.className='crypto-repair-dialog wallet-label-dialog';
-      dialog.setAttribute('aria-label','钱包信息编辑');
-      dialog.innerHTML=`<form><header class="modal-header"><h2>钱包信息编辑</h2></header>
+      dialog.setAttribute('aria-label','编辑展示序号与备注');
+      dialog.innerHTML=`<form><header class="modal-header"><h2>编辑展示序号与备注</h2></header>
         <div class="manual-withdraw-body"><p>钱包地址　<span class="mono">${escapeTierText(addr)}</span></p>
         <label>固定序号<input required pattern="[0-9]+" inputmode="numeric" class="control" name="seq" value="${escapeTierText(w.seq)}"></label>
         <label>备注<input maxlength="40" class="control" name="note" value="${escapeTierText(w.note)}"></label></div>
@@ -1267,7 +1267,7 @@ function openManualWithdraw(index) {
       return `<section class="withdraw-summary" aria-label="商户下分统计" aria-live="polite"><div class="withdraw-summary-strip">${items}</div></section>`;
     }
 
-    const cryptoOrders = window.HSTenantCryptoOrders;
+    const cryptoOrders = (window.top.HSTenantCryptoOrders || window.HSTenantCryptoOrders).slice();
     let cryptoOrderQuery = {};
     function cryptoOrderRecord(order) {
       return {
@@ -1429,7 +1429,7 @@ function openManualWithdraw(index) {
         ${selectFilter("cur", "币种", "全部币种", sameLabels(["USDT", "TRX"]), 110)}
         ${selectFilter("status", "支付状态", "支付状态", sameLabels(["待支付", "支付成功", "支付失败", "已过期"]))}
         ${selectFilter("notify", "通知状态", "通知状态", sameLabels(["未通知", "通知成功"]))}
-        ${selectFilter("protocol", "协议类型", "协议类型", sameLabels(["TRC20", "TRON"]))}
+        ${selectFilter("protocol", "协议类型", "协议类型", sameLabels(["TRC20", "ERC20", "TRON"]))}
         <button type="submit" class="btn primary">搜索</button>
         <button type="button" class="btn" data-crypto-order-export>导出数据</button>
         ${button("导出任务列表")}
@@ -1587,7 +1587,7 @@ function openManualWithdraw(index) {
         }
         Object.assign(order, {
           real: amount.value, status: "支付成功", cls: "success",
-          payTime: new Date().toLocaleString("zh-CN", { hour12: false }),
+          payTime: new Date().toLocaleString("sv-SE", { timeZone: "Asia/Shanghai" }),
           hash: hash.value.trim() || order.hash,
           repairRemark: remark.value.trim()
         });
@@ -1613,6 +1613,15 @@ function openManualWithdraw(index) {
       transferOrders.length = 0;
       cryptoOrders.length = 0;
     }
+    const samples = cryptoOrders.slice();
+    function syncOrders() {
+      const created = window.top.HSUsdtOrders.list(tenant).map((o,i,all)=>({...o,idx:samples.length+all.length-i}));
+      cryptoOrders.splice(0,cryptoOrders.length,...created,...samples);
+    }
+    syncOrders();
+    window.addEventListener('storage',e=>{
+      if(e.key==='huisheng.usdt.orders.v1.'+tenant && currentPage==='cryptoOrder' && permitted()){syncOrders();renderPage();}
+    });
     const withdrawFeeRules = {USDT: [], TRX: []};
     const feeKey = currency => 'huisheng.usdt.withdraw-fees.v1.' + tenant + (currency === 'USDT' ? '' : '.' + currency);
     let feeSnapshot;

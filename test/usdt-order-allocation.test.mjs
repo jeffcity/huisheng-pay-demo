@@ -1,0 +1,81 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import TestAuthenticator from '../scripts/address-test-auth.cjs';
+import vm from 'node:vm';
+import {webcrypto} from 'node:crypto';
+import {readFileSync} from 'node:fs';
+
+test('代收授权与地址池绑定独立，订单按商户所属租户取址并幂等重试', async()=>{
+  const storage={};
+  Object.defineProperties(storage,{
+    getItem:{value:k=>storage[k]??null},
+    setItem:{value:(k,v)=>{storage[k]=v;}}
+  });
+  const window={};
+  const auth=new TestAuthenticator();
+  const context=vm.createContext({Date:class extends Date{static now(){return auth.time;}},window,localStorage:storage,crypto:webcrypto,TextEncoder,navigator:{locks:{request:async(k,fn)=>fn()}}});
+  for(const file of ['settlement-model','address-portal','usdt-orders']) vm.runInContext(readFileSync(new URL('../src/'+file+'.js',import.meta.url),'utf8'),context);
+  const pools=window.HSAddressPortal, orders=window.HSUsdtOrders;
+  const tenant='HS-TEN-018', poolId='POOL-018';
+  const merchant=tenantId=>({authenticated:true,permissionCodes:new Set(['merchant.collect.create']),tenantId,merchantId:'M-001',merchantName:'演示商户'});
+  const input={order:'SAME-01',amount:'10.5',network:'TRC20'};
+  const first=await orders.create(merchant('HS-TEN-001'),input);
+  const token=pools.openPlatformPreview();
+  const code=()=>auth.next('operator','JBSWY3DPEHPK3PXP');
+  assert.throws(()=>pools.bindings({}),/平台管理员/);
+  async function login(host,user,password){
+    const {challenge,setup}=await pools.login(host,user,password);
+    return pools.verifyLogin(challenge,auth.next(host+user,setup));
+  }
+  const sample=await pools.preparePreview();
+  const sampleAdmin=pools.bindings(token).find(r=>r.id==='DEMO-ADDRESS');
+  assert.equal(sampleAdmin.mfaBound,true);
+  await pools.resetAdminFactor(token,sampleAdmin.id,sampleAdmin.factorVersion,code());
+  await pools.preparePreview();
+  assert.equal(pools.bindings(token).find(r=>r.id===sampleAdmin.id).mfaBound,false);
+  assert.ok(pools.view(token).log.some(r=>r.event==='重置初始管理员 2FA' && r.tenantId===sampleAdmin.id));
+  const preview={token:await login(sample.domain,'demo_admin','address-demo')};
+  assert.throws(()=>pools.bindings(preview.token),/平台管理员/);
+  assert.equal(pools.bindings(token).length,1);
+  const legacy=code=>({...JSON.parse(storage['huisheng.address.portal.v1.DEMO-ADDRESS']),id:code,boundTenant:null});
+  for(const id of ['HS-TEN-001','HS-TEN-029'])storage.setItem('huisheng.address.portal.v1.'+id,JSON.stringify(legacy(id)));
+  assert.equal(pools.bindings(token).filter(r=>r.boundTenant==='HS-TEN-001').length,1);
+  assert.equal(pools.resolveTenantCode('HS-TEN-029'),'HS-TEN-029');
+  assert.equal(pools.bindings(token).find(r=>r.id==='HS-TEN-029').boundTenant,'HS-TEN-029');
+  orders.setEnabled(tenant,true);
+  await assert.rejects(orders.create(merchant(tenant),input),/未绑定/);
+  assert.ok(pools.businessTenants(token).find(t=>t.id==='HS-TEN-001').bound);
+  await assert.rejects(pools.configureTenant(token,'HS-TEN-999'),/请选择/);
+  const initial=await pools.configureTenant(token,tenant,{domain:'pool-002.example.com',ipPolicy:{rules:['203.0.113.24']},operatorCode:code()});
+  assert.equal(pools.bindings(token).find(r=>r.id===poolId).mfaBound,false);
+  assert.equal(pools.loginDomain(poolId),'https://pool-002.example.com/login');
+  await pools.acknowledgeDelivery(token,poolId);
+  assert.equal(pools.bindings(token).find(t=>t.id===poolId).delivery.actor,'pool_platform_admin');
+  await assert.rejects(pools.updateTenantDomain(preview.token,poolId,'new.example.com','pool-002.example.com'),/平台管理员/);
+  const original=pools.bindings(token).find(t=>t.id===poolId);
+  await assert.rejects(pools.updateTenantDomain(token,poolId,'tenant-029.address.hs-pay.com',original.domain),/已被/);
+  await pools.updateTenantDomain(token,poolId,'NEW.example.com',original.domain,code());
+  assert.equal(pools.loginDomain(poolId),'https://new.example.com/login');
+  assert.deepEqual({...pools.bindings(token).find(t=>t.id===poolId)},{...original,domain:'new.example.com'});
+  await assert.rejects(pools.updateTenantDomain(token,poolId,'stale.example.com',original.domain),/重新编辑/);
+  assert.ok(!JSON.stringify(storage).includes(initial.password));
+  await assert.rejects(pools.configureTenant(token,tenant),/已有绑定/);
+  await assert.rejects(orders.create(merchant(tenant),input),/没有可用地址/);
+  const admin=await login('new.example.com',initial.login,initial.password);
+  const reviewer=await pools.addAccount(admin,'reviewer','审核员');
+  const reviewerToken=await login('new.example.com',reviewer.login,reviewer.password);
+  await pools.submit(admin,'usdt',{name:'第二租户',currency:'USDT',network:'TRC20',address:'DEMO-B-001',pool:'普通池',layer:1});
+  await pools.decide(reviewerToken,pools.view(admin).requests[0].id,true,'');
+  const allocated=await pools.allocate(tenant,'M-001',input.order,input.network,input.amount);
+  const second=await orders.create(merchant(tenant),input);
+  assert.equal(second.plat,allocated.orderId);
+  assert.equal(second.addr,'DEMO-B-001');
+  assert.notEqual(first.addr,second.addr);
+  assert.equal((await orders.create(merchant(tenant),input)).plat,second.plat);
+  assert.equal(orders.list(tenant).length,1);
+  await assert.rejects(orders.create(merchant(tenant),{...input,amount:'11'}),/参数/);
+  orders.setEnabled(tenant,false);
+  await assert.rejects(orders.create(merchant(tenant),{...input,order:'NEW'}),/未开通/);
+  assert.equal(pools.view(admin).addresses.length,1);
+  assert.equal(orders.list(tenant)[0].addr,second.addr);
+});
