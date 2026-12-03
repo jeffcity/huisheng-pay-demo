@@ -11,7 +11,7 @@ const beauty = window.HSBeautyDemo;
 
 // The platform owns the grant in the top document. Storage events reach the tenant iframe
 // for both same-tab platform changes and changes made in a different browser tab.
-const hasUsdtGrant = id => window.top.HSAddressPortal?.info(id).usdt === true;
+const hasUsdtGrant = id => window.top.HSUsdtOrders?.enabled(id) === true;
 
 const accountSession = createOwnAccountSession({ account: 'admin@tenant.example', baselinePassword: 'Tenant#2026', otp: '246810' });
 window.__HSOwnAccountDemo = accountSession;
@@ -25,8 +25,8 @@ const SubMenu = Menu.SubMenu;
 
 function reviewNote(id, usdt) {
   const module = MODULES[id]?.module;
-  if (id === 'settings') return '访问域名新增本租户的地址池后台入口。';
-  if (id === 'merchantList') return '商户详情可直接编辑配置，并区分各后台登录白名单。';
+  if (id === 'settings') return '访问域名展示汇盛业务入口。';
+  if (id === 'merchantList') return '商户详情可直接编辑配置，并分别维护商户登录和 API 白名单。';
   if (!usdt) return '';
   if (module === 'reports') return '日终统计新增 USDT、TRX 币种分页。';
   if (module === 'channel-records') return '账户记录新增 USDT、TRX 币种分页。';

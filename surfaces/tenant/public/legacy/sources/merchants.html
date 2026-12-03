@@ -21836,7 +21836,7 @@ body[data-merchant-ui="management"] .merchant-balance-alert input:disabled{backg
 
     function merchantAssets(mode) {
       const displayedTenant = window.frameElement?.dataset.tenantId || merchantProfileTenantId;
-      return mode === "collect" && displayedTenant === merchantProfileTenantId && window.top.HSAddressPortal?.info(displayedTenant)?.usdt ? ["CNY", "USDT"] : ["CNY"];
+      return mode === "collect" && displayedTenant === merchantProfileTenantId && window.top.HSUsdtOrders?.enabled(displayedTenant) ? ["CNY", "USDT"] : ["CNY"];
     }
 
     function merchantCurrencySnapshot(item, mode, asset = "CNY") {
@@ -22038,13 +22038,6 @@ body[data-merchant-ui="management"] .merchant-balance-alert input:disabled{backg
       const snapshot=JSON.stringify(item),draft=merchantEditProfile(item),originalBot=draft.notifyBotId;
       draft.balanceAlert=merchantBalanceAlerts(draft.balanceAlert);
       const field=(id,label,value,extra="")=>`<div class="field"><label for="${id}">${label}</label><input class="input" id="${id}" value="${escapeHtml(value)}" ${extra}></div>`;
-      const portal=window.top?.HSAddressPortal, address=portal?.info(merchantProfileTenantId);
-      const sharedPolicy = address && (address.usdt || address.beauty) ? portal.tenantIpPolicy(merchantProfileTenantId) : null;
-      const addressEditor = sharedPolicy ? `<section class="field" style="border:1px solid #d92d32;padding:12px">
-        <label><input type="checkbox" id="addressPolicyEnabled" ${sharedPolicy.enabled ? "checked" : ""}> 启用地址池后台登录 IP 白名单</label>
-        ${renderMerchantIpEditor("moreEditAddressIp","地址池后台登录 IP 白名单",sharedPolicy.rules.join("\n"),"支持单个 IPv4 地址或 CIDR 网段。当前演示来源 IP 为 " + sharedPolicy.sourceIp + "。")}
-        <span class="merchant-review-note">本次调整 · 保存后同步到本租户的地址池后台，对该后台所有账号生效。</span></section>`
-        : '<section class="field"><strong>地址池后台登录 IP 白名单</strong><span>当前租户尚未开通地址池业务。</span></section>';
       const tabs=[["基础资料","名称、状态与联系邮箱"],["业务能力","法币代收与法币代付"],["接入信息","登录与API请求白名单"],["运营配置","保证金、群与操作人员"],["Telegram 通知","商户通知群与机器人"]];
       let panelIndex=0;
       const panel=(title,content)=>{const index=panelIndex++;return `<section class="sub-panel merchant-edit-section" role="tabpanel" id="merchantEditPanel${index}" aria-labelledby="${inDetail ? "detail-tab-" : "merchantEditTab"}${index}" data-edit-panel="${index}" ${index?"hidden":""}><h3>${title}</h3><div class="merchant-edit-fields">${inDetail && !index ? '<span class="merchant-review-note">本次调整 · 详情可直接修改商户配置，保存时验证当前操作人。</span>' : ""}${content}</div></section>`;};
@@ -22055,7 +22048,7 @@ body[data-merchant-ui="management"] .merchant-balance-alert input:disabled{backg
           `<div class="field wide"><label for="moreEditLoginUrl">商户后台登录地址</label><input class="input mono" id="moreEditLoginUrl" value="https://${escapeHtml(ensureMerchantLoginDomain().loginDomain)}/login" readonly><small>共享入口状态为${escapeHtml(tenantMerchantLoginAccess.loginDomainStatus)}。当前租户下的商户共用此入口。</small></div>` : ""}
         </div>`)}
         ${panel("业务能力",`<div class="merchant-edit-options">${merchantCapabilityOptions.map((cap,i)=>`<label class="merchant-edit-capability"><input type="checkbox" id="moreEditCap${i}" ${item.capabilities.includes(cap)?"checked":""}> ${cap}</label>`).join("")}</div><p class="inline-note">至少选择一项当前租户已开通的业务能力。</p>${inDetail ? renderVolumeTab(item) + renderWallets(item) : ""}`)}
-        ${panel(inDetail ? "安全配置" : "接入信息",`<span class="merchant-review-note">本次调整 · 登录白名单按后台区分，API 请求单独配置。</span>${inDetail ? `<div class="merchant-security-settings merchant-security-single">${renderLoginWhitelist(item)}</div>` : renderMerchantIpEditor("moreEditLoginIp","商户后台登录 IP 白名单",item.loginWhitelist||"","限制商户后台登录来源；每项填写一个 IP 或网段。全部留空表示不限制。")}${addressEditor}
+        ${panel(inDetail ? "安全配置" : "接入信息",`<span class="merchant-review-note">本次调整 · 商户登录与 API 请求分别配置白名单。</span>${inDetail ? `<div class="merchant-security-settings merchant-security-single">${renderLoginWhitelist(item)}</div>` : renderMerchantIpEditor("moreEditLoginIp","商户后台登录 IP 白名单",item.loginWhitelist||"","限制商户后台登录来源；每项填写一个 IP 或网段。全部留空表示不限制。")}
           <section class="field"><strong>租户后台登录 IP 白名单</strong><span>适用于当前租户控制台的所有账号，由租户管理员在「系统管理 → 登录安全 → 白名单」维护。</span></section>
           ${renderMerchantIpEditor("moreEditApiIp","API 请求 IP 白名单",merchantWhitelist(item),"用于商户自有系统下单请求；与登录白名单分开配置。全部留空表示不限制 IP。")}
         `)}
@@ -22105,7 +22098,7 @@ body[data-merchant-ui="management"] .merchant-balance-alert input:disabled{backg
       el("moreEditAddUsername").onclick=()=>addUsername("moreEditUsername",draft.usernames,renderNames);
       el("moreEditUsername").addEventListener("keydown",event=>{if(event.key==="Enter"){event.preventDefault();el("moreEditAddUsername").click();}});
       el("merchantEditForm").noValidate=true;
-      let savingPolicy = false;
+
       el("merchantEditForm").onsubmit=async event=>{
         event.preventDefault();clearInlineError();if(!merchantMoreAllowed(item,snapshot))return fail("租户、商户或原配置已变化，请重新打开。");
         const name=el("moreEditName").value.trim(),status=document.querySelector('[name="moreEditStatus"]:checked')?.value,capabilities=merchantCapabilityOptions.filter((_,i)=>el(`moreEditCap${i}`).checked);
@@ -22131,26 +22124,6 @@ body[data-merchant-ui="management"] .merchant-balance-alert input:disabled{backg
         }
         if(Object.values(next.balanceAlert).some(settings=>settings.enabled)&&!groups.length)return fail('开启余额预警前，请添加商户通知群。','moreEditNotifyGroups');
         if(!verifyMerchantMfa("moreEditMfa"))return;
-        if (savingPolicy) return;
-        if (sharedPolicy) {
-          const rules = merchantIpInputValue("moreEditAddressIp").split("\n").filter(Boolean);
-          const enabled = el("addressPolicyEnabled").checked;
-          if (enabled !== sharedPolicy.enabled || JSON.stringify(rules) !== JSON.stringify(sharedPolicy.rules)) {
-            if (new Set(rules).size !== rules.length) return fail("地址池白名单规则不能重复。","moreEditAddressIp");
-            const form = event.currentTarget, saveButton = el("moreEditSave");
-            savingPolicy = true;
-            saveButton.disabled = true;
-            try {
-              await portal.saveTenantIpPolicy(merchantProfileTenantId, sharedPolicy, enabled, rules, currentTenantOperator.account, () => {
-                if (!form.isConnected || !merchantMoreAllowed(item,snapshot)) throw Error("租户、商户或原配置已变化，请重新打开。");
-              });
-            } catch (error) {
-              savingPolicy = false;
-              saveButton.disabled = false;
-              return form.isConnected && fail(error.message,"moreEditAddressIp");
-            }
-          }
-        }
         try{groupModel.replace(merchantProfileTenantId,"merchant",item,groups,groupSnapshot);}catch(error){return fail(error.message,"moreEditNotifyGroups");}
         next.notifyGroup=groups.map(row=>row.chatId).join("\n");
         el("moreEditSave").disabled=true;

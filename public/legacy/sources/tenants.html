@@ -1580,7 +1580,8 @@
     .address-delivery-review {border:2px solid #d92d32; border-radius:8px; padding:12px;}
     .address-delivery-review small {color:#a2252b;}
     #usdtAuthorizationRow { outline:2px solid #d92d32; outline-offset:-2px; }
-  </style>
+  #usdtBillingFields{border:1px solid #d92d32;border-radius:8px;padding:12px;min-width:0}
+</style>
 
   <style id="tenant-list-operating-metrics">
     .tenant-volume-heading{display:flex;align-items:center;gap:3px}
@@ -1608,8 +1609,9 @@
     body .tenant-list-panel #tableWrap th:nth-child(5){width:120px}body .tenant-list-panel #tableWrap th:nth-child(6){width:152px}
     body .tenant-list-panel #tableWrap th:nth-child(7){width:155px}body .tenant-list-panel #tableWrap th:nth-child(8){width:90px}
     body .tenant-list-panel .tenant-cell strong{font-size:13px}body .tenant-list-panel .tenant-cell .mono{font-size:11px}
-    .tenant-metric-stack{display:grid;gap:4px}.tenant-metric-line{display:grid;grid-template-columns:26px max-content;align-items:baseline;gap:6px}
-    .tenant-metric-line>span:first-child{color:var(--text-secondary);font-size:11px}.tenant-metric-line>strong{font-size:11px;font-weight:500;font-variant-numeric:tabular-nums;white-space:nowrap}
+    .tenant-metric-stack{display:grid;gap:4px}.tenant-metric-line{display:grid;grid-template-columns:63px minmax(0,1fr);align-items:baseline;gap:6px}
+    .tenant-metric-line>span:first-child{color:var(--text-secondary);font-size:11px}.tenant-metric-line>strong{font-size:11px;font-weight:500;font-variant-numeric:tabular-nums;white-space:normal}
+    .tenant-metric-usdt{outline:1px solid #de3434;border-radius:2px}.tenant-metric-line>span{white-space:nowrap}
     .tenant-metric-line.tenant-metric-total{padding-top:4px;border-top:1px solid var(--border)}.tenant-metric-hint{font-size:10px;color:var(--text-tertiary)}
     body .tenant-list-panel #tableWrap .action-link{font-size:12px}.tenant-business-tags{display:grid;gap:4px;justify-items:start}
     .tenant-metric-help{font:inherit;color:var(--text-secondary);background:transparent;border:0;padding:0 2px;cursor:help}
@@ -1785,7 +1787,7 @@
                   <p id="tenantVolumeError" class="tenant-volume-error" role="alert" hidden></p>
                   <p id="tenantStatisticsAppliedRange" class="tenant-statistics-applied" role="status" hidden></p>
                 </form>
-                <p class="tenant-statistics-note" id="tenantStatisticsNote">系统费按计费快照汇总，剩余为当前共用系统费钱包余额</p>
+                <p class="tenant-statistics-note" id="tenantStatisticsNote">新增 USDT 代收跑量，按原币分列。系统费与共用钱包余额均以 CNY 展示。</p>
               </div>
               <div class="table-wrap" id="tableWrap">
                 <table aria-label="租户列表表格">
@@ -1796,7 +1798,7 @@
                       <th>已开通业务</th>
                       <th>
                         <div class="tenant-volume-heading">
-                          <span>跑量（CNY）</span>
+                          <span>跑量（原币）</span>
                           <span class="tenant-volume-info">
                             <button type="button" class="tenant-metric-help" aria-label="跑量统计说明" aria-describedby="tenantVolumeTooltip">ⓘ</button>
                             <span id="tenantVolumeTooltip" class="tenant-volume-tooltip" role="tooltip">按表格上方的统计日期范围汇总成功订单金额，以 UTC+8 的订单成功时间为准。</span>
@@ -1892,8 +1894,8 @@
           <small>不填则创建后在详情安全页配置；填写则与租户原子创建并立即启用。</small>
         </div>
         <div class="field wide tenant-billing-settings">
-          <h3>租户服务费</h3><div class="field"><label><input id="tenantAllowNegative" type="checkbox"> 允许钱包为负数</label><small>开启后钱包余额为负仍可接收新订单；租户关闭或停用仍停止新业务。关闭后余额不足拦截新单，在途订单成功仍照常扣费。</small><small id="tenantFeeWalletBalance"></small></div><p class="cell-sub">平台向本租户收取的费用，代收、代付分别设置；两种方式都只对 CNY 成功订单计费，成功时扣同一租户钱包，按自然月对账。</p>
-          <div class="form-grid"><div class="field"><label for="tenantCollectionBillingMode">代收计费方式</label><select id="tenantCollectionBillingMode"><option value="percentage">交易百分比</option><option value="perTransaction">按单笔</option></select></div><div class="field"><label id="tenantCollectionBillingLabel" for="tenantCollectionBillingValue">代收费率（%）</label><input id="tenantCollectionBillingValue" type="number" min="0" step="0.0001" placeholder="未设置"><small id="tenantCollectionBillingFormula"></small></div><div class="field"><label for="tenantPayoutBillingMode">代付计费方式</label><select id="tenantPayoutBillingMode"><option value="percentage">交易百分比</option><option value="perTransaction">按单笔</option></select></div><div class="field"><label id="tenantPayoutBillingLabel" for="tenantPayoutBillingValue">代付费率（%）</label><input id="tenantPayoutBillingValue" type="number" min="0" step="0.0001" placeholder="未设置"><small id="tenantPayoutBillingFormula"></small></div></div><p class="cell-sub">交易百分比按每笔成功订单金额计算并保留精度，成功时按原精度扣减同一租户钱包，月底汇总后四舍五入至分对账，不重复扣费；按单笔只按成功笔数计费。未填写表示尚未设置，填写 0 表示免费。</p>
+          <h3>租户服务费</h3><div class="field"><label><input id="tenantAllowNegative" type="checkbox"> 允许钱包为负数</label><small>开启后钱包余额为负仍可接收新订单；租户关闭或停用仍停止新业务。关闭后余额不足拦截新单，在途订单成功仍照常扣费。</small><small id="tenantFeeWalletBalance"></small></div><p class="cell-sub">分别设置 CNY 代收、CNY 代付和 USDT 代收的系统费。USDT 代收按 USDT 计费，共用钱包余额以 CNY 展示。</p>
+          <div class="form-grid"><div class="field"><label for="tenantCollectionBillingMode">CNY 代收计费方式</label><select id="tenantCollectionBillingMode"><option value="percentage">交易百分比</option><option value="perTransaction">按单笔</option></select></div><div class="field"><label id="tenantCollectionBillingLabel" for="tenantCollectionBillingValue">代收费率（%）</label><input id="tenantCollectionBillingValue" type="number" min="0" step="0.0001" placeholder="未设置"><small id="tenantCollectionBillingFormula"></small></div><div class="field"><label for="tenantPayoutBillingMode">CNY 代付计费方式</label><select id="tenantPayoutBillingMode"><option value="percentage">交易百分比</option><option value="perTransaction">按单笔</option></select></div><div class="field"><label id="tenantPayoutBillingLabel" for="tenantPayoutBillingValue">代付费率（%）</label><input id="tenantPayoutBillingValue" type="number" min="0" step="0.0001" placeholder="未设置"><small id="tenantPayoutBillingFormula"></small></div></div><div class="form-grid" id="usdtBillingFields"><div class="field"><label for="tenantUsdtCollectionBillingMode">USDT 代收计费方式</label><select id="tenantUsdtCollectionBillingMode"><option value="percentage">交易百分比</option><option value="perTransaction">按单笔</option></select></div><div class="field"><label id="tenantUsdtCollectionBillingLabel" for="tenantUsdtCollectionBillingValue">USDT 代收费率（%）</label><input id="tenantUsdtCollectionBillingValue" type="number" min="0" step="0.0001" placeholder="未设置"><small id="tenantUsdtCollectionBillingFormula"></small></div></div><p class="cell-sub">交易百分比按成功订单金额计算，按单笔按成功笔数计算。固定费用以该项业务标示的币种填写。未填写表示尚未设置，填写 0 表示免费。</p>
         </div>
         <div class="field wide">
           <label for="tenantRemarkInput">备注</label>
@@ -2588,9 +2590,9 @@
       return match[1] + BigInt(match[2]).toLocaleString('en-US') + '.' + (match[3] || '').padEnd(2,'0');
     }
 
-    function tenantStatisticsRate(policy) {
+    function tenantStatisticsRate(policy,currency='CNY') {
       if (!policy || policy.value === '' || policy.value == null) return '未设置';
-      return policy.mode === 'percentage' ? policy.value + '%' : 'CNY ' + policy.value + ' / 笔';
+      return policy.mode === 'percentage' ? policy.value + '%' : currency+' ' + policy.value + ' / 笔';
     }
 
     function tenantListStatistics(tenant, range = tenantStatisticsRange()) {
@@ -2598,22 +2600,24 @@
       const model = window.HSFeeWallets;
       return {
         ...model.statisticsForRange(tenant.id, range.from, range.to),
+        usdt: window.top.HSUsdtOrders?.statistics(tenant.id,range.from,range.to),
         rates: window.HSProviderDemo.tenantBilling(tenant.id),
         balance: model.wallet(tenant.id).balance
       };
     }
 
-    function tenantStatisticsLines(collect, payout, total) {
+    function tenantStatisticsLines(collect, payout, usdt, total) {
       const line=(label,value,extra='')=>'<div class="tenant-metric-line '+extra+'"><span>'+label+'</span><strong>'+escapeHtml(value)+'</strong></div>';
-      return '<div class="tenant-metric-stack">'+line('代收',collect)+line('代付',payout)+(total===undefined?'':line('合计',total,'tenant-metric-total'))+'</div>';
+      return '<div class="tenant-metric-stack">'+line('CNY 代收',collect)+line('CNY 代付',payout)+(usdt==null?'':line('USDT 代收',usdt,'tenant-metric-usdt'))+(total===undefined?'':line('合计',total,'tenant-metric-total'))+'</div>';
     }
 
     function tenantStatisticsCells(stats) {
       const fee = item => tenantStatisticsMoney(item.exactFee) + (item.pendingCount ? ' + 待计费' + item.pendingCount + '笔' : '');
-      const pending = stats.collection.pendingCount + stats.payout.pendingCount;
-      return '<td data-tenant-metric="volume">'+tenantStatisticsLines(tenantStatisticsMoney(stats.collection.amount),tenantStatisticsMoney(stats.payout.amount))+'</td>'+
-        '<td data-tenant-metric="rates">'+tenantStatisticsLines(tenantStatisticsRate(stats.rates.collection),tenantStatisticsRate(stats.rates.payout))+'</td>'+
-        '<td data-tenant-metric="fees">'+tenantStatisticsLines(fee(stats.collection),fee(stats.payout),tenantStatisticsMoney(stats.exactTotal)+(pending?'（待计费'+pending+'笔）':''))+'</td>'+
+      const usdt=stats.usdt?.visible ? stats.usdt : null;
+      const pending = stats.collection.pendingCount + stats.payout.pendingCount + (usdt?.pendingCount || 0);
+      return '<td data-tenant-metric="volume">'+tenantStatisticsLines(tenantStatisticsMoney(stats.collection.amount),tenantStatisticsMoney(stats.payout.amount),usdt && tenantStatisticsMoney(usdt.amount))+'</td>'+
+        '<td data-tenant-metric="rates">'+tenantStatisticsLines(tenantStatisticsRate(stats.rates.collection),tenantStatisticsRate(stats.rates.payout),usdt && tenantStatisticsRate(stats.rates.usdtCollection,'USDT'))+'</td>'+
+        '<td data-tenant-metric="fees">'+tenantStatisticsLines(fee(stats.collection),fee(stats.payout),usdt && fee({exactFee:"0.00",pendingCount:usdt.pendingCount}),tenantStatisticsMoney(stats.exactTotal)+(pending?'（待计费'+pending+'笔）':''))+'</td>'+
         '<td data-tenant-metric="balances"><strong class="mono">'+tenantStatisticsMoney(stats.balance)+'</strong><div class="tenant-metric-hint">代收／代付共用</div></td>';
     }
 
@@ -2631,17 +2635,18 @@
         '租户名称','租户编号','联系人','状态','已开通业务','统计开始日期（UTC+8）','统计结束日期（UTC+8）',
         '代收跑量（CNY）','代付跑量（CNY）','代收系统费率','代付系统费率',
         '代收已扣系统费（CNY）','代付已扣系统费（CNY）','已扣系统费合计（CNY）',
-        '代收待计费笔数','代付待计费笔数','当前剩余系统费（CNY，代收代付共用）'
+        '代收待计费笔数','代付待计费笔数','当前剩余系统费（CNY，代收代付共用）','USDT 代收跑量（USDT）','USDT 代收系统费率','USDT 代收已扣系统费（CNY）','USDT 代收待计费笔数'
       ]];
       for (const tenant of appState.filtered.filter(tenantInCurrentScope)) {
         const m = tenantListStatistics(tenant, range);
         const businesses = tenantBusinessDirections(tenant).map(direction => 'CNY ' + direction);
-        if (window.top?.HSAddressPortal?.info(tenant.id).usdt) businesses.push('USDT 代收');
+        if (window.top.HSUsdtOrders?.enabled(tenant.id)) businesses.push('USDT 代收');
         if (window.HSBeautyDemo.enabled(tenant.id)) businesses.push('美人桥');
         rows.push([
           tenant.name,tenant.id,tenant.contact,tenant.status,businesses.join(' / '),range.from,range.to,
           m.collection.amount,m.payout.amount,tenantStatisticsRate(m.rates.collection),tenantStatisticsRate(m.rates.payout),
-          m.collection.exactFee,m.payout.exactFee,m.exactTotal,m.collection.pendingCount,m.payout.pendingCount,m.balance
+          m.collection.exactFee,m.payout.exactFee,m.exactTotal,m.collection.pendingCount,m.payout.pendingCount,m.balance,
+          ...(m.usdt?.visible ? [m.usdt.amount,tenantStatisticsRate(m.rates.usdtCollection,'USDT'),'0.00',m.usdt.pendingCount] : ['','','',''])
         ]);
       }
       return rows;
@@ -2681,7 +2686,7 @@
         return '<tr data-index="' + index + '">' +
           '<td><div class="tenant-cell"><strong>' + tenant.name + '</strong><span class="mono">' + tenant.id + (tenant.contact ? ' / ' + escapeHtml(tenant.contact) : '') + '</span>' + '</div></td>' +
           '<td>' + tag(tenant.status, tenant.statusTone) + '</td>' +
-          '<td><div class="tenant-business-tags">' + tenantBusinessDirections(tenant).map(d => tag('CNY ' + d, 'blue')).join('') + (window.top?.HSAddressPortal?.info(tenant.id).usdt ? tag('USDT 代收','blue') : '') + (window.HSBeautyDemo.enabled(tenant.id) ? tag('美人桥', 'blue') : '') + '</div></td>' +
+          '<td><div class="tenant-business-tags">' + tenantBusinessDirections(tenant).map(d => tag('CNY ' + d, 'blue')).join('') + (window.top.HSUsdtOrders?.enabled(tenant.id) ? tag('USDT 代收','blue') : '') + (window.HSBeautyDemo.enabled(tenant.id) ? tag('美人桥', 'blue') : '') + '</div></td>' +
           tenantStatisticsCells(statistics) +
           '<td class="action-col"><div class="table-actions">' +
             '<button class="action-link" data-open="' + tenant.id + '">详情</button>' +
@@ -2722,29 +2727,6 @@
       return ['代收', '代付'].filter(direction => model.grants.some(g => g.tenantId === tenant.id && g.status === '已授权' && model.grantDirections(tenant.id, g.providerId).includes(direction)));
     }
 
-    function addressAccountDetails(id,login,initial) {
-      const url=escapeHtml(window.top.HSAddressPortal.url(id));
-      return '<p>管理员账号　<strong>'+escapeHtml(login)+'</strong></p>' +
-        (initial ? '<p>初始密码（仅本次显示）　<code>'+escapeHtml(initial.password)+'</code></p>' : '') +
-        '<p>地址池后台登录域名　<strong>'+escapeHtml(window.top.HSAddressPortal.loginDomain(id))+'</strong>　<a target="_blank" rel="noopener" href="'+url+'">打开演示登录页</a></p>';
-    }
-
-    async function loadGrantedAddressAccount(tenant) {
-      const portal=window.top.HSAddressPortal;
-      const access=()=>document.querySelector('#tab-business [data-address-access="'+tenant.id+'"]');
-      if (!access() || portal.info(tenant.id).login) return;
-      try {
-        const initial=await portal.ensureGrantedAdmin(tenant.id,tenant.name);
-        const panel=access(), login=portal.info(tenant.id).login;
-        if (panel && login && (initial || !panel.querySelector('strong'))) {
-          panel.innerHTML=addressAccountDetails(tenant.id,login,initial);
-        }
-      } catch (error) {
-        const panel=access();
-        if (panel) panel.textContent='登录资料载入失败：'+error.message;
-      }
-    }
-
     function renderTenantBusiness(tenant) {
       const model = window.HSProviderDemo, permissions = getPermissions();
       const canManage = permissions.canBusinessAuth && tenantInCurrentScope(tenant) && tenant.status !== '关闭';
@@ -2759,16 +2741,10 @@
           '<button class="btn" data-business-module>去业务开通</button></div></td></tr>';
       }).join('');
       const enabled = window.HSBeautyDemo.enabled(tenant.id);
-      const portal = window.top.HSAddressPortal;
-      const address = portal.info(tenant.id);
-      const addressAction = (address.usdt ? '停用' : '开通') + 'USDT代收业务';
-      const usdtRow = '<tr id="usdtAuthorizationRow"><td>USDT 代收</td><td>USDT</td><td>' + tag(address.usdt ? '已授权' : '未授权', address.usdt ? 'green' : 'gray') +
-        '</td><td>—</td><td>USDT 代收／租户地址管理后台</td><td>—</td><td>' + (canManage ? '<button class="btn" data-confirm="'+addressAction+'" data-confirm-tenant="'+tenant.id+'">'+(address.usdt?'停用':'开通')+'</button>' : '—') + '</td></tr>';
-      let addressAccess = '';
-      if (canManage && (enabled || address.usdt)) {
-        addressAccess = '<section class="address-delivery-review">'+sectionTitle('地址管理后台') + '<small>本次调整 · 首次开通时交付账号和初始密码，后续开通其他地址业务沿用原账号。</small><div data-address-access="'+escapeHtml(tenant.id)+'">' +
-          (address.login ? addressAccountDetails(tenant.id,address.login) : '正在载入登录资料…') + '</div></section>';
-      }
+      const usdtEnabled = window.top.HSUsdtOrders.enabled(tenant.id);
+      const addressAction = (usdtEnabled ? '停用' : '开通') + 'USDT代收业务';
+      const usdtRow = '<tr id="usdtAuthorizationRow"><td>USDT 代收</td><td>USDT</td><td>' + tag(usdtEnabled ? '已授权' : '未授权', usdtEnabled ? 'green' : 'gray') +
+        '</td><td>—</td><td>USDT 代收</td><td>—</td><td>' + (canManage ? '<button class="btn" data-confirm="'+addressAction+'" data-confirm-tenant="'+tenant.id+'">'+(usdtEnabled?'停用':'开通')+'</button>' : '—') + '</td></tr>';
       const beauty = '<tr id="beautyAuthorizationRow"><td>美人桥</td><td>—</td><td>' + tag(enabled ? '已授权' : '未授权', enabled ? 'green' : 'gray') + '</td><td>—</td><td>美人桥业务</td><td>' + escapeHtml(tenant.beautyUpdatedAt || '—') + '</td><td><div class="table-actions">' +
         (canManage ? '<button class="btn" data-confirm="' + (enabled ? '停用' : '开通') + '美人桥业务" data-confirm-tenant="' + tenant.id + '">' + (enabled ? '停用' : '开通') + '</button>' : disabledButton(enabled ? '停用' : '开通', 'shield', '当前角色或租户状态不允许操作')) + '</div></td></tr>';
       const channels = grants.flatMap(g => model.grantDirections(tenant.id,g.providerId).map(direction => {
@@ -2776,7 +2752,7 @@
         return '<tr><td>法币' + direction + '</td><td>' + escapeHtml(provider?.name || g.providerId) + ' / ' + escapeHtml(g.providerId) + '</td><td>当前租户</td><td>' + tag(g.status,'green') + '</td></tr>';
       })).join('');
       return '<div class="detail-section-heading"><h3>业务开通</h3><span class="cell-sub">业务开通情况与已授权通道；变更会写入审计</span></div>' +
-        '<div class="table-wrap"><table aria-label="业务开通"><thead><tr><th>业务</th><th>币种</th><th>授权状态</th><th>授权通道</th><th>归属模块</th><th>最近变更</th><th>操作</th></tr></thead><tbody>' + rows + usdtRow + beauty + '</tbody></table></div>' + addressAccess +
+        '<div class="table-wrap"><table aria-label="业务开通"><thead><tr><th>业务</th><th>币种</th><th>授权状态</th><th>授权通道</th><th>归属模块</th><th>最近变更</th><th>操作</th></tr></thead><tbody>' + rows + usdtRow + beauty + '</tbody></table></div>' +
         sectionTitle('已授权通道') + '<div class="table-wrap"><table aria-label="已授权通道"><thead><tr><th>业务</th><th>通道</th><th>授权范围</th><th>状态</th></tr></thead><tbody>' + (channels || '<tr><td colspan="4" class="table-empty">暂无授权通道</td></tr>') + '</tbody></table></div>' +
         '<div class="notice">停用/重新开通需二次确认并记录审计；复杂通道变更请到业务开通模块。</div>';
     }
@@ -3133,14 +3109,14 @@
         '</div>';
       if (['开通USDT代收业务','停用USDT代收业务'].includes(title)) {
         document.getElementById('confirmReason').value='';
-        document.getElementById('confirmDetail').textContent=title.startsWith('停用') ? '停用后，租户端隐藏 USDT 代收菜单，地址后台关闭 USDT 地址管理权限。历史记录保留。' : '首次开通地址业务时一并交付管理员账号、初始密码和登录地址。已开通美人桥的租户沿用原账号。';
+        document.getElementById('confirmDetail').textContent=title.startsWith('停用') ? '停用后关闭 USDT 代收入口并停止受理新单。' : '开通后，租户可使用 USDT 代收业务。';
         return;
       }
       if (title === '开通美人桥业务' || title === '停用美人桥业务') {
         document.getElementById('confirmReason').value = '';
         actionBtn.className = title.startsWith('开通') ? 'btn primary' : 'btn danger';
         actionBtn.textContent = title.startsWith('开通') ? '确认开通' : '确认停用';
-        document.getElementById('confirmDetail').textContent = title.startsWith('开通') ? '开通后可使用美人桥业务及美人桥商户端。首次开通地址业务时一并交付管理员登录资料，已开通 USDT 代收的租户沿用原账号。' : '停用后，隐藏该租户的美人桥菜单并停止访问相关页面；已有业务数据保留。';
+        document.getElementById('confirmDetail').textContent = title.startsWith('开通') ? '开通后可使用美人桥业务及美人桥商户端。地址池租户由地址池平台独立管理。' : '停用后，隐藏该租户的美人桥菜单并停止访问相关页面；已有业务数据保留。';
         return;
       }
       if (title === '停用租户') {
@@ -3238,7 +3214,7 @@
         const text = [tenant.id, tenant.name, tenant.contact, tenant.domain].join(' ').toLowerCase();
         const okSearch = !search || text.includes(search);
         const okStatus = status === 'all' || tenant.status === status;
-        const okBusiness = business === 'all' || (business === 'USDT代收' ? window.top?.HSAddressPortal?.info(tenant.id).usdt : business === '美人桥业务' ? window.HSBeautyDemo.enabled(tenant.id) : tenant.businessTypes.includes(business));
+        const okBusiness = business === 'all' || (business === 'USDT代收' ? window.top.HSUsdtOrders?.enabled(tenant.id) : business === '美人桥业务' ? window.HSBeautyDemo.enabled(tenant.id) : tenant.businessTypes.includes(business));
         return tenantInCurrentScope(tenant) && okSearch && okStatus && okBusiness;
       });
 
@@ -3590,22 +3566,32 @@
       document.querySelectorAll('.detail-section').forEach(section => {
         section.classList.toggle('active', section.id === 'tab-' + tab);
       });
-      if (tab === 'business' && appState.selectedTenant) loadGrantedAddressAccount(appState.selectedTenant);
+
     }
 
     function readTenantBillingForm() {
-      return Object.fromEntries([['collection','Collection'],['payout','Payout']].map(([key,id])=>[key,{mode:document.getElementById('tenant'+id+'BillingMode').value,value:document.getElementById('tenant'+id+'BillingValue').value.trim()}]));
+      return Object.fromEntries([['collection','Collection'],['payout','Payout'],['usdtCollection','UsdtCollection']].map(([key,id])=>[key,{mode:document.getElementById('tenant'+id+'BillingMode').value,value:document.getElementById('tenant'+id+'BillingValue').value.trim()}]));
     }
     function updateTenantBillingPreview() {
       const model=window.HSProviderDemo;
-      for(const [key,label] of [['Collection','代收'],['Payout','代付']]) {
+      for(const [key,label] of [['Collection','CNY 代收'],['Payout','CNY 代付'],['UsdtCollection','USDT 代收']]) {
         const mode=document.getElementById('tenant'+key+'BillingMode').value,input=document.getElementById('tenant'+key+'BillingValue'),out=document.getElementById('tenant'+key+'BillingFormula');
-        document.getElementById('tenant'+key+'BillingLabel').textContent=label+(mode==='percentage'?'费率（%）':'单笔费用（CNY / 笔）');
-        input.step=mode==='percentage'?'0.0001':'0.01';if(mode==='percentage')input.max='100';else input.removeAttribute('max');
-        try{const p={mode,value:input.value.trim()},amount=model.billingPreview(p);out.textContent=amount===null?'未设置':model.billingFormula(p)+(mode==='percentage'?'；保留每笔精度，月汇总后四舍五入至分。':'；只计成功订单。')+'例：成功金额 CNY 10,000，成功 100 笔，服务费 CNY '+amount;}catch(e){out.textContent=e.message;}
+        const currency=key==='UsdtCollection'?'USDT':'CNY';
+        document.getElementById('tenant'+key+'BillingLabel').textContent=label+(mode==='percentage'?'费率（%）':'单笔费用（'+currency+' / 笔）');
+        input.step=mode==='percentage'?'0.0001':(currency==='USDT'?'0.000001':'0.01');if(mode==='percentage')input.max='100';else input.removeAttribute('max');
+        try{
+          const policy={mode,value:input.value.trim()};
+          if(currency==='USDT' && mode==='perTransaction'){
+            model.validateTenantBilling({...model.tenantBilling(null),usdtCollection:policy});
+            out.textContent=model.billingFormula(policy,'USDT');
+          }else{
+            const amount=model.billingPreview(policy);
+            out.textContent=amount===null?'未设置':model.billingFormula(policy,currency)+'。例：成功金额 '+currency+' 10,000，成功 100 笔，服务费 '+currency+' '+amount;
+          }
+        }catch(e){out.textContent=e.message;}
       }
     }
-    function tenantBillingSummary(tenant) {const model=window.HSProviderDemo,b=model.tenantBilling(tenant.id);return '代收：'+model.billingFormula(b.collection)+'；代付：'+model.billingFormula(b.payout)+'；允许负余额：'+(window.HSFeeWallets?.wallet(tenant.id).allowNegative?'是':'否');}
+    function tenantBillingSummary(tenant) {const model=window.HSProviderDemo,b=model.tenantBilling(tenant.id);return '代收：'+model.billingFormula(b.collection)+'；代付：'+model.billingFormula(b.payout)+'；USDT 代收：'+model.billingFormula(b.usdtCollection,'USDT')+'；允许负余额：'+(window.HSFeeWallets?.wallet(tenant.id).allowNegative?'是':'否');}
 
     function openTenantModal(mode, tenantId, billingOnly = false) {
       const permissions = getPermissions();
@@ -3645,8 +3631,8 @@
       document.getElementById('initialLoginIpField').hidden = !creating;
       document.getElementById('initialLoginIpInput').value = '';
       document.getElementById('tenantRemarkInput').value = mode === 'edit' ? tenant.remark : '';
-      const billing=mode==='edit'?window.HSProviderDemo.tenantBilling(tenant.id):{collection:{mode:'percentage',value:''},payout:{mode:'percentage',value:''}};
-      for(const [key,id] of [['collection','Collection'],['payout','Payout']]){document.getElementById('tenant'+id+'BillingMode').value=billing[key].mode;document.getElementById('tenant'+id+'BillingValue').value=billing[key].value;}
+      const billing=mode==='edit'?window.HSProviderDemo.tenantBilling(tenant.id):window.HSProviderDemo.tenantBilling(null);
+      for(const [key,id] of [['collection','Collection'],['payout','Payout'],['usdtCollection','UsdtCollection']]){document.getElementById('tenant'+id+'BillingMode').value=billing[key].mode;document.getElementById('tenant'+id+'BillingValue').value=billing[key].value;}
       const feeWallet = mode === 'edit' ? window.HSFeeWallets?.wallet(tenant.id) : null;
       document.getElementById('tenantAllowNegative').checked = feeWallet?.allowNegative === true;
       document.getElementById('tenantFeeWalletBalance').textContent = feeWallet ? '当前钱包余额：CNY ' + feeWallet.balance : '创建后使用一个租户钱包';
@@ -3688,7 +3674,7 @@
       if (!dialog.classList.contains('open')) return;
       clearFormError('confirmFormError');
       document.getElementById('confirmForm').querySelectorAll('input[type="password"], input[inputmode="numeric"], input[autocomplete="one-time-code"], input[id*="2fa" i]').forEach(input => { input.value = ''; });
-      if (['租户创建结果','地址后台登录资料'].includes(appState.currentConfirm)) {
+      if (appState.currentConfirm === '租户创建结果') {
         document.getElementById('confirmForm').innerHTML = '';
         document.getElementById('confirmDetail').textContent = '创建结果已关闭，一次性密码不再显示。';
         appState.currentConfirm = '高风险操作';
@@ -3790,7 +3776,7 @@
         return;
       }
       let billing;
-      try{billing=window.HSProviderDemo.validateTenantBilling(readTenantBillingForm());}catch(e){showFormError('tenantFormError',e.message,['tenantCollectionBillingValue','tenantPayoutBillingValue']);return;}
+      try{billing=window.HSProviderDemo.validateTenantBilling(readTenantBillingForm());}catch(e){showFormError('tenantFormError',e.message,['tenantCollectionBillingValue','tenantPayoutBillingValue','tenantUsdtCollectionBillingValue']);return;}
       if (appState.editingBillingOnly) {
         const tenant = tenants.find(item => item.id === appState.editingTenantId);
         if (!editing || !tenant || tenant.status === '关闭') {
@@ -3801,7 +3787,7 @@
         if (!model.tenants.some(item => item.id === tenant.id)) model.tenants.push({ id: tenant.id, name: tenant.name });
         model.setTenantBilling(tenant.id, billing);
         window.HSFeeWallets?.setAllowNegative(tenant.id, document.getElementById('tenantAllowNegative').checked);
-        finishTenantAction(tenant, { action: '设置租户费率', detail: '代收、代付收费设置已更新', reason: tenantBillingSummary(tenant) });
+        finishTenantAction(tenant, { action: '设置租户费率', detail: 'CNY 代收、CNY 代付及 USDT 代收收费设置已更新', reason: tenantBillingSummary(tenant) });
         closeTenantModal();
         return;
       }
@@ -3897,7 +3883,7 @@
       appState.selectedTenant = tenant;
       ensureTenantAccessState(tenant);
       tenant.updatedAt = platformNow();
-      const audit = addTenantAudit(tenant, action, '成功', editing ? '更新租户资料及服务费：代收 '+providerModel.billingFormula(billing.collection)+'；代付 '+providerModel.billingFormula(billing.payout) : '创建租户、唯一超级管理员及未启用域名；' + (initialLoginIp ? '初始登录 IP 已启用' : '登录 IP 待配置'));
+      const audit = addTenantAudit(tenant, action, '成功', editing ? '更新租户资料及服务费：代收 '+providerModel.billingFormula(billing.collection)+'；代付 '+providerModel.billingFormula(billing.payout)+'；USDT 代收 '+providerModel.billingFormula(billing.usdtCollection,'USDT') : '创建租户、唯一超级管理员及未启用域名；' + (initialLoginIp ? '初始登录 IP 已启用' : '登录 IP 待配置'));
       setOperationReceipt({
         title: editing ? '租户资料已保存并生效' : '租户已创建',
         tenant,
@@ -3928,7 +3914,7 @@
     }
 
     function applyTenantConfirm() {
-      if (appState.currentConfirm === '审计详情' || appState.currentConfirm === '租户创建结果' || appState.currentConfirm === '地址后台登录资料' || appState.currentConfirm === '查看域名') {
+      if (appState.currentConfirm === '审计详情' || appState.currentConfirm === '租户创建结果' || appState.currentConfirm === '查看域名') {
         closeConfirm();
         return;
       }
@@ -4188,31 +4174,13 @@
         }
         const biz=addressAction.includes('USDT')?'usdt':'beauty';
         const active=!addressAction.startsWith('停用');
-        const portal=window.top.HSAddressPortal, btn=document.getElementById('confirmActionBtn');
-        if(btn.disabled)return;
-        btn.disabled=true;
-        return completeAddressBusiness();
-        async function completeAddressBusiness() {
-          try {
-            const initial=await portal.configure(tenant.id,tenant.name,biz,active);
-            if(biz==='beauty'){tenant.beautyUpdatedAt=platformNow();window.HSBeautyDemo.setEnabled(tenant.id,active);}
-            finishTenantAction(tenant,{action:addressAction,detail:addressAction+'完成',reason});
-            if(initial){
-              appState.currentConfirm='地址后台登录资料';
-              appState.confirmTenantId=tenant.id;
-              document.getElementById('confirmTitle').textContent='地址后台登录资料';
-              document.getElementById('confirmHeadline').textContent=tenant.name+' · 专属地址管理后台';
-              document.getElementById('confirmDetail').textContent='请将登录资料交付给租户。初始密码仅在本次开通时展示。';
-              const url=escapeHtml(portal.url(tenant.id));
-              document.getElementById('confirmForm').innerHTML='<div class="field wide"><label>专属登录地址</label><a target="_blank" rel="noopener" href="'+url+'">'+url+'</a></div><div class="field"><label>管理员账号</label><input id="addressInitialLogin" readonly value="'+escapeHtml(initial.login)+'"></div><div class="field"><label>初始密码</label><input id="addressInitialPassword" readonly value="'+escapeHtml(initial.password)+'"></div><button class="btn" type="button" id="copyAddressCredentials">复制登录资料</button>';
-              document.getElementById('copyAddressCredentials').onclick=async()=>{try{await navigator.clipboard.writeText([portal.url(tenant.id),initial.login,initial.password].join('\n'));showToast('已复制登录资料');}catch{showToast('请选中登录资料后复制');}};
-              btn.className='btn primary';btn.textContent='完成';
-              document.getElementById('modalBackdrop').classList.add('open');
-              showTenantDialog(document.getElementById('confirmModal'));
-            }
-          } catch(err){showFormError('confirmFormError',err.message);}
-          finally{btn.disabled=false;}
+        if (biz === 'usdt') window.top.HSUsdtOrders.setEnabled(tenant.id,active);
+        else {
+          tenant.beautyUpdatedAt=platformNow();
+          window.HSBeautyDemo.setEnabled(tenant.id,active);
         }
+        finishTenantAction(tenant,{action:addressAction,detail:addressAction+'完成',reason});
+        return;
       }
 
       if (appState.currentConfirm === '解禁') {
@@ -4470,7 +4438,7 @@
       document.getElementById('tenantPageSize').addEventListener('change', event => { appState.pageSize = Number(event.target.value); appState.page = 1; renderRows(); });
       document.querySelectorAll('[data-close-detail]').forEach(button => button.addEventListener('click', closeDetailModal));
       document.getElementById('saveTenantBtn').addEventListener('click', saveTenantProfile);
-      for(const key of ['Collection','Payout']) {document.getElementById('tenant'+key+'BillingMode').addEventListener('change',()=>{document.getElementById('tenant'+key+'BillingValue').value='';updateTenantBillingPreview();});document.getElementById('tenant'+key+'BillingValue').addEventListener('input',updateTenantBillingPreview);}
+      for(const key of ['Collection','Payout','UsdtCollection']) {document.getElementById('tenant'+key+'BillingMode').addEventListener('change',()=>{document.getElementById('tenant'+key+'BillingValue').value='';updateTenantBillingPreview();});document.getElementById('tenant'+key+'BillingValue').addEventListener('input',updateTenantBillingPreview);}
       document.querySelectorAll('[data-close-modal]').forEach(button => button.addEventListener('click', closeTenantModal));
       document.querySelectorAll('[data-close-confirm]').forEach(button => button.addEventListener('click', closeConfirm));
       document.getElementById('confirmActionBtn').addEventListener('click', applyTenantConfirm);

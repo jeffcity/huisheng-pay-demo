@@ -47,7 +47,7 @@
   const model=window.HSDailyReports,provider=window.HSProviderDemo,$=id=>document.getElementById(id),esc=model.escapeHtml;
   const requested=window.__UNIFIED_DEMO_HASH||location.hash.slice(1),route=model.configs[requested]?requested:'payout-channel-daily',config=model.configs[route];
   const tenantId=window.frameElement?.dataset.tenantId||provider?.tenantId||'',columns=config.columns,moneyFields=model.moneyFields,countFields=model.countFields,sumFields=model.sumFields;
-  const currencies = window.top.HSAddressPortal?.info(tenantId)?.usdt ? ['CNY','USDT','TRX'] : ['CNY'];
+  const currencies = window.top.HSUsdtOrders?.enabled(tenantId) ? ['CNY','USDT','TRX'] : ['CNY'];
   const sourceRows=currencies.flatMap(c=>model.fixtures(route,tenantId,c)).map(row=>({...row}));
   const remarkStorageKey='huisheng-demo:'+tenantId+':daily-report-remarks:v1';
   const remarkId=row=>JSON.stringify([config.direction,row.currency,row.date,row.merchantId,row.channel]);

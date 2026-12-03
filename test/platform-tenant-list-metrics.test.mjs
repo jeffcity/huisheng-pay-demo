@@ -34,7 +34,7 @@ test('昨日实时统计不被月账冻结，成功快照、当前费率和共�
  const before=JSON.stringify(w.wallet('HS-TEN-001')),m=f.run('tenantListStatistics(appState.filtered[0])');
  assert.equal(m.collection.amount,'100.00');assert.equal(m.payout.amount,'50.00');assert.equal(m.collection.exactFee,'1.00');assert.equal(m.payout.exactFee,'2.00');assert.equal(m.exactTotal,'3.00');assert.equal(m.rates.collection.value,'9');assert.equal(m.balance,'933.84688');
  assert.equal(w.daily('HS-TEN-001','2026-11').totals.collection.amount,'10.00');
- const rows=f.run('tenantListExportRows()');assert.equal(rows[0].length,17);assert.equal(rows[1][7],'100.00');assert.equal(rows[1][13],'3.00');assert.equal(rows[1][16],m.balance);assert.equal(JSON.stringify(w.wallet('HS-TEN-001')),before);
+ const rows=f.run('tenantListExportRows()');assert.equal(rows[0].length,21);assert.equal(rows[1][7],'100.00');assert.equal(rows[1][13],'3.00');assert.equal(rows[1][16],m.balance);assert.equal(JSON.stringify(w.wallet('HS-TEN-001')),before);
 });
 test('未配置与零费率区分，待计费成功包含跑量但不假算免费，过滤租户范围',()=>{
  const f=fixture(),w=f.window.HSFeeWallets;w.recordSuccess(success('PENDING','代收','20.00','2026-11-04'));
@@ -88,4 +88,13 @@ test('已扣费和待计费订单的成功时间以原快照为准，同步日�
  assert.equal(changed.collection.amount,'0.00');
  assert.equal(changed.payout.amount,'0.00');
  assert.equal(changed.pendingCount,0);
+});
+
+test('USDT 系统费率列和导出读取本租户的独立规则并保留原币精度',()=>{
+ const f=fixture();f.window.HSUsdtOrders={enabled:()=>true,statistics:()=>({visible:true,amount:'0.00',pendingCount:0})};
+ f.window.HSProviderDemo.setTenantBilling('HS-TEN-001',{...billing,usdtCollection:{mode:'perTransaction',value:'0.012345'}});
+ const stats=f.run("tenantListStatistics(appState.filtered[0])");
+ assert.match(f.run("tenantStatisticsCells(tenantListStatistics(appState.filtered[0]))"),/USDT 0\.012345 \/ 笔/);
+ assert.equal(f.run("tenantListExportRows()")[1][18],'USDT 0.012345 / 笔');
+ assert.equal(stats.rates.collection.value,'1');
 });

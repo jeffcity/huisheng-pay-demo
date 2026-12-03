@@ -21,7 +21,7 @@ function fixture() {
     const start = source.indexOf('    function ' + name + '('); const end = source.indexOf('    function ' + next + '(', start);
     assert(start > 0 && end > start, name); vm.runInContext(source.slice(start, end), context);
   }
-  for (const [id, value] of Object.entries({tenantNameInput: '新租户测试', contactInput: '测试联系人', mobileInput: '+86 13800000000', expireInput: '2027-12-31', domainInput: 'https://tenant-new.example.com/', merchantDomainInput: '', initialLoginIpInput: '', tenantRemarkInput: '', tenantCollectionBillingMode: 'percentage', tenantCollectionBillingValue: '0.45', tenantPayoutBillingMode: 'perTransaction', tenantPayoutBillingValue: '2'})) el(id).value = value;
+  for (const [id, value] of Object.entries({tenantNameInput: '新租户测试', contactInput: '测试联系人', mobileInput: '+86 13800000000', expireInput: '2027-12-31', domainInput: 'https://tenant-new.example.com/', merchantDomainInput: '', initialLoginIpInput: '', tenantRemarkInput: '', tenantCollectionBillingMode: 'percentage', tenantCollectionBillingValue: '0.45', tenantUsdtCollectionBillingMode:'percentage',tenantUsdtCollectionBillingValue:'',tenantPayoutBillingMode: 'perTransaction', tenantPayoutBillingValue: '2'})) el(id).value = value;
   return {el, profiles, errors, receipts, model: window.HSProviderDemo, save: () => vm.runInContext('saveTenantProfile()', context)};
 }
 test('租户创建允许联系人和初始IP为空，不生成联系手机字段', () => {

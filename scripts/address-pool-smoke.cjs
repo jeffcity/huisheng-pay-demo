@@ -13,7 +13,29 @@ const {resolve}=require('node:path');
     await platform.goto(url+'#address');
     await platform.waitForSelector('#tab-address[aria-selected="true"]');
     const previewFrame=await (await platform.waitForSelector('[data-active-surface="address"]')).contentFrame();
-    await previewFrame.click('#preview');
+    const Authenticator=require('./address-test-auth.cjs');
+    const authenticator=new Authenticator();
+    async function verify(frame,user){
+      await frame.waitForSelector('#secondFactor');
+      const setup=await frame.$eval('#secondFactor',f=>f.elements.setupKey?.value);
+      const code=authenticator.next(user,setup);
+      await frame.evaluate(t=>{window.top.Date.now=()=>t;},authenticator.time);
+      await frame.type('[name=code]',code);await frame.click('#secondFactor .primary');
+      await frame.waitForSelector('nav');
+    }
+    for(const mode of ['bound','unbound','unbound']){
+      await previewFrame.click('[data-example="'+mode+'"]');
+      assert.equal(await previewFrame.$eval('[name=login]',el=>el.value),'demo_'+mode);
+      await previewFrame.click('#login .primary');
+      await previewFrame.waitForSelector('#secondFactor');
+      assert.equal(Boolean(await previewFrame.$('[name=setupKey]')),mode==='unbound');
+      await previewFrame.click('[data-example-code]');
+      await previewFrame.waitForFunction(()=>document.querySelector('[name=code]').value.length===6);
+      await previewFrame.click('#secondFactor .primary');await previewFrame.waitForSelector('nav');
+      await previewFrame.click('[data-action=logout]');
+    }
+    await previewFrame.click('[data-example="unbound"]');await previewFrame.click('#login .primary');
+    await verify(previewFrame,'demo_unbound');
     await previewFrame.waitForSelector('nav [data-page="wallets"]');
     assert.match(await previewFrame.$eval('tbody',e=>e.innerText),/DEMO-USDT-001/);
     await previewFrame.click('[data-action=add]');
@@ -26,10 +48,10 @@ const {resolve}=require('node:path');
     const loginFrame=await (await platform.waitForSelector('[data-active-surface="address"]')).contentFrame();
     await loginFrame.waitForSelector('#login');
     await platform.click('#tab-platform');
-    assert.equal(await platform.evaluate(()=>window.HSAddressPortal.info('HS-TEN-001').usdt),true);
+    assert.equal(await platform.evaluate(()=>window.HSUsdtOrders.enabled('HS-TEN-001')),true);
     await platform.evaluate(async()=>{
       window.__HSBeautyDemo.setEnabled('HS-TEN-001',false);
-      await window.HSAddressPortal.configure('HS-TEN-001','汇盛东南亚','usdt',false);
+      await window.HSUsdtOrders.setEnabled('HS-TEN-001',false);
     });
     const shell=await (await platform.waitForSelector('[data-active-surface="platform"]')).contentFrame();
     await shell.waitForFunction(()=>[...document.querySelectorAll('.arco-menu-item')].some(el=>el.textContent.trim()==='租户管理'));
@@ -37,17 +59,13 @@ const {resolve}=require('node:path');
     await shell.waitForFunction(()=>document.querySelector('iframe')?.contentDocument?.querySelector('[data-open="HS-TEN-001"]'));
     const tenants=await (await shell.$('iframe')).contentFrame();
     await tenants.$eval('[data-open="HS-TEN-001"]',e=>e.click());await tenants.$eval('[data-tab="business"]',e=>e.click());
-    async function grant(selector,first) {
+    async function grant(selector) {
       await tenants.$eval(selector+' [data-confirm]',e=>e.click());
       await tenants.waitForFunction(()=>document.querySelector('#confirmModal').getAnimations().every(a=>a.playState!=='running'));
       await tenants.$eval('#confirmReason',el=>{el.value='地址后台开通验收';el.dispatchEvent(new Event('input',{bubbles:true}));});
       await tenants.$eval('#confirmOperator2fa',el=>{el.value='123456';el.dispatchEvent(new Event('input',{bubbles:true}));});
       await tenants.$eval('#confirmActionBtn',e=>e.click());
       await tenants.waitForFunction(s=>document.querySelector(s).innerText.includes('已授权'),{},selector);
-      if(!first)return;
-      await tenants.waitForSelector('#addressInitialLogin');
-      const credentials=await tenants.evaluate(()=>({login:document.querySelector('#addressInitialLogin').value,password:document.querySelector('#addressInitialPassword').value,url:document.querySelector('#confirmForm a').href}));
-      await tenants.$eval('#confirmActionBtn',e=>e.click());return credentials;
     }
     const tenantPage = await browser.newPage();
     tenantPage.on('pageerror', e => errors.push(e.message));
@@ -61,7 +79,13 @@ const {resolve}=require('node:path');
     await tenantShell.evaluate(() => { location.hash='usdt-merchant-fees'; });
     await tenantShell.waitForFunction(() => document.body.innerText.includes('当前租户未开通 USDT 代收') && !document.querySelector('iframe'));
     await platform.bringToFront();
-    const admin=await grant('#usdtAuthorizationRow',true);
+    await grant('#usdtAuthorizationRow');
+    assert.equal(await tenants.$('#addressInitialLogin,.address-delivery-review'),null);
+    const admin=await platform.evaluate(async({code,time})=>{
+      Date.now=()=>time;
+      const api=window.HSAddressPortal, token=api.openPlatformPreview();
+      return {...await api.configureTenant(token,'HS-TEN-044',{ipPolicy:{rules:['203.0.113.24']},operatorCode:code}),url:api.url('POOL-044')};
+    },{code:authenticator.next('platform','JBSWY3DPEHPK3PXP'),time:authenticator.time});
     await tenantPage.bringToFront();
     await tenantShell.waitForFunction(hasMenus, {}, labels, true);
     const groups = await tenantShell.$$eval('.usdt-review-item',items=>items.map(item=>[item.textContent.trim(),item.closest('.arco-menu-group').querySelector('.tenant-nav-group').textContent]));
@@ -111,10 +135,10 @@ const {resolve}=require('node:path');
     await tenantShell.waitForFunction(()=>!document.querySelector('iframe'));
     await tenantPage.evaluate(()=>{window.__HSBeautyDemo.currentTenantId='HS-TEN-001';});
     await tenantShell.waitForFunction(hasMenus, {}, labels, true);
-    await platform.evaluate(()=>window.HSAddressPortal.configure('HS-TEN-001','汇盛东南亚','usdt',false));
+    await platform.evaluate(()=>window.HSUsdtOrders.setEnabled('HS-TEN-001',false));
     await tenantShell.waitForFunction(hasMenus, {}, labels, false);
     await tenantShell.waitForFunction(()=>!document.querySelector('iframe'));
-    await platform.evaluate(()=>window.HSAddressPortal.configure('HS-TEN-001','汇盛东南亚','usdt',true));
+    await platform.evaluate(()=>window.HSUsdtOrders.setEnabled('HS-TEN-001',true));
     await tenantShell.waitForFunction(()=>Array.from(document.querySelector('iframe')?.contentDocument?.querySelectorAll('tbody tr') || []).some(row=>row.cells[0].textContent==='300'));
     await tenantPage.close();
     await platform.bringToFront();
@@ -122,7 +146,7 @@ const {resolve}=require('node:path');
     const page=await browser.newPage();page.on('pageerror',e=>errors.push(e.message));
     await page.goto(admin.url);
     const frame=await (await page.waitForSelector('[data-active-surface="address"]')).contentFrame();
-    async function login(a){await frame.type('[name="login"]',a.login);await frame.type('[name="password"]',a.password);await frame.click('#login button');await frame.waitForSelector('nav');}
+    async function login(a){await frame.type('[name="login"]',a.login);await frame.type('[name="password"]',a.password);await frame.click('#login button');await verify(frame,a.login);}
     const action=a=>frame.click('[data-action="'+a+'"]');
     const menu=m=>frame.click('[data-page="'+m+'"]');
     const submit=()=>frame.click('dialog .primary');
@@ -172,18 +196,19 @@ const {resolve}=require('node:path');
     const saved=await (await frame.waitForSelector('.levels')).contentFrame();
     assert.equal(await saved.$$eval('#tierBody tr',rs=>rs.length),4);
     // Open a second independent tenant in the same browser profile.
-    const second=await platform.evaluate(async()=>{
-      const api=window.HSAddressPortal, id='HS-TEN-018';
-      return {...await api.configure(id,'北辰支付','usdt',true),url:api.url(id)};
-    });
+    const second=await platform.evaluate(async({code,time})=>{
+      Date.now=()=>time;
+      const api=window.HSAddressPortal, id='POOL-018';
+      return {...await api.configureTenant(api.openPlatformPreview(),'HS-TEN-018',{ipPolicy:{rules:['203.0.113.24']},operatorCode:code}),url:api.url(id)};
+    },{code:authenticator.next('platform','JBSWY3DPEHPK3PXP'),time:authenticator.time});
     await page.goto(second.url);
     const other=await (await page.waitForSelector('[data-active-surface="address"]')).contentFrame();
     await other.type('[name=login]',admin.login);await other.type('[name=password]',admin.password);await other.click('#login button');
     await other.waitForFunction(()=>document.querySelector('.error').textContent.includes('账号或密码错误'));
     await other.$eval('[name=login]',e=>e.value='');await other.$eval('[name=password]',e=>e.value='');
-    await other.type('[name=login]',second.login);await other.type('[name=password]',second.password);await other.click('#login button');await other.waitForSelector('nav');
-    assert.deepEqual(await other.$$eval('#owner option',opts=>opts.map(o=>o.value)),['','usdt']);assert.match(await other.$eval('tbody',e=>e.innerText),/暂无生效地址/);
+    await other.type('[name=login]',second.login);await other.type('[name=password]',second.password);await other.click('#login button');await verify(other,second.login);
+    assert.deepEqual(await other.$$eval('#owner option',opts=>opts.map(o=>o.value)),['','usdt','beauty']);assert.match(await other.$eval('tbody',e=>e.innerText),/暂无生效地址/);
     await page.setViewport({width:390,height:840});assert(await other.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
-    assert.deepEqual(errors,[]);console.log('PASS 专属地址后台：开通交付、独立登录、租户与业务隔离、账号分权、申请复核、变更驳回、层级保存和窄屏');
+    assert.deepEqual(errors,[]);console.log('PASS 专属地址后台：独立业务授权、地址池侧绑定与登录、租户与业务隔离、账号分权、申请复核、变更驳回、层级保存和窄屏');
   } finally {await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});
