@@ -8,6 +8,7 @@ import dailyReportsModel from './daily-reports-model.js?raw';
 import notificationBotModel from './notification-bot-model.js?raw';
 import notificationGroups from './notification-groups.js?raw';
 import notificationBroadcastModel from './notification-broadcast-model.js?raw';
+import notificationQuoteModel from './notification-quote-model.js?raw';
 import merchantProfileFixtures from './merchant-profile-fixtures.js?raw';
 // 旧壳 prepareEmbeddedModule 的忠实移植：fetch 真实源文件 → 注入统一壳补丁
 // （隐藏内页自带 sidebar/topbar + __UNIFIED_DEMO_HASH 引导）→ 注入路由应用脚本 → 交给 iframe.srcdoc。
@@ -78,7 +79,7 @@ function routeBridge(moduleName) {
 function prepareEmbeddedModule(html, moduleName) {
   if (moduleName === 'login') return html;
   if (moduleName === 'usdt') return html.replace('</head>', () => '<script>' + cryptoOrders + '</script></head>');
-  const models = providerModel + (moduleName === 'overview' ? '\n' + cryptoOrders : '') + (moduleName === 'notifications' ? '\n' + notificationBroadcastModel : '') + (['channels','merchants','notifications'].includes(moduleName) ? '\n' + merchantProfileFixtures + '\n' + notificationGroups : '') + (moduleName === 'overview' ? '\n' + settlementModel + '\n' + feeWalletModel : '') + (moduleName === 'reports' ? '\n' + dailyReportsModel : '') + (moduleName === 'channel-records' ? '\n' + channelRecordsModel : '') + ((moduleName === 'notifications' || moduleName === 'merchants') ? '\n' + notificationBotModel : '');
+  const models = providerModel + (moduleName === 'overview' ? '\n' + cryptoOrders : '') + (moduleName === 'notifications' ? '\n' + notificationBroadcastModel + '\n' + notificationQuoteModel : '') + (['channels','merchants','notifications'].includes(moduleName) ? '\n' + merchantProfileFixtures + '\n' + notificationGroups : '') + (moduleName === 'overview' ? '\n' + settlementModel + '\n' + feeWalletModel : '') + (moduleName === 'reports' ? '\n' + dailyReportsModel : '') + (moduleName === 'channel-records' ? '\n' + channelRecordsModel : '') + ((moduleName === 'notifications' || moduleName === 'merchants') ? '\n' + notificationBotModel : '');
   const modelBridge = '<script>' + models.replace(/<\/script/gi, '<\\/script') + '</script>';
   const withHead = html.includes('</head>') ? html.replace('</head>', () => modelBridge + headBridge + '</head>') : modelBridge + headBridge + html;
   return withHead.includes('</body>') ? withHead.replace('</body>', routeBridge(moduleName) + '</body>') : withHead + routeBridge(moduleName);

@@ -263,6 +263,82 @@
       .bot-form-actions { flex-wrap:wrap; }
     }
 
+    #quoteDialog{width:min(696px,calc(100% - 24px));padding:0;border:0;color:var(--text)}
+    #quoteDialog::backdrop{background:rgba(15,23,42,.48)}
+    #quoteForm{display:flex;flex-direction:column;max-height:90vh}
+    #quoteForm .dialog-body{overflow:auto;padding:18px 22px}
+    #quoteForm .dialog-head,#quoteForm .dialog-foot{flex:none}
+    #quoteForm :is(input,select){min-width:0;padding:0 8px;font-variant-numeric:tabular-nums}
+    #quoteEmpty{font-size:13px;line-height:1.65;color:var(--text-2);margin:0}
+    .quote-source,.quote-toolbar,.quote-preview>div{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+    .quote-source{margin:0 0 18px}
+    #quoteSource{width:min(255px,100%)}
+    #quoteMatch{color:var(--text-3);font-size:13px;margin-left:auto}
+    .quote-toolbar{margin-bottom:14px}
+    .quote-pairs{display:inline-flex;margin-right:auto;border-radius:4px}
+    .quote-pairs button{padding:0 12px;height:34px;white-space:nowrap;font-size:13px;background:var(--surface);color:var(--text-2);border:1px solid var(--border-strong);transition:background .15s,color .15s}
+    .quote-pairs button:first-child{border-radius:4px 0 0 4px}
+    .quote-pairs button:last-child{border-radius:0 4px 4px 0;margin-left:-1px}
+    .quote-pairs button:hover{color:var(--primary-hover);background:var(--primary-soft)}
+    .quote-pairs [aria-pressed=true]{position:relative;border-color:var(--primary);background:var(--primary-soft);color:var(--primary);font-weight:600}
+    .quote-tools{display:flex;align-items:center;gap:12px;margin-left:auto}
+    #quoteForm strong{font-weight:600}
+    .quote-grid{border-radius:5px;border:1px solid var(--border)}
+    .quote-line{display:grid;grid-template-columns:52px 1fr 1fr .85fr 1fr 46px;gap:10px;padding:10px;align-items:center;text-align:center}
+    .quote-line label{min-width:0}
+    .quote-line label span{display:none}
+    .quote-head{background:var(--surface-soft);color:var(--text-2);font-size:13px;border-radius:5px 5px 0 0}
+    #quoteRows .quote-line{border-top:1px solid var(--border)}
+    #quoteEmpty{text-align:center;padding:22px 8px}
+    #quoteRows [aria-invalid=true]{border-color:var(--danger);background:var(--danger-soft)}
+    #quoteError{margin-top:10px;color:var(--danger);font-size:13px}
+    #quoteError:empty{display:none}
+    .quote-preview{background:var(--surface-soft);border:1px solid var(--border-strong);border-radius:5px;padding:14px 16px;margin-top:18px}
+    .quote-calculation{margin-top:12px;color:var(--text-2)}
+    #quoteInput{max-width:100px}
+    #quoteResult{font-size:20px;font-weight:600;color:var(--primary);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+    @media(max-width:610px){
+      #quoteForm .dialog-body{padding:16px 14px}
+      .quote-head{display:none}
+      #quoteRows .quote-line{grid-template-columns:repeat(2,minmax(0,1fr));text-align:left;gap:8px 12px}
+      #quoteRows .quote-line:first-child{border:0}
+      .quote-line button{grid-area:1/2;justify-self:end}
+      .quote-line label span{display:block;margin:0 0 4px;color:var(--text-2);font-size:12px}
+      .quote-source,.quote-toolbar{gap:8px}
+      #quoteSource{width:auto;flex:1}
+      .quote-pairs button{padding:0 8px;font-size:12px}
+      .quote-preview .quote-calculation{display:grid;grid-template-columns:70px 1fr;gap:8px}
+      .quote-calculation span[aria-hidden]{display:none}
+      .quote-open-btn{padding:0 8px}
+    }
+
+    .quote-open:not([hidden]) { display:inline-flex; align-items:center; gap:7px; color:var(--primary); }
+    .quote-open svg { width:16px; height:16px; fill:none; stroke:currentColor; stroke-width:1.7; stroke-linecap:round; }
+    .quote-summary { color:var(--text-2); font-size:13px; }
+    #quoteDialog { max-height:94vh; border-radius:var(--radius); background:var(--surface); box-shadow:0 14px 48px rgb(18 45 53 / 18%); }
+    #quoteDialog .dialog-head, #quoteDialog .dialog-foot { display:flex; align-items:center; gap:12px; padding:14px 20px; }
+    #quoteDialog .dialog-head { justify-content:space-between; border-bottom:1px solid var(--border); }
+    #quoteDialog .dialog-head h2 { margin:0; font-size:18px; }
+    #quoteDialog .quote-close { font-size:22px; line-height:1; color:var(--text-2); }
+    #quoteDialog .dialog-foot { justify-content:flex-end; border-top:1px solid var(--border); }
+    #quoteDialog .control { height:36px; }
+    #quoteDialog .quote-open-btn { color:var(--primary); border-color:var(--border-strong); }
+    #quoteDialog [hidden] { display:none; }
+    #quoteDialog .quote-line label { font-weight:400; }
+    #quoteDialog .quote-preview { border-radius:var(--radius-sm); }
+    #quoteError { overflow-wrap:anywhere; }
+    body:has(#quoteDialog[open]) { overflow:hidden !important; }
+    /* 本次评审标注，随按钮定位，不参与表单布局。 */
+    .quote-open { position:relative; }
+    .quote-open::before, .quote-open::after { position:absolute; pointer-events:none; }
+    .quote-open::before { content:""; inset:-2px; border:1.5px solid #e02020; border-radius:7px; }
+    .quote-open::after { content:"代收、代付共用播报规则"; left:0; bottom:calc(100% + 3px); white-space:nowrap; font-size:11px; line-height:15px; color:#c21919; font-weight:500; }
+    body:has(#quoteDialog[open]) .quote-open::after { display:none; }
+    @media(max-width:460px) {
+      #queryBotsPanel .bot-form-actions { row-gap:20px; }
+      .quote-open::after { content:"收付共用播报规则"; }
+      .quote-toolbar .quote-tools { margin-left:0; }
+    }
   </style>
 <style id="merchant-alert-template-style">#configMask #modalGroup:disabled,#configMask #modalRobot:disabled{background:var(--soft,#f3f6f7);color:var(--muted,#536b77);cursor:not-allowed}</style></head>
 <body>
@@ -355,7 +431,12 @@
           <div class="field full"><label for="collectBotCallbackGroup">回调群ID</label><input class="control mono" id="collectBotCallbackGroup" name="CallbackGroup" value="-1002003004001" placeholder="输入群组id" autocomplete="off" spellcheck="false"></div>
         </div>
         <section class="bot-broadcast-settings" aria-labelledby="collectBroadcastTitle"><h3 id="collectBroadcastTitle">群发消息</h3><div class="bot-form-grid"><div class="field broadcast-toggle"><label id="collectBotBroadcastLabel">开启群发消息功能</label><button class="switch" id="collectBotBroadcastEnabled" type="button" role="switch" aria-checked="false" aria-labelledby="collectBotBroadcastLabel" data-bot-switch="BroadcastEnabled"></button></div><div class="field"><label for="collectBotBroadcastGroup">群发指令群 Chat ID</label><input class="control mono" id="collectBotBroadcastGroup" name="BroadcastGroup" maxlength="20" placeholder="例如 -1002003004001" aria-describedby="collectBotBroadcastGroupError" disabled><span class="field-error" id="collectBotBroadcastGroupError"></span></div></div><p class="broadcast-help">仅指定群的群主或管理员可发起群发；请先引用通知内容，再发送指令。</p></section>
-        <div class="bot-form-actions"><button class="btn primary" type="submit">保存</button><span class="bot-save-status" id="collectBotStatus" role="status"></span></div><details class="bot-command-guide" id="collectCommandGuide" open><summary>代收查单机器人 · 命令指南</summary><div class="command-list"><div class="command-item"><code>/关联商户=你的商户名</code><small>将当前群加入该商户的通知群列表</small></div><div class="command-item"><code>/关联通道=你的通道名</code><small>将当前群加入该具体通道的通知群列表</small></div><div class="command-item"><code>/解绑商户=你的商户名</code><small>只解除当前群与该商户的关联</small></div><div class="command-item"><code>/解绑通道=你的通道名</code><small>只解除当前群与该通道的关联</small></div><div class="command-item"><code>/查单 单号 备注</code><small>查询订单</small></div><div class="command-item"><code>/回单 单号 备注</code><small>按线上现有回单功能处理</small></div><div class="command-item"><code>/撤单 单号 备注</code><small>按线上现有撤单功能处理</small></div><div class="command-item"><code>/预付+金额或表达式</code><small>示例：/预付+100*0.7</small></div><div class="command-item"><code>/预付-金额或表达式</code><small>示例：/预付-100</small></div><div class="command-item"><code>/帮助</code><small>查看机器人帮助</small></div><div class="command-item"><code>通知商户 / 通知商户=商户1，商户2</code><small>通知本租户全部商户，或指定名称的商户</small></div><div class="command-item"><code>通知通道 / 通知通道=通道1，通道2</code><small>通知全部具体通道，或指定名称的通道</small></div></div><p class="command-note">查单、回单、撤单支持多笔：第一行写指令与单号，后续每行一笔单号及备注。请在对应业务的机器人群里使用；操作权限沿用 TG 操作员配置。</p></details>
+        <div class="bot-form-actions"><button class="btn primary" type="submit">保存</button>
+          <button type="button" class="btn quote-open" hidden aria-label="代收机器人 汇率播报设置" aria-haspopup="dialog" aria-controls="quoteDialog">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h5m4 0h9M3 17h10m4 0h4"/><circle cx="10" cy="7" r="2"/><circle cx="15" cy="17" r="2"/></svg>汇率播报设置
+            </button>
+          <span class="quote-summary"></span>
+          <span class="bot-save-status" id="collectBotStatus" role="status"></span></div><details class="bot-command-guide" id="collectCommandGuide" open><summary>代收查单机器人 · 命令指南</summary><div class="command-list"><div class="command-item"><code>/关联商户=你的商户名</code><small>将当前群加入该商户的通知群列表</small></div><div class="command-item"><code>/关联通道=你的通道名</code><small>将当前群加入该具体通道的通知群列表</small></div><div class="command-item"><code>/解绑商户=你的商户名</code><small>只解除当前群与该商户的关联</small></div><div class="command-item"><code>/解绑通道=你的通道名</code><small>只解除当前群与该通道的关联</small></div><div class="command-item"><code>/查单 单号 备注</code><small>查询订单</small></div><div class="command-item"><code>/回单 单号 备注</code><small>按线上现有回单功能处理</small></div><div class="command-item"><code>/撤单 单号 备注</code><small>按线上现有撤单功能处理</small></div><div class="command-item"><code>/预付+金额或表达式</code><small>示例：/预付+100*0.7</small></div><div class="command-item"><code>/预付-金额或表达式</code><small>示例：/预付-100</small></div><div class="command-item"><code>/帮助</code><small>查看机器人帮助</small></div><div class="command-item"><code>通知商户 / 通知商户=商户1，商户2</code><small>通知本租户全部商户，或指定名称的商户</small></div><div class="command-item"><code>通知通道 / 通知通道=通道1，通道2</code><small>通知全部具体通道，或指定名称的通道</small></div></div><p class="command-note">查单、回单、撤单支持多笔：第一行写指令与单号，后续每行一笔单号及备注。请在对应业务的机器人群里使用；操作权限沿用 TG 操作员配置。</p></details>
       </form>
       <form class="card" id="payoutBotForm" aria-labelledby="payoutBotTitle" novalidate>
         <header class="card-head"><div><h2 id="payoutBotTitle">代付机器人</h2></div></header>
@@ -370,7 +451,12 @@
           <div class="field"><label for="payoutBotChannelBalance">通道预付报警余额</label><input class="control" id="payoutBotChannelBalance" name="ChannelBalance" type="number" min="0" step="1" value="0.00" aria-describedby="payoutBotChannelBalanceError"><span class="field-error" id="payoutBotChannelBalanceError">请输入大于或等于 0 的余额</span></div>
         </div>
         <section class="bot-broadcast-settings" aria-labelledby="payoutBroadcastTitle"><h3 id="payoutBroadcastTitle">群发消息</h3><div class="bot-form-grid"><div class="field broadcast-toggle"><label id="payoutBotBroadcastLabel">开启群发消息功能</label><button class="switch" id="payoutBotBroadcastEnabled" type="button" role="switch" aria-checked="false" aria-labelledby="payoutBotBroadcastLabel" data-bot-switch="BroadcastEnabled"></button></div><div class="field"><label for="payoutBotBroadcastGroup">群发指令群 Chat ID</label><input class="control mono" id="payoutBotBroadcastGroup" name="BroadcastGroup" maxlength="20" placeholder="例如 -1002003004001" aria-describedby="payoutBotBroadcastGroupError" disabled><span class="field-error" id="payoutBotBroadcastGroupError"></span></div></div><p class="broadcast-help">仅指定群的群主或管理员可发起群发；请先引用通知内容，再发送指令。</p></section>
-        <div class="bot-form-actions"><button class="btn primary" type="submit">保存</button><span class="bot-save-status" id="payoutBotStatus" role="status"></span></div><details class="bot-command-guide" id="payoutCommandGuide" open><summary>代付查单机器人 · 命令指南</summary><div class="command-list"><div class="command-item"><code>/关联商户=你的商户名</code><small>将当前群加入该商户的通知群列表</small></div><div class="command-item"><code>/关联通道=你的通道名</code><small>将当前群加入该具体通道的通知群列表</small></div><div class="command-item"><code>/解绑商户=你的商户名</code><small>只解除当前群与该商户的关联</small></div><div class="command-item"><code>/解绑通道=你的通道名</code><small>只解除当前群与该通道的关联</small></div><div class="command-item"><code>/查单 单号 备注</code><small>查询订单</small></div><div class="command-item"><code>/回单 单号 备注</code><small>按线上现有回单功能处理</small></div><div class="command-item"><code>/撤单 单号 备注</code><small>按线上现有撤单功能处理</small></div><div class="command-item"><code>/预付+金额或表达式</code><small>示例：/预付+100*0.7</small></div><div class="command-item"><code>/预付-金额或表达式</code><small>示例：/预付-100</small></div><div class="command-item"><code>/总预付增加=金额或表达式</code><small>示例：/总预付增加=100</small></div><div class="command-item"><code>/总预付减少=金额或表达式</code><small>示例：/总预付减少=100</small></div><div class="command-item"><code>/代付通道商结算=你的通道商名</code><small>示例：/代付通道商结算=通道商</small></div><div class="command-item"><code>/自动结算=开或关</code><small>示例：/自动结算=开</small></div><div class="command-item"><code>/帮助</code><small>查看机器人帮助</small></div><div class="command-item"><code>通知商户 / 通知商户=商户1，商户2</code><small>通知本租户全部商户，或指定名称的商户</small></div><div class="command-item"><code>通知通道 / 通知通道=通道1，通道2</code><small>通知全部具体通道，或指定名称的通道</small></div></div><p class="command-note">查单、回单、撤单支持多笔：第一行写指令与单号，后续每行一笔单号及备注。请在对应业务的机器人群里使用；操作权限沿用 TG 操作员配置。</p></details>
+        <div class="bot-form-actions"><button class="btn primary" type="submit">保存</button>
+          <button type="button" class="btn quote-open" hidden aria-label="代付机器人 汇率播报设置" aria-haspopup="dialog" aria-controls="quoteDialog">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h5m4 0h9M3 17h10m4 0h4"/><circle cx="10" cy="7" r="2"/><circle cx="15" cy="17" r="2"/></svg>汇率播报设置
+            </button>
+          <span class="quote-summary"></span>
+          <span class="bot-save-status" id="payoutBotStatus" role="status"></span></div><details class="bot-command-guide" id="payoutCommandGuide" open><summary>代付查单机器人 · 命令指南</summary><div class="command-list"><div class="command-item"><code>/关联商户=你的商户名</code><small>将当前群加入该商户的通知群列表</small></div><div class="command-item"><code>/关联通道=你的通道名</code><small>将当前群加入该具体通道的通知群列表</small></div><div class="command-item"><code>/解绑商户=你的商户名</code><small>只解除当前群与该商户的关联</small></div><div class="command-item"><code>/解绑通道=你的通道名</code><small>只解除当前群与该通道的关联</small></div><div class="command-item"><code>/查单 单号 备注</code><small>查询订单</small></div><div class="command-item"><code>/回单 单号 备注</code><small>按线上现有回单功能处理</small></div><div class="command-item"><code>/撤单 单号 备注</code><small>按线上现有撤单功能处理</small></div><div class="command-item"><code>/预付+金额或表达式</code><small>示例：/预付+100*0.7</small></div><div class="command-item"><code>/预付-金额或表达式</code><small>示例：/预付-100</small></div><div class="command-item"><code>/总预付增加=金额或表达式</code><small>示例：/总预付增加=100</small></div><div class="command-item"><code>/总预付减少=金额或表达式</code><small>示例：/总预付减少=100</small></div><div class="command-item"><code>/代付通道商结算=你的通道商名</code><small>示例：/代付通道商结算=通道商</small></div><div class="command-item"><code>/自动结算=开或关</code><small>示例：/自动结算=开</small></div><div class="command-item"><code>/帮助</code><small>查看机器人帮助</small></div><div class="command-item"><code>通知商户 / 通知商户=商户1，商户2</code><small>通知本租户全部商户，或指定名称的商户</small></div><div class="command-item"><code>通知通道 / 通知通道=通道1，通道2</code><small>通知全部具体通道，或指定名称的通道</small></div></div><p class="command-note">查单、回单、撤单支持多笔：第一行写指令与单号，后续每行一笔单号及备注。请在对应业务的机器人群里使用；操作权限沿用 TG 操作员配置。</p></details>
       </form>
       <section class="card" id="tgOperatorsCard" aria-labelledby="tgOperatorsTitle">
         <header class="card-head"><div><h2 id="tgOperatorsTitle">TG操作员</h2></div></header>
@@ -394,6 +480,64 @@
       </section>
     </section>
   </main>
+
+<dialog id="quoteDialog" aria-labelledby="quoteTitle">
+  <form id="quoteForm" novalidate>
+    <div class="dialog-head">
+      <h2 id="quoteTitle">汇率播报设置</h2>
+      <button class="link-btn quote-close" type="button" id="quoteClose" aria-label="关闭汇率播报设置">×</button>
+    </div>
+    <div class="dialog-body">
+      <div class="quote-source">
+        <label for="quoteSource">报价来源</label>
+        <select id="quoteSource" class="control"></select>
+      </div>
+      <div class="quote-toolbar">
+        <strong>汇率档位</strong>
+        <div class="quote-pairs" role="group" aria-label="交易对">
+          <button type="button" data-pair="CNY" aria-pressed="true">USDT / CNY</button>
+          <button type="button" data-pair="TRX" aria-pressed="false">USDT / TRX</button>
+        </div>
+        <div class="quote-tools">
+          <button type="button" class="link-btn" id="quoteExample">填入示例</button>
+          <button type="button" class="btn quote-open-btn" id="quoteAdd">＋ 添加档位</button>
+        </div>
+      </div>
+      <div class="quote-grid">
+        <div class="quote-line quote-head" aria-hidden="true">
+          <span>档位</span><span>下限（含）</span><span>上限（不含）</span><span>方向</span><span>浮动金额</span><span>操作</span>
+        </div>
+        <div id="quoteRows"></div>
+        <p id="quoteEmpty">暂无档位，按原价播报</p>
+      </div>
+      <div id="quoteError" role="alert"></div>
+      <div class="quote-preview">
+        <div><strong>播报预览</strong><span id="quoteMatch"></span></div>
+        <div class="quote-calculation">
+          <label for="quoteInput">原始报价</label>
+          <input class="control" id="quoteInput" inputmode="decimal" value="6.63" autocomplete="off">
+          <span aria-hidden="true">→</span>
+          <span>群内报价</span><output for="quoteInput" id="quoteResult"></output>
+        </div>
+      </div>
+    </div>
+    <div class="dialog-foot">
+      <button type="button" class="btn" id="quoteCancel">取消</button>
+      <button type="submit" class="btn primary">保存</button>
+    </div>
+  </form>
+</dialog>
+<template id="quoteLine">
+  <div class="quote-line">
+    <span></span>
+    <label><span>下限（含）</span><input class="control" data-field="low" placeholder="6.50" inputmode="decimal" autocomplete="off"></label>
+    <label><span>上限（不含）</span><input class="control" data-field="high" placeholder="7.00" inputmode="decimal" autocomplete="off"></label>
+    <label><span>方向</span><select class="control" data-field="direction"><option value="down">下调</option><option value="up">上浮</option></select></label>
+    <label><span>浮动金额</span><input class="control" data-field="amount" type="number" min="0.01" step="0.01" placeholder="0.01" inputmode="decimal"></label>
+    <button type="button" class="link-btn danger">删除</button>
+  </div>
+</template>
+
 
   <div class="mask" id="configMask" role="dialog" aria-modal="true" aria-labelledby="configModalTitle">
     <div class="modal">
@@ -867,6 +1011,148 @@
       byId("configType").insertAdjacentHTML("beforeend", '<option>' + escapeHtml(type) + '</option>');
       byId("modalType").insertAdjacentHTML("beforeend", '<option>' + escapeHtml(type) + '</option>');
     });
+
+    // One independent dialog for the two query bots. Demo permissions are separate
+    // from Telegram operator commands and do not represent production role grants.
+    (function () {
+      const $ = byId;
+      const {forTenant, exchanges, pairs, units, displayRate, compileBands, broadcastRate, firstInvalidBand} = window.HSNotificationQuotes;
+      const access = notificationOwner.queryBotQuoteAccess ?? {tenantId:notificationTenantId, view:true, edit:true};
+      const store = forTenant(notificationTenantId, access);
+      const dialog = $('quoteDialog'), source = $('quoteSource'), rows = $('quoteRows');
+      const pairButtons = document.querySelectorAll('.quote-pairs button');
+      let draft, saved, pair = 'CNY';
+      const previewValues = new Map();
+      const previewKey = () => source.value + '/' + pair;
+      const currentBands = () => draft[source.value][pair];
+      for (const [id, name] of Object.entries(exchanges)) source.add(new Option(name, id));
+
+
+      function summarize() {
+        let text = '';
+        try {
+          const counts = Object.values(store.read().bands).map(byPair =>
+            Object.values(byPair).reduce((sum, bands) => sum + bands.length, 0)
+          ).filter(Boolean);
+          text = counts.length ? counts.length + ' 个来源 · ' + counts.reduce((a,b) => a+b) + ' 个档位' : '按原价播报';
+        } catch {
+          // Hide both entries if the tenant or access context changed.
+        }
+        document.querySelectorAll('.quote-summary').forEach(el => el.textContent = text);
+        document.querySelectorAll('.quote-open').forEach(el => el.hidden = !text);
+      }
+      function preview() {
+        const data = compileBands(currentBands());
+        const original = units($('quoteInput').value.trim());
+        const rate = !data.error && original ? broadcastRate(data.rules, original) : null;
+        $('quoteResult').value = rate ? displayRate(rate.price) : '—';
+        $('quoteMatch').textContent = !rate ? (data.error ? '请检查档位' : '请输入正数，最多四位小数')
+          : rate.index === -1 ? '原价' : '命中第' + (rate.index+1) + '档';
+        $('quoteError').textContent = data.error || '';
+        rows.querySelector('[aria-invalid]')?.removeAttribute('aria-invalid');
+        if (data.error) rows.children[data.i].querySelector('[data-field="' + data.field + '"]').setAttribute('aria-invalid','true');
+      }
+      function renderBands() {
+        const bands = currentBands();
+        for (const btn of pairButtons) btn.setAttribute('aria-pressed', String(btn.dataset.pair === pair));
+        $('quoteInput').value = previewValues.get(previewKey()) ?? pairs[pair].sample;
+        rows.replaceChildren();
+        $('quoteEmpty').hidden = !!bands.length;
+        $('quoteExample').hidden = !access.edit || !!bands.length;
+        $('quoteAdd').hidden = !access.edit;
+        $('quoteForm').querySelector('[type="submit"]').hidden = !access.edit;
+        $('quoteCancel').textContent = access.edit ? '取消' : '关闭';
+        for (const [i, band] of bands.entries()) {
+          const row = $('quoteLine').content.firstElementChild.cloneNode(true);
+          const label = '第' + (i + 1) + '档';
+          row.firstElementChild.textContent = label;
+          row.querySelectorAll('input,select').forEach(el => {
+            const field = el.dataset.field;
+            if (field === 'low' || field === 'high') el.placeholder = pairs[pair].bounds[field === 'low' ? 1 : 2];
+            el.setAttribute('aria-label',label + el.previousElementSibling.textContent);
+            el.value = band[field];
+            el.disabled = !access.edit;
+            el.oninput = () => { band[field] = el.value.trim(); preview(); };
+          });
+          const remove = row.querySelector('button');
+          remove.hidden = !access.edit;
+          remove.setAttribute('aria-label','删除' + label);
+          remove.onclick = () => { bands.splice(i,1); renderBands(); };
+          rows.append(row);
+        }
+        preview();
+      }
+      function openSettings() {
+        try {
+          const snapshot = store.read();
+          draft = snapshot.bands;
+          saved = snapshot.version;
+        } catch (error) {
+          summarize();
+          toast(error.message);
+          return;
+        }
+        source.value = 'okx';
+        pair = 'CNY';
+        previewValues.clear();
+        renderBands();
+        dialog.showModal();
+        source.focus();
+      }
+      dialog.addEventListener('close', () => {
+        draft = null;
+        rows.replaceChildren();
+        previewValues.clear();
+      });
+      document.querySelectorAll('.quote-open').forEach(btn => btn.onclick = openSettings);
+      $('quoteCancel').onclick = $('quoteClose').onclick = () => dialog.close();
+      source.onchange = renderBands;
+      for (const btn of pairButtons) btn.onclick = () => {
+        pair = btn.dataset.pair;
+        renderBands();
+      };
+      $('quoteInput').oninput = () => {
+        previewValues.set(previewKey(), $('quoteInput').value);
+        preview();
+      };
+      $('quoteAdd').onclick = () => {
+        const bands = currentBands();
+        bands.push({low:bands.at(-1)?.high || '',high:'',direction:'down',amount:'0.01'});
+        renderBands();
+        rows.lastElementChild.querySelector('input').focus();
+      };
+      $('quoteExample').onclick = () => {
+        const [a,b,c,d] = pairs[pair].bounds;
+        currentBands().push(
+          {low:a,high:b,direction:'down',amount:'0.10'},
+          {low:b,high:c,direction:'down',amount:'0.05'},
+          {low:c,high:d,direction:'up',amount:'0.02'}
+        );
+        renderBands();
+      };
+      $('quoteForm').onsubmit = event => {
+        event.preventDefault();
+        const invalid = firstInvalidBand(draft);
+        if (invalid) {
+          source.value = invalid.id;
+          pair = invalid.currency;
+          renderBands();
+          rows.querySelector('[aria-invalid]')?.focus();
+          return;
+        }
+        try {
+          store.save(draft, saved);
+        } catch (error) {
+          $('quoteError').textContent = error.message;
+          $('quoteError').scrollIntoView({block:'nearest'});
+          return;
+        }
+        summarize();
+        dialog.close();
+        toast('汇率播报设置已保存');
+      };
+      summarize();
+    })();
 
     // Local demo state only: production Telegram handlers are migrated separately.
     const savedQueryBots = {};
