@@ -23,8 +23,9 @@ test('租户流水模型仅注入流水页面且完整语法可解析',async()=>
  test('通知机器人模型只注入通知中心，配置数据与模板美元字符完整保留',async()=>{
  const source=fs.readFileSync(new URL('surfaces/tenant/src/embed.js',root),'utf8').replace(/^import [^\n]+\n/gm,'').replace(/export async function/g,'async function');
  const providerModel=fs.readFileSync(new URL('src/provider-model.js',root),'utf8'),notificationBotModel=fs.readFileSync(new URL('surfaces/tenant/src/notification-bot-model.js',root),'utf8');
- const page='<html><head></head><body>NOTIFY_MARKER</body></html>',window={__HS_EMBEDDED_SOURCES__:{notifications:page,channels:page}},ctx=vm.createContext({beautyModel:'',notificationBroadcastModel:"",merchantProfileFixtures:"",notificationGroups,window,providerModel,notificationBotModel,channelRecordsModel:'',Map,Set});vm.runInContext(source,ctx);
- const target=await ctx.prepareEmbeddedDocument('notifications','notifications'),other=await ctx.prepareEmbeddedDocument('channels','channels');assert(target.includes(notificationBotModel));assert(!other.includes(notificationBotModel));assert.equal(target.split('NOTIFY_MARKER').length,2);for(const match of target.matchAll(/<script(?: [^>]*)?>([\s\S]*?)<\/script>/g))assert.doesNotThrow(()=>new vm.Script(match[1]));
+ const notificationQuoteModel=fs.readFileSync(new URL('surfaces/tenant/src/notification-quote-model.js',root),'utf8');
+ const page='<html><head></head><body>NOTIFY_MARKER</body></html>',window={__HS_EMBEDDED_SOURCES__:{notifications:page,channels:page}},ctx=vm.createContext({beautyModel:'',notificationBroadcastModel:"",notificationQuoteModel,merchantProfileFixtures:"",notificationGroups,window,providerModel,notificationBotModel,channelRecordsModel:'',Map,Set});vm.runInContext(source,ctx);
+ const target=await ctx.prepareEmbeddedDocument('notifications','notifications'),other=await ctx.prepareEmbeddedDocument('channels','channels');assert(target.includes(notificationQuoteModel));assert(!other.includes(notificationQuoteModel));assert(target.includes(notificationBotModel));assert(!other.includes(notificationBotModel));assert.equal(target.split('NOTIFY_MARKER').length,2);for(const match of target.matchAll(/<script(?: [^>]*)?>([\s\S]*?)<\/script>/g))assert.doesNotThrow(()=>new vm.Script(match[1]));
  });
 
 test('日终模型仅注入日终页面，原始模型与页面脚本可完整解析',async()=>{
