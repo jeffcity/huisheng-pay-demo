@@ -860,6 +860,32 @@
     .notify-modal textarea { min-height:132px; }
     @media(max-width:640px) { .notify-filters .field { min-width:100%; } }
   </style>
+  <style id="merchant-factor-review">
+    #merchantFactorName, #merchantDemoOtp, #merchantChallenge, #merchantAccountMethod,
+    #loginStep2, #loginStepBind, #businessSensitiveOtp, [data-base-manual] [name="otp"], [data-crypto-payout] [name="otp"],
+    .sidebar [data-page="access"], .sidebar [data-baseline-route="manual"], [data-open="loginModal"],
+    [data-security-action="重置 2FA"], #merchantBindingColumn {
+      outline:2px solid #d92d32; outline-offset:-2px; border-radius:7px;
+    }
+    #merchantChallenge, #merchantAccountMethod, #loginStep2, #loginStepBind { padding:12px 14px; margin:12px 0; }
+    #merchantChallenge, #merchantAccountMethod { background:#f5fafb; color:#245665; font-size:13px; line-height:1.6; }
+    #merchantChallenge p { margin:4px 0 8px; color:#526977; }
+    #merchantChallenge strong { overflow-wrap:anywhere; }
+    .merchant-challenge-body { display:flex; align-items:center; gap:14px; flex-wrap:wrap; }
+    .merchant-challenge-body > div:last-child { flex:1 1 160px; }
+    .merchant-code-image { text-align:center; font-size:13px; padding:4px; background:#fff; border-radius:6px; border:1px solid #dfe8ef; }
+    .merchant-code-image canvas { display:block; }
+    #merchantChallenge .row-actions { display:flex; flex-wrap:wrap; gap:8px; }
+    #merchantDemoOtp { padding:6px 8px; grid-template-columns:auto minmax(55px,1fr) auto auto; }
+    #merchantFactorName { color:#245665; background:#f1f8f8; padding:6px 10px; }
+    #merchantLoginActions { flex-wrap:wrap; gap:10px; justify-content:flex-end; }
+    #merchantLoginActions .btn:not(.primary) { min-width:auto; }
+    #merchantLoginBack { margin-right:auto; }
+    @media (max-width:600px) {
+      #merchantDemoOtp { grid-template-columns:auto minmax(52px,1fr) auto; }
+      #merchantLoginActions .btn:not(.primary) { width:auto; }
+    }
+  </style>
 </head>
 <body>
   <div class="app-shell">
@@ -894,7 +920,7 @@
           <label class="sr-only" for="globalSearch">全局搜索订单</label>
           <input id="globalSearch" class="global-search" type="search" placeholder="搜索商户订单号 / 平台订单号">
           <span class="env">正式环境</span>
-          <button class="btn" type="button" data-open="loginModal">登录流程</button>
+          <button class="btn" type="button" data-open="loginModal">登录流程 · <span id="merchantSessionLabel">二次验证</span></button>
           <span class="top-user-label">商户超级管理员</span>
           <div class="avatar" aria-label="当前用户：陈敏">陈</div>
         </div>
@@ -1244,6 +1270,7 @@
                 <button class="tab" type="button" role="tab" aria-selected="false" data-tab-target="roleList">角色管理</button>
               </div>
               <div class="tab-pane" id="userList">
+                <div id="merchantAccountMethod"></div>
                 <div class="filter">
                   <div class="field"><label for="userAccount">登录账号</label><input class="control" id="userAccount" placeholder="请输入账号"></div>
                   <div class="field"><label for="userName">姓名</label><input class="control" id="userName" placeholder="请输入姓名"></div>
@@ -1252,7 +1279,7 @@
                   <div class="field"><label for="userCreated">创建日期</label><input class="control" id="userCreated" type="date"></div>
                   <div class="filter-actions"><button class="btn primary" type="button" data-filter>查询</button><button class="btn" type="button" data-reset>重置</button></div>
                 </div>
-                <div class="table-wrap"><table><thead><tr><th>登录账号</th><th>姓名</th><th>角色</th><th>Google 2FA</th><th>状态</th><th>最后登录</th><th>创建时间</th><th>操作</th></tr></thead><tbody id="userTableBody">
+                <div class="table-wrap"><table><thead><tr><th>登录账号</th><th>姓名</th><th>角色</th><th id="merchantBindingColumn">绑定状态</th><th>状态</th><th>最后登录</th><th>创建时间</th><th>操作</th></tr></thead><tbody id="userTableBody">
                   <tr data-account-status="正常" data-session-version="4" data-permission-version="10" data-role-names="商户超级管理员" data-include-direct-children="true"><td class="mono">admin@xinghe</td><td>陈敏（当前账号）</td><td><div class="role-tags"><span class="tag info">商户超级管理员</span></div></td><td><span class="tag success">已绑定</span></td><td><span class="tag success">正常</span></td><td>07-17 16:20:12</td><td>07-01 09:00:00</td><td><div class="row-actions"><button class="btn link" data-detail="用户" data-id="admin@xinghe">详情</button><span class="tag info">当前超级管理员受保护</span></div></td></tr>
                   <tr data-account-status="正常" data-session-version="6" data-permission-version="6" data-role-names="商户财务|商户运营" data-include-direct-children="true"><td class="mono">finance.liu</td><td>刘晴</td><td><div class="role-tags"><span class="tag info">商户财务</span><span class="tag info">商户运营</span></div></td><td><span class="tag success">已绑定</span></td><td><span class="tag success">正常</span></td><td>07-17 09:22:31</td><td>07-02 10:18:40</td><td><div class="row-actions"><button class="btn link" data-detail="用户" data-id="finance.liu">详情</button><button class="btn link" data-user-edit="finance.liu">编辑</button></div></td></tr>
                   <tr data-account-status="正常" data-session-version="1" data-permission-version="4" data-role-names="商户运营" data-include-direct-children="false"><td class="mono">ops.zhao</td><td>赵航</td><td><div class="role-tags"><span class="tag info">商户运营</span></div></td><td><span class="tag warning">待绑定</span></td><td><span class="tag success">正常</span></td><td>-</td><td>07-17 15:10:20</td><td><div class="row-actions"><button class="btn link" data-detail="用户" data-id="ops.zhao">详情</button><button class="btn link" data-user-edit="ops.zhao">编辑</button></div></td></tr>
@@ -1333,7 +1360,7 @@
   </div>
 
   <div class="modal-backdrop" id="userCreatedModal" role="dialog" aria-modal="true" aria-labelledby="userCreatedTitle" hidden>
-    <div class="modal"><div class="modal-head"><h2 id="userCreatedTitle">用户创建完成</h2><button class="btn icon" type="button" data-close aria-label="关闭用户创建结果">×</button></div><div class="modal-body"><div class="summary-box"><div><span>登录账号</span><strong class="mono" id="createdUserAccount">-</strong></div><div><span>一次性密码</span><strong class="mono" id="createdUserPassword">-</strong></div><div><span>有效期</span><strong>24 小时</strong></div></div><div class="notice" style="margin-top:14px">一次性密码只在本步骤展示。请由创建人自行安全交付；首次登录必须修改密码并绑定 Google 2FA。</div></div><div class="modal-foot"><button class="btn" type="button" id="copyCreatedPassword">复制一次性密码</button><button class="btn primary" type="button" data-close>完成</button></div></div>
+    <div class="modal"><div class="modal-head"><h2 id="userCreatedTitle">用户创建完成</h2><button class="btn icon" type="button" data-close aria-label="关闭用户创建结果">×</button></div><div class="modal-body"><div class="summary-box"><div><span>登录账号</span><strong class="mono" id="createdUserAccount">-</strong></div><div><span>一次性密码</span><strong class="mono" id="createdUserPassword">-</strong></div><div><span>有效期</span><strong>24 小时</strong></div></div><div class="notice" style="margin-top:14px">一次性密码只在本步骤展示。请由创建人自行安全交付；首次登录必须修改密码并绑定租户指定的验证器。</div></div><div class="modal-foot"><button class="btn" type="button" id="copyCreatedPassword">复制一次性密码</button><button class="btn primary" type="button" data-close>完成</button></div></div>
   </div>
 
   <div class="modal-backdrop" id="roleConfirmModal" role="dialog" aria-modal="true" aria-labelledby="roleConfirmTitle" hidden>
@@ -1353,11 +1380,11 @@
   </div>
 
   <div class="modal-backdrop" id="exportResultModal" role="dialog" aria-modal="true" aria-labelledby="exportResultTitle" hidden>
-    <div class="modal"><div class="modal-head"><h2 id="exportResultTitle">导出任务</h2><button class="btn icon" type="button" data-close aria-label="关闭导出结果">×</button></div><div class="modal-body"><div class="summary-box"><div><span>文件编号</span><strong class="mono" id="exportFileId">-</strong></div><div><span>文件名称</span><strong id="exportFileName">-</strong></div><div><span>生成时间</span><strong id="exportCreatedAt">-</strong></div><div><span>失效时间</span><strong id="exportExpiresAt">-</strong></div><div><span>下载次数</span><strong id="exportDownloadCount">0 次</strong></div></div><div class="notice" id="exportResultScope" style="margin-top:14px">-</div><div class="notice" style="margin-top:10px">水印：星河游戏 · admin@xinghe · 生成时间。有效期内不限下载次数；密码、Google 2FA 密钥和对接密钥不会导出。</div><div class="notice" id="exportTaskHistory" style="margin-top:10px">暂无历史任务</div></div><div class="modal-foot"><button class="btn" type="button" data-close>完成</button><button class="btn" type="button" id="retryExportFile" hidden>按原范围重新生成</button><button class="btn primary" type="button" id="downloadExportFile">下载文件</button></div></div>
+    <div class="modal"><div class="modal-head"><h2 id="exportResultTitle">导出任务</h2><button class="btn icon" type="button" data-close aria-label="关闭导出结果">×</button></div><div class="modal-body"><div class="summary-box"><div><span>文件编号</span><strong class="mono" id="exportFileId">-</strong></div><div><span>文件名称</span><strong id="exportFileName">-</strong></div><div><span>生成时间</span><strong id="exportCreatedAt">-</strong></div><div><span>失效时间</span><strong id="exportExpiresAt">-</strong></div><div><span>下载次数</span><strong id="exportDownloadCount">0 次</strong></div></div><div class="notice" id="exportResultScope" style="margin-top:14px">-</div><div class="notice" style="margin-top:10px">水印：星河游戏 · admin@xinghe · 生成时间。有效期内不限下载次数；密码、验证器密钥和对接密钥不会导出。</div><div class="notice" id="exportTaskHistory" style="margin-top:10px">暂无历史任务</div></div><div class="modal-foot"><button class="btn" type="button" data-close>完成</button><button class="btn" type="button" id="retryExportFile" hidden>按原范围重新生成</button><button class="btn primary" type="button" id="downloadExportFile">下载文件</button></div></div>
   </div>
 
   <div class="modal-backdrop" id="userModal" role="dialog" aria-modal="true" aria-labelledby="userModalTitle" hidden>
-    <form class="modal" data-submit-message="用户资料已保存"><div class="modal-head"><h2 id="userModalTitle">新建商户用户</h2><button class="btn icon" type="button" data-close aria-label="关闭用户表单">×</button></div><div class="modal-body"><div class="form-grid"><div class="field"><label for="createAccount">登录账号</label><input class="control" id="createAccount" required></div><div class="field"><label for="createName">姓名</label><input class="control" id="createName" required></div><div class="field"><label for="createContact">联系方式</label><input class="control" id="createContact"></div><div class="field full"><label>角色（可多选，至少选择一个）</label><div class="role-choice-grid" id="createRoleChoices"></div><small id="merchantRoleSelectionSummary">已选 0 个角色</small></div><div class="field full"><label class="check-card" style="display:block"><span><input type="checkbox" id="createDirectChildrenScope"> <strong>直接子商户只读摘要</strong></span><p>当前商户始终可见；只有主商户且角色同时具备子商户页面权限时生效，不开放子商户业务写入。</p></label></div><div class="field full"><div class="summary-box" id="merchantEffectiveScopeSummary"><div><span>账号范围</span><strong>当前商户</strong></div><div><span>角色合并范围</span><strong>-</strong></div><div><span>最终有效范围</span><strong>-</strong></div></div></div></div><div class="notice" id="userFormNotice" style="margin-top:14px">系统生成 24 小时有效的一次性密码，由创建人自行安全交付；首次登录强制改密并绑定 Google 2FA。</div></div><div class="modal-foot"><button class="btn" type="button" data-close>取消</button><button class="btn primary" id="userSubmitButton" type="submit">创建用户</button></div></form>
+    <form class="modal" data-submit-message="用户资料已保存"><div class="modal-head"><h2 id="userModalTitle">新建商户用户</h2><button class="btn icon" type="button" data-close aria-label="关闭用户表单">×</button></div><div class="modal-body"><div class="form-grid"><div class="field"><label for="createAccount">登录账号</label><input class="control" id="createAccount" required></div><div class="field"><label for="createName">姓名</label><input class="control" id="createName" required></div><div class="field"><label for="createContact">联系方式</label><input class="control" id="createContact"></div><div class="field full"><label>角色（可多选，至少选择一个）</label><div class="role-choice-grid" id="createRoleChoices"></div><small id="merchantRoleSelectionSummary">已选 0 个角色</small></div><div class="field full"><label class="check-card" style="display:block"><span><input type="checkbox" id="createDirectChildrenScope"> <strong>直接子商户只读摘要</strong></span><p>当前商户始终可见；只有主商户且角色同时具备子商户页面权限时生效，不开放子商户业务写入。</p></label></div><div class="field full"><div class="summary-box" id="merchantEffectiveScopeSummary"><div><span>账号范围</span><strong>当前商户</strong></div><div><span>角色合并范围</span><strong>-</strong></div><div><span>最终有效范围</span><strong>-</strong></div></div></div></div><div class="notice" id="userFormNotice" style="margin-top:14px">系统生成 24 小时有效的一次性密码，由创建人自行安全交付；首次登录强制改密并绑定租户指定的验证器。</div></div><div class="modal-foot"><button class="btn" type="button" data-close>取消</button><button class="btn primary" id="userSubmitButton" type="submit">创建用户</button></div></form>
   </div>
 
   <div class="modal-backdrop" id="roleModal" role="dialog" aria-modal="true" aria-labelledby="roleModalTitle" hidden>
@@ -1389,7 +1416,7 @@
       <button class="merchant-domain-review-option" type="button" data-merchant-review-domain="merchant-ops.hs-sea-pay.com">已停用</button>
       <button class="merchant-domain-review-option" type="button" data-merchant-review-domain="unknown.example">未登记 / 已解绑</button>
     </div>
-    <small>账号 admin@xinghe · 密码 merchant-demo · 2FA 382641</small>
+    <small>密码 merchant-demo · <span id="merchantReviewOtp"></span></small>
   </aside>
 
   <div class="modal-backdrop login-gate" id="loginModal" role="dialog" aria-modal="true" aria-labelledby="loginTitle" data-static="true" hidden>
@@ -1398,20 +1425,20 @@
       <aside class="merchant-auth-aside">
         <div>
           <div class="merchant-auth-lockup"><div class="logo" aria-hidden="true">HS</div><div><strong>汇盛支付</strong><span id="merchantAuthDomain">tenant-001.merchant.hs-pay.com</span></div></div>
-          <div class="merchant-auth-value"><h1>安全进入当前租户的商户后台</h1><p>访问域名先识别当前租户。账号、密码与 Google 2FA 将在该租户范围内继续识别具体商户。</p></div>
+          <div class="merchant-auth-value"><h1>安全进入当前租户的商户后台</h1><p>访问域名先识别当前租户。验证方式跟随所属租户，每个商户账号单独绑定自己的验证器。</p></div>
           <div class="merchant-auth-trust"><div><strong>租户内商户隔离</strong><span>当前租户下全部商户共用入口域名，登录账号必须唯一对应一个商户。</span></div><div><strong>登录安全审计</strong><span>认证结果与阻断原因写入安全审计，敏感原因不向登录者暴露。</span></div></div>
         </div>
         <div class="merchant-auth-foot">请确认浏览器地址与平台提供的商户后台入口一致。</div>
       </aside>
       <div class="merchant-auth-main"><div class="modal-body">
         <div class="login-brand"><div class="logo" aria-hidden="true">HS</div><h2 id="loginTitle">汇盛东南亚商户后台</h2><p id="merchantLoginDomainContext">tenant-001.merchant.hs-pay.com · 登录后识别所属商户</p></div>
-        <div class="login-security-points" aria-label="登录安全说明"><span>当前租户</span><span>账号识别商户</span><span>Google 2FA</span></div>
+        <div class="login-security-points" aria-label="登录安全说明"><span>当前租户</span><span>账号识别商户</span><span id="merchantFactorName"></span></div>
         <section class="demo-credential-card" aria-labelledby="demoCredentialTitle">
           <div class="demo-credential-head"><div><strong id="demoCredentialTitle">Demo 测试账号</strong><small>可直接填入或复制，两个商户共用当前租户域名</small></div><button class="demo-credential-action" type="button" data-demo-copy-all>复制全部</button></div>
           <div class="demo-credential-list">
             <div class="demo-credential-row"><span>星河游戏</span><code>admin@xinghe / merchant-demo</code><button class="demo-credential-action primary" type="button" data-demo-fill="admin@xinghe">填入</button><button class="demo-credential-action" type="button" data-demo-copy="admin@xinghe / merchant-demo" data-demo-copy-label="星河游戏账号">复制</button></div>
             <div class="demo-credential-row"><span>东盛电商</span><code>admin@dongsheng / merchant-demo</code><button class="demo-credential-action primary" type="button" data-demo-fill="admin@dongsheng">填入</button><button class="demo-credential-action" type="button" data-demo-copy="admin@dongsheng / merchant-demo" data-demo-copy-label="东盛电商账号">复制</button></div>
-            <div class="demo-credential-row"><span>Google 2FA</span><code>382641</code><button class="demo-credential-action primary" type="button" data-demo-fill-otp="382641">填入</button><button class="demo-credential-action" type="button" data-demo-copy="382641" data-demo-copy-label="Google 2FA">复制</button></div>
+            <div class="demo-credential-row" id="merchantDemoOtp"><span></span><code></code><button class="demo-credential-action primary" type="button" data-demo-fill-otp>填入</button><button class="demo-credential-action" type="button" data-demo-copy data-demo-copy-label>复制</button></div>
           </div>
         </section>
         <div class="login-review-panel" aria-label="登录状态核对">
@@ -1429,7 +1456,7 @@
             <button class="login-scenario-button" type="button" data-login-scenario="access-only">仅账号权限</button>
             <button class="login-scenario-button" type="button" data-login-scenario="first-bind">首次绑定</button>
           </div>
-          <p class="login-review-hint" id="loginScenarioHint">核对账号、密码和 Google 2FA 正常通过后的首页去向。</p>
+          <p class="login-review-hint" id="loginScenarioHint">核对账号、密码和租户指定的二次验证通过后的首页去向。</p>
         </div>
         <p class="login-step-label" id="loginStepLabel">步骤 1 / 2 · 验证账号和密码</p>
         <div id="loginStep1" class="form-grid">
@@ -1438,18 +1465,19 @@
           <label class="full"><input type="checkbox" id="rememberMerchantAccount" checked> 记住当前账号，不保存密码、不跳过 2FA</label>
           <div class="login-error full" id="loginCredentialError" role="alert" hidden>账号或密码不正确，请检查后重试。</div>
         </div>
+        <div id="merchantChallenge" aria-live="polite" hidden></div>
         <div id="loginStep2" hidden>
           <div class="field"><label for="loginOtp">Google 2FA 验证码</label><input class="control" id="loginOtp" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="请输入 6 位验证码"></div>
-          <p class="muted">首版不提供恢复码或自助账号恢复。</p>
+          <p class="muted">请使用当前账号绑定的验证器。</p>
           <div class="login-error" id="loginOtpError" role="alert" hidden>验证码不正确或已过期，请重新输入。</div>
         </div>
         <div id="loginStepBind" hidden>
           <div class="field"><label for="loginBindOtp">新验证器验证码</label><input class="control" id="loginBindOtp" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="请输入新验证器的 6 位验证码"></div>
-          <p class="muted">绑定成功后仍由当前最新权限事实决定登录目标。</p>
+          <p class="muted">验证通过后即可完成绑定。</p>
           <div class="login-error" id="loginBindError" role="alert" hidden>请输入完整的 6 位绑定验证码。</div>
         </div>
       </div>
-      <div class="modal-foot"><button class="btn primary" type="submit" id="loginNext">继续</button></div></div>
+      <div class="modal-foot" id="merchantLoginActions"><button type="button" class="btn" id="merchantLoginBack" hidden>返回登录</button><button type="button" class="btn link" id="merchantShieldExpire" hidden>模拟超时</button><button class="btn primary" type="submit" id="loginNext">继续</button></div></div>
       </div>
       <div id="merchantDomainUnavailable" hidden>
         <div class="modal-body">
@@ -2655,7 +2683,6 @@
     let editingUserRow = null;
     let generatedSequence = 40;
     let currentAccountPassword = 'merchant-demo';
-    let currentOtpCode = '382641';
     let loginRequired = false;
     let activeReconDate = null;
     const merchantExportTasks = new Map();
@@ -2770,7 +2797,7 @@
       document.getElementById('securityActionLabel').textContent = label;
       const impacts = {
         '重置密码': '确认后全部旧会话立即失效，生成 24 小时有效的一次性密码，仅展示一次；下次登录必须修改密码。账号状态、角色和数据范围保持不变。',
-        '重置 2FA': '确认后全部旧会话立即失效，2FA 状态变为待重新绑定；下次登录须绑定新的 Google 2FA。账号状态、角色和数据范围保持不变。',
+        '重置 2FA': `该账号将立即下线，下次登录须重新绑定${merchantMethod()}。其他账号及租户验证方式保持不变。`,
         '锁定': '确认后账号锁定，全部旧会话立即失效。',
         '停用': '确认后账号停用，全部旧会话立即失效。',
         '启用': '只恢复后续登录资格，不恢复旧会话。',
@@ -3065,7 +3092,7 @@
       section.id = 'businessSensitiveAccess';
       section.className = 'notice';
       section.style.marginTop = '14px';
-      section.innerHTML = `<div style="width:100%"><strong>完整敏感资料</strong><p id="businessSensitiveStatus" style="margin:6px 0">详情默认脱敏。</p><div class="row-actions" id="businessSensitiveActions"><input class="control" id="businessSensitiveOtp" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="输入 6 位 Google 2FA" aria-label="完整敏感资料 Google 2FA"><button class="btn" type="button" id="businessSensitiveReveal">验证并临时查看</button></div><small>只作用于当前详情和最终数据范围；关闭详情后恢复脱敏。审计不记录完整值，秘密字段永不展示或导出。</small></div>`;
+      section.innerHTML = `<div style="width:100%"><strong>完整敏感资料</strong><p id="businessSensitiveStatus" style="margin:6px 0">详情默认脱敏。</p><div class="row-actions" id="businessSensitiveActions"><input class="control" id="businessSensitiveOtp" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="请输入 6 位验证码" aria-label="完整敏感资料验证码"><button class="btn" type="button" id="businessSensitiveReveal">验证并临时查看</button></div><small>只作用于当前详情和最终数据范围；关闭详情后恢复脱敏。审计不记录完整值，秘密字段永不展示或导出。</small></div>`;
       document.querySelector('#businessDetailModal .modal-body > .grid')?.insertAdjacentElement('afterend', section);
       document.getElementById('businessSensitiveReveal').addEventListener('click', () => {
         const status = document.getElementById('businessSensitiveStatus');
@@ -3078,11 +3105,11 @@
           showToast('当前账号没有完整敏感资料权限');
           return;
         }
-        if (!/^\d{6}$/.test(otp.value) || otp.value !== currentOtpCode) {
+        if (!merchantVerify(otp.value)) {
           otp.value = '';
-          status.textContent = 'Google 2FA 验证失败，当前详情继续保持脱敏。';
+          status.textContent = `${merchantMethod()} 验证失败，当前详情继续保持脱敏。`;
           otp.focus();
-          showToast('Google 2FA 验证失败，敏感资料未显示');
+          showToast(`${merchantMethod()} 验证失败，敏感资料未显示`);
           return;
         }
         const record = businessRecords[activeBusinessDetailId];
@@ -3093,7 +3120,7 @@
         otp.disabled = true;
         reveal.disabled = true;
         reveal.textContent = '当前详情已临时显示';
-        status.textContent = 'Google 2FA 已通过；只临时显示当前详情，关闭或切换对象后恢复脱敏。';
+        status.textContent = `${merchantMethod()} 已通过。只临时显示当前详情，关闭或切换对象后恢复脱敏。`;
         recordMerchantFact({ title: '完整敏感资料已临时查看', object: activeBusinessDetailId, status: '当前详情 · 最终数据范围 · 审计不含完整值', target: 'access', action: '查看完整敏感资料' });
       });
       return section;
@@ -3121,7 +3148,7 @@
       if (otp) { otp.value = ''; otp.disabled = false; }
       if (reveal) { reveal.disabled = false; reveal.textContent = '验证并临时查看'; }
       if (actions) actions.hidden = !access;
-      if (status) status.textContent = access ? '权限已更新；当前详情已恢复脱敏，重新完成 Google 2FA 后才临时显示。' : '当前账号没有完整敏感资料权限，详情与导出保持脱敏。';
+      if (status) status.textContent = access ? `权限已更新。当前详情已恢复脱敏，重新完成 ${merchantMethod()} 后才临时显示。` : '当前账号没有完整敏感资料权限，详情与导出保持脱敏。';
       return access;
     }
 
@@ -3138,11 +3165,13 @@
       const otp = document.getElementById('businessSensitiveOtp');
       const reveal = document.getElementById('businessSensitiveReveal');
       otp.value = '';
+      otp.placeholder = merchantCodeLabel(merchantSession) + '（演示 ' + merchantSession.code + '）';
+      otp.setAttribute('aria-label', '完整敏感资料 ' + merchantCodeLabel(merchantSession));
       otp.disabled = false;
       reveal.disabled = false;
       reveal.textContent = '验证并临时查看';
       actions.hidden = !access.sensitive;
-      status.textContent = access.sensitive ? '当前账号具备完整敏感资料权限；完成本次 Google 2FA 后才临时显示。' : '当前账号没有完整敏感资料权限，详情与导出保持脱敏。';
+      status.textContent = access.sensitive ? `当前账号具备完整敏感资料权限。完成本次 ${merchantMethod()} 后才临时显示。` : '当前账号没有完整敏感资料权限，详情与导出保持脱敏。';
     }
 
     function prepareBusinessDetail(id) {
@@ -3552,7 +3581,7 @@
           <label class="check-card">
             <input type="checkbox" data-merchant-permission-code="merchant.sensitive.view" data-permission-label="完整敏感资料" ${selected.has('merchant.sensitive.view') ? 'checked' : ''}>
             <strong>完整敏感资料</strong>
-            <p>只作用于当前有权页面和最终数据范围；页面要求时仍需 Google 2FA</p>
+            <p>只作用于当前有权页面和最终数据范围；页面要求时仍需 ${merchantMethod()}</p>
             <small class="mono">merchant.sensitive.view</small>
           </label>
           <div class="merchant-permission-actions"><span class="muted">密码、一次性密码、2FA、密钥、令牌和凭证文件永不展示或导出。</span></div>
@@ -3565,7 +3594,7 @@
       if (!preview) return;
       const sensitive = selected.includes('merchant.sensitive.view');
       const exportCount = selected.filter(code => code.endsWith('.export')).length;
-      preview.textContent = `敏感资料预览：银行账号 6222 **** **** 5208；${sensitive ? '具备完整敏感资料权限，页面要求时仍需 Google 2FA 后才临时显示完整值' : '页面保持脱敏'}；${exportCount ? `已授权 ${exportCount} 项页面导出，仍需同时具备对应页面访问权限` : '没有页面导出动作'}。秘密字段和凭证文件永不展示或导出。`;
+      preview.textContent = `敏感资料预览：银行账号 6222 **** **** 5208；${sensitive ? `具备完整敏感资料权限，页面要求时仍需 ${merchantMethod()} 后才临时显示完整值` : '页面保持脱敏'}；${exportCount ? `已授权 ${exportCount} 项页面导出，仍需同时具备对应页面访问权限` : '没有页面导出动作'}。秘密字段和凭证文件永不展示或导出。`;
     }
 
     function merchantRoleByName(name) {
@@ -3614,11 +3643,11 @@
     function merchantLatestPermissionFact(account) {
       const normalized = String(account || '').trim();
       const row = currentMerchantUserRow(normalized);
-      if (row) {
+      if (row && normalized !== 'admin@dongsheng') {
         const status = row.dataset.accountStatus || row.cells[4]?.textContent.trim();
         const roleNames = merchantUserRoleNames(row);
         const permissionCodes = status === '正常' ? [...currentMerchantPermissionCodes(normalized)] : [];
-        const base = { account: normalized, name: row.cells[1]?.textContent.replace('（当前账号）', '').trim() || normalized, tenantId: 'HS-TEN-001', tenantName: '汇盛东南亚', merchantId: 'MCH-2031', merchantName: '星河游戏', accountStatus: status === '正常' ? 'active' : status === '锁定' ? 'locked' : 'disabled', tenantStatus: 'active', merchantStatus: 'active', roleNames, permissionCodes, dataScope: { scopeCode: 'merchant.current', merchantId: 'MCH-2031', includeDirectChildren: merchantUserEffectiveDirectChildren(row, roleNames) }, dataAccess: merchantUserDataAccess(roleNames), permissionVersion: Number(row.dataset.permissionVersion || 0), sessionVersion: Number(row.dataset.sessionVersion || 0), factStatus: status === '正常' ? 'current' : 'expired', expiresAt: null };
+        const base = { account: normalized, name: row.cells[1]?.textContent.replace('（当前账号）', '').trim() || normalized, tenantId: 'HS-TEN-001', tenantName: '汇盛东南亚', merchantId: userListOwner, merchantName: userListOwner === 'MCH-2031' ? '星河游戏' : '东盛电商', accountStatus: status === '正常' ? 'active' : status === '锁定' ? 'locked' : 'disabled', tenantStatus: 'active', merchantStatus: 'active', roleNames, permissionCodes, dataScope: { scopeCode: 'merchant.current', merchantId: userListOwner, includeDirectChildren: merchantUserEffectiveDirectChildren(row, roleNames) }, dataAccess: merchantUserDataAccess(roleNames), permissionVersion: Number(row.dataset.permissionVersion || 0), sessionVersion: Number(row.dataset.sessionVersion || 0), factStatus: status === '正常' ? 'current' : 'expired', expiresAt: null };
         const override = merchantReviewMode ? merchantReviewPermissionFactOverrides.get(normalized) : null;
         return override ? { ...base, ...override, dataScope: { ...base.dataScope, ...(override.dataScope || {}) } } : base;
       }
@@ -3669,6 +3698,7 @@
     }
 
     function clearCurrentMerchantAccount() {
+      merchantSession = null;
       currentMerchantAccount = { account: '', name: '未登录', authenticated: false, tenantId: '', tenantName: '', merchantId: '', merchantName: '', accountStatus: 'unknown', tenantStatus: 'unknown', merchantStatus: 'unknown', roleNames: [], permissions: new Set(), permissionCodes: new Set(), dataScope: null, dataAccess: { sensitive: false, export: false, exportActionCount: 0 }, permissionVersion: 0, sessionVersion: 0 };
     }
 
@@ -3691,8 +3721,16 @@
       return document.querySelector('[data-page-view]:not([hidden])')?.dataset.pageView || '';
     }
 
+    function verifyMerchantSession() {
+      if (loginRequired || !currentMerchantAccount.authenticated) return false;
+      if (merchantSessionValid()) return true;
+      enforceMerchantLoginGate();
+      merchantRestart('验证方式或绑定已变更，请重新登录。');
+      return false;
+    }
+
     function authorizeMerchantPageTarget(name) {
-      if (loginRequired || !currentMerchantAccount.authenticated) return { ok: false, route: { reason: 'login-required' } };
+      if (!verifyMerchantSession()) return { ok: false, route: { reason: 'login-required' } };
       const fact = merchantLatestPermissionFact(currentMerchantAccount.account);
       const route = resolveMerchantLoginRoute(fact);
       if (!route.ok) return { ok: false, route };
@@ -3713,6 +3751,7 @@
       const identity = document.getElementById('currentMerchantIdentity');
       if (identity) identity.innerHTML = `<strong>当前商户</strong>${escapeHtml(fact.merchantName)} · ${escapeHtml(fact.merchantId)}<br>所属租户：${escapeHtml(fact.tenantId)} ${escapeHtml(fact.tenantName)}`;
       loginRequired = false;
+      syncMerchantBindings(fact);
       closeModal(loginModal, true);
       publishMerchantAuthenticationState(true);
       const applied = activatePage(route.targetPage);
@@ -3727,7 +3766,7 @@
 
     function merchantAuthorizeCurrentOperation(code, { pageId = activeMerchantPageId(), requireSensitive = false, expectedScope = null, handleFailure = false } = {}) {
       if (!code) return { ok: true, reason: 'no-permission-required' };
-      if (loginRequired || !currentMerchantAccount.authenticated) return { ok: false, reason: 'login-required' };
+      if (!verifyMerchantSession()) return { ok: false, reason: 'login-required' };
       const fact = merchantLatestPermissionFact(currentMerchantAccount.account);
       const route = resolveMerchantLoginRoute(fact);
       if (!route.ok) {
@@ -3835,7 +3874,7 @@
         },
         sensitiveAccess,
         fieldPolicy: sensitiveAccess ? '完整业务字段（绝密字段永久排除）' : '页面相同脱敏值',
-        permanentlyExcluded: ['password', 'one_time_password', 'google_2fa', 'secret', 'token', 'raw_evidence_file']
+        permanentlyExcluded: ['password', 'one_time_password', 'google_2fa', 'shield_otp', 'secret', 'token', 'raw_evidence_file']
       };
     }
 
@@ -4003,7 +4042,7 @@
         ? `退款事实修订 ${task.factRevision}；数据截止 ${task.cutoffAt}；当前商户全部申请 ${refundAggregateSnapshot.applicationCount}，待租户审核 ${refundAggregateSnapshot.pendingTenantReviewCount || 0}，已撤回 ${refundAggregateSnapshot.merchantWithdrawnCount || 0}；本文件退款明细 ${task.fileDefinitionSnapshot.refundRowCount || 0} 条；商户钱包退款出账 ${refundAggregateSnapshot.merchantWalletDebitCount} 笔 / ${formatMoney(refundAggregateSnapshot.merchantWalletDebitAmountMinor / 100)}；商户退款费不收取；通知已送达 ${refundAggregateSnapshot.notification.deliveredCount} / 应通知 ${refundAggregateSnapshot.notification.expectedCount}。`
         : '';
       const sensitiveResult = task.securitySnapshot.sensitiveAccess ? '完整敏感资料权限生成' : '页面相同脱敏值生成';
-      setText('exportResultScope', `${task.scope} · ${task.content} · ${task.format}；${refundSnapshot}已保存创建时筛选、权限版本 P${task.securitySnapshot.permissionVersion}、商户范围和字段策略：${task.securitySnapshot.fieldPolicy}。本任务按${sensitiveResult}；下载不读取新页面状态。密码、Google 2FA、对接密钥和令牌等秘密字段及凭证文件永不导出。`);
+      setText('exportResultScope', `${task.scope} · ${task.content} · ${task.format}；${refundSnapshot}已保存创建时筛选、权限版本 P${task.securitySnapshot.permissionVersion}、商户范围和字段策略：${task.securitySnapshot.fieldPolicy}。本任务按${sensitiveResult}；下载不读取新页面状态。密码、验证码、验证器密钥、对接密钥和令牌等秘密字段及凭证文件永不导出。`);
       const download = document.getElementById('downloadExportFile');
       const retry = document.getElementById('retryExportFile');
       if (download) download.hidden = task.status !== '已完成';
@@ -4467,6 +4506,9 @@
         context.textContent = '';
       }
       if (button.dataset.open === 'loginModal') {
+        merchantFactors.logout(currentMerchantAccount.tenantId);
+        merchantSession = null;
+        publishMerchantAuthenticationState(false);
         loginRequired = true;
         resetLoginFlow(false);
       }
@@ -4974,7 +5016,7 @@
         document.getElementById('createdUserPassword').textContent = password;
         document.getElementById('userCreatedTitle').textContent = '用户创建完成';
         const createdScope = merchantUserEffectiveScopeSummary(createdRow, selectedRoles);
-        document.querySelector('#userCreatedModal .notice').textContent = `一次性密码只在本步骤展示。账号已绑定 ${selectedRoles.length} 个启用角色；${createdScope}；首次登录必须修改密码并绑定 Google 2FA。`;
+        document.querySelector('#userCreatedModal .notice').textContent = `一次性密码只在本步骤展示。账号已绑定 ${selectedRoles.length} 个启用角色；${createdScope}；首次登录必须修改密码并绑定${merchantMethod()}。`;
         recordMerchantFact({ title: '商户用户已创建', object: account, status: `${selectedRoles.length} 个角色 · ${createdScope} · 权限版本 P1`, target: 'access', action: '创建用户' });
         closeModal(form.closest('.modal-backdrop'));
         activatePage('access');
@@ -5360,7 +5402,10 @@
       if (action === '停用') { securityTargetRow.dataset.accountStatus = '停用'; securityTargetRow.cells[4].innerHTML = '<span class="tag neutral">停用</span>'; sessionVersion += 1; }
       if (action === '锁定') { securityTargetRow.dataset.accountStatus = '锁定'; securityTargetRow.cells[4].innerHTML = '<span class="tag danger">锁定</span>'; sessionVersion += 1; }
       if (action === '启用' || action === '解锁') { securityTargetRow.dataset.accountStatus = '正常'; securityTargetRow.cells[4].innerHTML = '<span class="tag success">正常</span>'; }
-      if (action === '重置 2FA') { securityTargetRow.cells[3].innerHTML = '<span class="tag warning">待重新绑定</span>'; sessionVersion += 1; }
+      if (action === '重置 2FA') {
+        if (!verifyMerchantSession()) return;
+        merchantFactors.reset(currentMerchantAccount.tenantId, currentMerchantAccount.merchantId, account);
+        securityTargetRow.cells[3].innerHTML = '<span class="tag warning">待重新绑定</span>'; sessionVersion += 1; }
       if (action === '重置密码' || action === '强制下线') sessionVersion += 1;
       securityTargetRow.dataset.sessionVersion = String(sessionVersion);
       refreshAllMerchantUserActions();
@@ -5412,7 +5457,209 @@
     ]);
     const resolvedMerchantDomain = merchantDomainCatalog.get(requestedMerchantDomain) || null;
     let activeLoginScenario = 'success';
-    let pendingMerchantLoginAccount = '';
+    const merchantFactors = window.top.HSTenantMfa.merchant;
+    let merchantChallenge = null, merchantTimer, merchantCredentialTimer;
+    let merchantSession = null;
+    const merchantCodeLabel = state => state.method === 'shield' ? '安全盾临时码' : 'Google 验证码';
+    const merchantMethod = () => merchantSession?.label || window.top.HSTenantMfa.get(resolvedMerchantDomain.tenantId).label;
+    const merchantVerify = value => merchantSessionValid() && value === merchantSession.code;
+
+    function merchantSessionValid() {
+      const session = merchantSession;
+      return !!session && session.tenantId === currentMerchantAccount.tenantId &&
+        session.merchantId === currentMerchantAccount.merchantId && session.account === currentMerchantAccount.account &&
+        merchantFactors.canOperate(session.tenantId, session.merchantId, session.account, session.revision);
+    }
+
+    function readMerchantFactor(fact) {
+      return {tenantId:fact.tenantId, ...merchantFactors.get(fact.tenantId, fact.merchantId, fact.account, fact.account !== 'ops.zhao')};
+    }
+
+    // 选择测试账号仅切换演示资料。域名决定租户，验证方式不允许商户自行更改。
+    function syncMerchantPreview() {
+      if (resolvedMerchantDomain?.status !== '可用') return;
+      const account = document.getElementById('loginAccount').value.trim();
+      const preview = merchantReviewPermissionFacts.get(account);
+      const state = merchantChallenge || readMerchantFactor({
+        account:account || 'admin@xinghe', tenantId:resolvedMerchantDomain.tenantId,
+        merchantId:preview?.tenantId === resolvedMerchantDomain.tenantId ? preview.merchantId : 'MCH-2031'
+      });
+      document.getElementById('merchantFactorName').textContent = '跟随租户 · ' + state.label;
+      const card = document.getElementById('merchantDemoOtp');
+      card.querySelector('span').textContent = merchantCodeLabel(state);
+      card.querySelector('code').textContent = state.code;
+      card.querySelector('[data-demo-fill-otp]').dataset.demoFillOtp = state.code;
+      const copy = card.querySelector('[data-demo-copy]');
+      copy.dataset.demoCopy = state.code;
+      copy.dataset.demoCopyLabel = merchantCodeLabel(state);
+      document.getElementById('merchantReviewOtp').textContent = merchantCodeLabel(state) + ' ' + state.code;
+    }
+    document.getElementById('loginAccount').addEventListener('input', syncMerchantPreview);
+
+    // 两个演示商户各自保留账号行，重新登录另一商户时不沿用前一商户的绑定和操作对象。
+    const merchantUserLists = new Map();
+    let userListOwner = 'MCH-2031';
+    function setMerchantUserScope(merchantId) {
+      if (merchantId === userListOwner) return;
+      const table = document.getElementById('userTableBody');
+      merchantUserLists.set(userListOwner, [...table.rows]);
+      if (!merchantUserLists.has(merchantId)) {
+        const admin = merchantUserLists.get('MCH-2031').find(row => row.cells[0].textContent.trim() === 'admin@xinghe').cloneNode(true);
+        admin.cells[0].textContent = 'admin@dongsheng';
+        admin.cells[1].textContent = '东盛管理员（当前账号）';
+        merchantUserLists.set(merchantId,[admin]);
+      }
+      userListOwner = merchantId;
+      table.replaceChildren(...merchantUserLists.get(merchantId));
+      document.getElementById('userCount').textContent = '共 ' + table.rows.length + ' 个用户';
+      securityTargetRow = editingUserRow = null;
+    }
+
+    function syncMerchantBindings(fact) {
+      document.getElementById('merchantAccountMethod').textContent = '验证方式 · ' + merchantSession.label + '（跟随所属租户）';
+      document.getElementById('merchantSessionLabel').textContent = merchantSession.label;
+      for (const row of document.querySelectorAll('#userTableBody tr')) {
+        const login = row.cells[0].textContent.trim();
+        const initial = row.cells[3].textContent.trim() === '已绑定';
+        const state = merchantFactors.get(fact.tenantId, fact.merchantId, login, initial);
+        row.cells[3].innerHTML = state.bound ? '<span class="tag success">已绑定</span>'
+          : '<span class="tag warning">' + (state.revision ? '待重新绑定' : '待绑定') + '</span>';
+      }
+      refreshAllMerchantUserActions();
+    }
+
+    function merchantAttemptCurrent() {
+      const a = merchantChallenge;
+      if (!a || a.account !== document.getElementById('loginAccount').value.trim() ||
+          a.tenantId !== resolvedMerchantDomain?.tenantId) return false;
+      const fact = merchantLatestPermissionFact(a.account);
+      const now = readMerchantFactor(fact);
+      return fact.tenantId === a.tenantId && fact.merchantId === a.merchantId &&
+        now.revision === a.revision && now.method === a.method && now.bound === a.bound;
+    }
+
+    function merchantRestart(message) {
+      resetLoginFlow(false);
+      loginCredentialError.textContent = message;
+      loginCredentialError.hidden = false;
+      document.getElementById('loginPassword').focus();
+    }
+
+    function merchantFactorStage(stage) {
+      clearTimeout(merchantTimer);
+      const a = merchantChallenge;
+      const shield = a.method === 'shield';
+      const blocked = stage === 'expired' || stage === 'rejected';
+      const code = stage === 'code', bind = stage === 'bind';
+      a.stage = stage;
+      if (blocked) document.getElementById('loginOtp').value = '';
+      loginStep = code ? 2 : bind ? 3 : 4;
+      document.getElementById('loginStep1').hidden = true;
+      document.getElementById('loginStep2').hidden = !code;
+      document.getElementById('loginStepBind').hidden = !bind;
+      const heading = {
+        scan:'绑定安全盾', app:'在安全盾 App 中确认', expired:'验证已超时', rejected:'已拒绝登录',
+        code:merchantCodeLabel(a), bind:(a.revision ? '重新绑定' : '绑定') + ' Google 验证器'
+      }[stage];
+      const hint = {
+        scan:'使用安全盾 App 扫码，核对商户和登录账号后继续。',
+        app:'请在安全盾 App 中允许本次登录。非本人操作请拒绝。',
+        expired:'原请求已失效，请重新发起验证。', rejected:'本次登录已终止，未保存新的绑定。',
+        code:shield ? 'App 已允许本次登录。请输入同一账号的六位临时码。' : '请输入 Google 验证器中的六位验证码。',
+        bind:'在 Google 验证器中添加当前账号，再输入六位验证码。'
+      }[stage];
+      document.getElementById('loginStepLabel').textContent = '步骤 2 / 2 · ' + heading;
+      const panel = document.getElementById('merchantChallenge');
+      panel.hidden = false;
+      const button = (id,text,primary=false) => `<button id="merchantShield${id}" class="btn${primary?' primary':''}" type="button">${text}</button>`;
+      const actions = stage === 'scan' ? button('Scan','模拟扫码绑定',true)
+        : stage === 'app' ? button('Allow','模拟允许',true)+button('Reject','模拟拒绝')
+        : blocked ? button('Retry','重新验证',true) : '';
+      panel.innerHTML = `<div class="merchant-challenge-body">
+        ${bind || stage==='scan' ? '<div class="merchant-code-image"><canvas width="108" height="108" aria-label="模拟绑定二维码"></canvas><small>模拟二维码</small></div>' : ''}
+        <div><strong>${escapeHtml(a.account)}</strong><p role="status">${hint}</p>
+        ${actions ? '<div class="row-actions">'+actions+'</div>' : ''}
+        </div></div>`;
+      if (bind || stage==='scan') {
+        const ctx = panel.querySelector('canvas').getContext('2d');
+        ctx.fillStyle = '#173b47';
+        for(let y=0;y<25;y++) for(let x=0;x<25;x++) {
+          const i=Math.min(x,24-x), j=Math.min(y,24-y);
+          const corner=i<8 && j<8 && (x<8 || y<8);
+          const edge=Math.min(i,j,6-i,6-j);
+          if (corner ? edge===0 || edge>=2 : Math.random()>.53) ctx.fillRect(4*x+4,4*y+4,4,4);
+        }
+      }
+      loginNext.hidden = !code && !bind;
+      loginNext.textContent = a.bound ? '验证并登录' : '确认绑定并登录';
+      document.getElementById('merchantLoginBack').hidden = false;
+      document.getElementById('merchantShieldExpire').hidden = blocked || !shield;
+      document.querySelector('#loginStep2 label').textContent = merchantCodeLabel(a);
+      document.querySelector('[data-demo-fill-otp]').disabled = !code && !bind;
+      loginBindError.hidden = loginOtpError.hidden = true;
+      if (shield && !blocked) {
+        a.deadline = Date.now() + 120000;
+        merchantTimer = setTimeout(() => merchantFactorStage('expired'),120000);
+      }
+      if (bind || code) document.getElementById(bind?'loginBindOtp':'loginOtp').focus();
+      else panel.querySelector('button')?.focus();
+    }
+
+    function startMerchantFactor() {
+      const a = merchantChallenge;
+      syncMerchantPreview();
+      merchantFactorStage(a.method === 'shield' ? (a.bound ? 'app' : 'scan') : (a.bound ? 'code' : 'bind'));
+    }
+
+    document.getElementById('merchantLoginBack').onclick = () => resetLoginFlow(false);
+    document.getElementById('merchantShieldExpire').onclick = () => merchantFactorStage('expired');
+    document.getElementById('merchantChallenge').addEventListener('click',event => {
+      const id = event.target.closest('button')?.id;
+      if (!id) return;
+      if (!merchantAttemptCurrent()) return merchantRestart('账号或验证方式已变更，请重新登录。');
+      if (id === 'merchantShieldRetry') return startMerchantFactor();
+      if (Date.now() >= merchantChallenge.deadline) return merchantFactorStage('expired');
+      if (id === 'merchantShieldScan') merchantFactorStage('app');
+      if (id === 'merchantShieldAllow') merchantFactorStage('code');
+      if (id === 'merchantShieldReject') merchantFactorStage('rejected');
+    });
+
+    function finishMerchantVerification() {
+      if (![2,3].includes(loginStep)) return;
+      if (!merchantAttemptCurrent()) return merchantRestart('账号或验证方式已变更，请重新登录。');
+      const a = merchantChallenge;
+      if (a.method === 'shield' && Date.now() >= a.deadline) return merchantFactorStage('expired');
+      const input = document.getElementById(loginStep === 3 ? 'loginBindOtp' : 'loginOtp');
+      const error = loginStep === 3 ? loginBindError : loginOtpError;
+      const entered = input.value.trim();
+      input.value = '';
+      if (entered !== a.code) {
+        error.textContent = merchantCodeLabel(a) + '不正确或已过期，请重新输入。';
+        error.hidden = false;
+        window.HSFormFeedback?.report(error.textContent,input,error);
+        return;
+      }
+      const fact = merchantLatestPermissionFact(a.account);
+      const route = resolveMerchantLoginRoute(fact);
+      if (['account-unavailable','tenant-unavailable','merchant-unavailable'].includes(route.reason))
+        return merchantRestart('当前登录不可用，请联系商户管理员处理。');
+      if (!merchantFactors.complete(a.tenantId,a.merchantId,a.account,a.revision,route.ok))
+        return merchantRestart('验证已失效，请重新登录。');
+      clearTimeout(merchantTimer);
+      merchantSession = route.ok ? a : null;
+      const result = completeMerchantLoginFromLatestFact(a.account,a.bound ? 'login':'first-bind');
+      if (!result.ok) {
+        error.textContent = '认证已完成，当前账号没有可访问页面，请联系商户管理员。';
+        error.hidden = false;
+        loginNext.disabled = true;
+        loginNext.textContent = '无可访问页面';
+        return;
+      }
+      showToast(a.label + (a.bound?'验证成功':'已绑定') + '，已进入' + pageNames[result.targetPage]);
+      resetLoginFlow(false);
+    }
+
+
     document.body.classList.toggle('review-mode', merchantReviewMode);
 
     function publishMerchantAuthenticationState(authenticated) {
@@ -5456,7 +5703,7 @@
           label: '正常登录',
           account: 'admin@xinghe',
           password: currentAccountPassword,
-          hint: '核对账号、密码和 Google 2FA 正常通过后的首页去向。',
+          hint: '核对账号、密码和租户指定的二次验证通过后的首页去向。',
           tone: 'info'
         },
         'same-tenant-merchant': {
@@ -5477,7 +5724,7 @@
           label: '账号状态拦截',
           account: 'blocked@xinghe',
           password: 'merchant-demo',
-          hint: '账号停用或锁定时使用安全中性提示，不进入 Google 2FA。',
+          hint: '账号停用或锁定时使用安全中性提示，不进入二次验证。',
           tone: 'danger',
           blocked: true
         },
@@ -5545,7 +5792,16 @@
       document.getElementById('loginPassword').value = '';
       document.getElementById('loginOtp').value = '';
       document.getElementById('loginBindOtp').value = '';
-      pendingMerchantLoginAccount = '';
+      clearTimeout(merchantCredentialTimer);
+      clearTimeout(merchantTimer);
+      merchantChallenge = null;
+      document.getElementById('merchantChallenge').replaceChildren();
+      document.getElementById('merchantChallenge').hidden = true;
+      document.getElementById('merchantLoginBack').hidden = true;
+      document.getElementById('merchantShieldExpire').hidden = true;
+      loginNext.hidden = false;
+      document.querySelector('[data-demo-fill-otp]').disabled = false;
+      syncMerchantPreview();
       if (resolvedMerchantDomain?.status === '可用') setMerchantDomainAvailability(true, resolvedMerchantDomain);
     }
 
@@ -5557,6 +5813,7 @@
       setMerchantDomainAvailability(!scenario.domainBlocked, scenario.domainBlocked ? null : (resolvedMerchantDomain || merchantDomainCatalog.get('tenant-001.merchant.hs-pay.com')));
       document.getElementById('loginAccount').value = scenario.account;
       document.getElementById('loginPassword').value = scenario.password;
+      syncMerchantPreview();
       document.getElementById('loginScenarioTag').textContent = scenario.label;
       document.getElementById('loginScenarioTag').className = `tag ${scenario.tone}`;
       document.getElementById('loginScenarioHint').textContent = scenario.hint;
@@ -5578,7 +5835,10 @@
     });
 
     document.querySelector('[data-demo-copy-all]')?.addEventListener('click', async () => {
-      const copied = await copyText('星河游戏：admin@xinghe / merchant-demo\n东盛电商：admin@dongsheng / merchant-demo\nGoogle 2FA：382641');
+      const copied = await copyText(['admin@xinghe','admin@dongsheng'].map(login => {
+        const state = merchantFactors.get(resolvedMerchantDomain.tenantId,login === 'admin@xinghe' ? 'MCH-2031':'MCH-1188',login);
+        return `${login} / merchant-demo · ${merchantCodeLabel(state)} ${state.code}`;
+      }).join('\n'));
       showToast(copied ? 'Demo 账号与 2FA 已全部复制' : '复制失败，请手动复制当前可见凭据');
     });
 
@@ -5593,6 +5853,7 @@
           document.getElementById('loginPassword').value = 'merchant-demo';
           document.getElementById('loginAccount').focus();
         }
+        syncMerchantPreview();
         showToast(`${account === 'admin@dongsheng' ? '东盛电商' : '星河游戏'} Demo 账号已填入`);
       });
     });
@@ -5602,7 +5863,7 @@
       document.getElementById('loginBindOtp').value = event.currentTarget.dataset.demoFillOtp;
       if (loginStep === 2) document.getElementById('loginOtp').focus();
       if (loginStep === 3) document.getElementById('loginBindOtp').focus();
-      showToast('Google 2FA Demo 验证码已填入');
+      showToast('演示验证码已填入');
     });
 
     document.getElementById('loginForm').addEventListener('submit', event => {
@@ -5620,10 +5881,13 @@
         }
         loginNext.disabled = true;
         loginNext.textContent = '校验中…';
-        setTimeout(() => {
+        clearTimeout(merchantCredentialTimer);
+        merchantCredentialTimer = setTimeout(() => {
+          if (account !== document.getElementById('loginAccount').value.trim()) return resetLoginFlow(false);
           loginNext.disabled = false;
           loginNext.textContent = '继续';
           const scenario = getLoginScenario(activeLoginScenario);
+          setMerchantUserScope(account === 'admin@dongsheng' ? 'MCH-1188' : 'MCH-2031');
           const fact = merchantLatestPermissionFact(account);
           const expectedPassword = account === 'admin@xinghe' ? currentAccountPassword : merchantDemoPasswords.get(account);
           const credentialsMatch = Boolean(expectedPassword) && passwordInput.value === expectedPassword && fact.tenantId === resolvedMerchantDomain?.tenantId;
@@ -5643,61 +5907,12 @@
             return;
           }
           passwordInput.value = '';
-          pendingMerchantLoginAccount = account;
+          merchantChallenge = readMerchantFactor(fact);
           document.getElementById('loginTitle').textContent = `${fact.merchantName}商户后台`;
           document.getElementById('merchantLoginDomainContext').textContent = `${requestedMerchantDomain} · 已识别 ${fact.merchantName}`;
-          loginStep = scenario.firstBind ? 3 : 2;
-          document.getElementById('loginStep1').hidden = true;
-          document.getElementById('loginStep2').hidden = scenario.firstBind === true;
-          document.getElementById('loginStepBind').hidden = scenario.firstBind !== true;
-          document.getElementById('loginStepLabel').textContent = scenario.firstBind ? '步骤 2 / 2 · 绑定 Google 2FA' : '步骤 2 / 2 · 验证 Google 2FA';
-          loginNext.textContent = scenario.firstBind ? '确认绑定并登录' : '验证并登录';
-          document.getElementById(scenario.firstBind ? 'loginBindOtp' : 'loginOtp').focus();
+          startMerchantFactor();
         }, 320);
-      } else if (loginStep === 3) {
-        const bindInput = document.getElementById('loginBindOtp');
-        loginBindError.hidden = true;
-        if (!/^\d{6}$/.test(bindInput.value)) {
-          loginBindError.textContent = '请输入新验证器生成的完整 6 位验证码。';
-          loginBindError.hidden = false;
-          bindInput.value = '';
-          window.HSFormFeedback?.report(loginBindError.textContent, bindInput, loginBindError);
-          return;
-        }
-        bindInput.value = '';
-        const row = currentMerchantUserRow(pendingMerchantLoginAccount);
-        if (row) row.cells[3].innerHTML = '<span class="tag success">已绑定</span>';
-        const route = completeMerchantLoginFromLatestFact(pendingMerchantLoginAccount, 'first-bind');
-        if (!route.ok) {
-          loginBindError.textContent = '绑定已完成，但当前账号没有可访问页面，请联系商户管理员。';
-          loginBindError.hidden = false;
-          loginNext.disabled = true;
-          loginNext.textContent = '无可访问页面';
-          return;
-        }
-        showToast(`Google 2FA 已绑定，已按最新权限进入${pageNames[route.targetPage]}`);
-        resetLoginFlow(false);
-      } else {
-        const otpInput = document.getElementById('loginOtp');
-        loginOtpError.hidden = true;
-        if (!/^\d{6}$/.test(otpInput.value) || otpInput.value !== currentOtpCode) {
-          loginOtpError.textContent = /^\d{6}$/.test(otpInput.value) ? '验证码不正确或已过期，请重新输入。' : '请输入完整的 6 位 Google 2FA 验证码。';
-          loginOtpError.hidden = false;
-          otpInput.value = '';
-          window.HSFormFeedback?.report(loginOtpError.textContent, otpInput, loginOtpError);
-          return;
-        }
-        otpInput.value = '';
-        const route = completeMerchantLoginFromLatestFact(pendingMerchantLoginAccount, 'login');
-        if (!route.ok) {
-          loginNext.disabled = true;
-          loginNext.textContent = '无可访问页面';
-          window.HSFormFeedback?.report(loginOtpError.textContent, otpInput, loginOtpError);
-          return;
-        }
-        showToast(route.targetPage === 'home' ? 'Google 2FA 验证成功，已进入商户首页' : `Google 2FA 验证成功，已按最新权限进入${pageNames[route.targetPage]}`);
-        resetLoginFlow(false);
-      }
+      } else finishMerchantVerification();
     });
 
     document.addEventListener('keydown', event => {
@@ -6476,20 +6691,12 @@
   .sidebar .nav-label { display:block; padding:8px 12px; color:var(--merchant-muted); font-size:11px; }
   .sidebar .nav-list { display:grid; gap:2px; width:auto; margin:0 0 12px; }
   .sidebar .nav-item { display:flex; align-items:center; justify-content:flex-start; width:100%; min-width:0; min-height:38px; height:auto; gap:10px; padding:8px 12px; border:0; border-radius:7px!important; color:#445b66; font-size:13px; line-height:20px; }
-  .merchant-review-note {display:block; font-size:11px; line-height:15px; color:#a2252b;}
-  .base-table th.account-fee-heading { outline:2px solid #d92d32; outline-offset:-2px; }
-  .nav-item.active .merchant-review-note {color:#fff;}
-  .sidebar .nav-item.review-marked { position:relative; }
-  .sidebar .nav-item.review-marked::after {
-    content:''; position:absolute; inset:0; border:2px solid #d92d32; border-radius:inherit; pointer-events:none;
-  }
   .sidebar .nav-item span { display:block; }
   .sidebar .nav-icon { display:block; flex:0 0 18px; width:18px; height:18px; margin:0; stroke:currentColor; fill:none; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round; }
   .sidebar .nav-item:hover { color:var(--merchant-ink); background:var(--merchant-hover); }
   .sidebar .nav-item.active { color:#fff; background:var(--merchant-active); font-weight:500; }
   .sidebar .base-group { margin:7px 0; }
   .sidebar .base-group summary { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:8px 12px; color:var(--merchant-muted); font-size:12px; line-height:20px; border-radius:7px; transition:background-color .16s ease-out; }
-  .sidebar .base-group:not([open]):has(.review-marked) > summary { outline:2px solid #d92d32; outline-offset:-2px; }
   .sidebar .base-group summary:hover { color:var(--merchant-ink); background:var(--merchant-hover); }
   .sidebar .base-group summary::after { content:''; width:6px; height:6px; flex:0 0 6px; margin:0 3px 3px 0; border-right:1px solid currentColor; border-bottom:1px solid currentColor; transform:rotate(45deg); transition:transform .16s ease-out; }
   .sidebar .base-group[open] summary::after { transform:rotate(225deg); margin-top:4px; }
@@ -6516,9 +6723,6 @@
   .base-muted { color:var(--merchant-muted); }
   .base-summary b { color:var(--merchant-accent); }
   .base-tabs button { color:var(--merchant-muted); }
-  [data-record-currencies] [data-base-tab="USDT"] {
-    outline:2px solid #d92d32; outline-offset:-2px; padding-inline:8px;
-  }
   .base-tabs button[aria-selected=true] { color:var(--merchant-accent); border-bottom-color:var(--merchant-accent); }
   .base-scroll tr:hover td { background:#f4f8f9; }
   .base-scroll th,.base-scroll td { color:#445b66; }
@@ -6573,6 +6777,44 @@
     .home-overview-heading h1 { font-size:21px; }
     .baseline-root { gap:18px; }
   }
+  /* 代付额度与本次评审标记 */
+  .merchant-quota { display:grid; gap:10px; font-size:13px; }
+  .merchant-quota h2 { font-size:16px; margin:0; }
+  .merchant-quota .base-scroll table { width:100%; min-width:540px; font-variant-numeric:tabular-nums; }
+  .merchant-quota .base-scroll :is(th,td):not(:first-child) { text-align:right; }
+  .merchant-quota .base-scroll td:last-child { color:var(--merchant-accent); font-weight:650; }
+  .merchant-reserve { font-size:13px; display:flex; flex-wrap:wrap; column-gap:24px; row-gap:10px; padding:14px; background:#f5faf8; align-items:center; margin:12px 0; }
+  .merchant-reserve strong { display:block; font-size:16px; margin-top:4px; font-variant-numeric:tabular-nums; }
+  .merchant-reserve .insufficient { color:#b42318; }
+  .merchant-reserve small { flex-basis:100%; font-size:12px; }
+  .merchant-crypto-demo .base-filter { margin:14px 0; }
+  .merchant-crypto-demo label { display:grid; gap:7px; }
+  .merchant-crypto-demo summary { cursor:pointer; font-weight:600; }
+  .merchant-crypto-demo .base-feedback { overflow-wrap:anywhere; }
+  .merchant-hold-review, .sidebar .base-group:has([data-baseline-route="payout"],[data-baseline-route="accountPayout"],[data-baseline-route="dailyPayout"]) > summary,
+  .sidebar [data-baseline-route]:is([data-baseline-route="home"],[data-baseline-route="payout"],[data-baseline-route="cryptoPayout"],[data-baseline-route="manual"],[data-baseline-route="accountPayout"],[data-baseline-route="dailyPayout"]),
+  .base-visited [data-baseline-route]:is([data-baseline-route="home"],[data-baseline-route="payout"],[data-baseline-route="cryptoPayout"],[data-baseline-route="manual"],[data-baseline-route="accountPayout"],[data-baseline-route="dailyPayout"]) {
+    outline:2px solid #16a34a; outline-offset:-2px; border-radius:7px;
+  }
+  :is(.sidebar,.base-visited) :is([data-baseline-route="manual"],[data-baseline-route="cryptoPayout"]),
+  .sidebar .base-group:has([data-baseline-route="manual"]) > summary {
+    box-shadow:inset 0 0 0 3px #fff,inset 0 0 0 5px #d92d32;
+  }
+  .merchant-hold-review:focus-visible { outline-offset:2px; }
+  .home-quick-links :is([data-baseline-route="payout"],[data-baseline-route="dailyPayout"]),
+  [data-base-manual] .base-feedback:not(:empty),
+  [data-base-filter]:has(.merchant-hold-review) :is([data-base-export],select[name="protocol"],input[name="min"],input[name="max"]) {
+    box-shadow:inset 0 0 0 2px #16a34a; border-radius:6px;
+  }
+  [data-base-manual] .base-feedback:not(:empty) { padding:9px 12px; }
+  .base-table .hold-column {
+    box-shadow:var(--hold-left,inset 0 0 transparent),var(--hold-right,inset 0 0 transparent),var(--hold-edge,inset 0 0 transparent);
+    background-color:#f2fbf6;
+  }
+  .base-table .hold-column:not(.hold-column + .hold-column) {--hold-left:inset 2px 0 #16a34a}
+  .base-table .hold-column:not(:has(+ .hold-column)) {--hold-right:inset -2px 0 #16a34a}
+  .base-table th.hold-column {--hold-edge:inset 0 2px #16a34a;color:#176445}
+  .base-table tr:last-child td.hold-column {--hold-edge:inset 0 -2px #16a34a}
 </style>
 
 <script>
@@ -6598,15 +6840,7 @@
     const key=id==='home'?'home':id==='integration'?'integration':id.startsWith('daily')?'report':/^(account|prepay|fee)|serviceFee|withdrawal/.test(id)?'wallet':'order';
     return `<svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="${merchantNavPaths[key]}"/></svg>`;
   };
-  const reviewNotes = {
-    cryptoCollect: '本次新增 · 虚拟币代收',
-    accountCollect: '本次新增 · USDT 代收记录',
-    accountPayout: '本次新增 · USDT 代付记录',
-    dailyCollect: '本次新增 · USDT 代收日终',
-    dailyPayout: '本次新增 · USDT 代付日终',
-    withdrawal: '本次 USDT 代收范围'
-  };
-  const nav = id => `<button type="button" class="nav-item${reviewNotes[id] ? ' review-marked' : ''}" data-page="${routes[id][1]}" data-baseline-route="${id}">${merchantNavIcon(id)}<span>${routes[id][0]}${reviewNotes[id] ? `<small class="merchant-review-note">${reviewNotes[id]}</small>` : ''}</span></button>`;
+  const nav = id => `<button type="button" class="nav-item" data-page="${routes[id][1]}" data-baseline-route="${id}">${merchantNavIcon(id)}<span>${routes[id][0]}</span></button>`;
   const groups = [['订单管理',['collect','payout','cryptoCollect','cryptoPayout','manual']],['账户记录',['accountCollect','accountPayout']],['预付记录',['prepayCollect','prepayPayout','serviceFee','feeRecharge','feeFlow']],['日终统计',['dailyCollect','dailyPayout']]];
   const firstNav = document.querySelector('.sidebar .nav-list');
   firstNav.innerHTML = nav('home') + groups.map(([label,ids]) => `<details class="base-group" open><summary>${label}</summary>${ids.map(nav).join('')}</details>`).join('') + nav('withdrawal') + nav('integration');
@@ -6625,6 +6859,21 @@
   function tabs(values,selected,kind='currency') { return `<div class="base-tabs" role="tablist">${values.map(([value,label])=>`<button type="button" role="tab" aria-selected="${value===selected}" data-base-tab="${value}" data-base-kind="${kind}">${label}</button>`).join('')}</div>`; }
   function metric(label,value,note='') { return `<div class="base-card base-metric"><span>${label}</span><strong>${value}</strong><small class="base-muted">${note||'演示账户 · 非实时资金'}</small></div>`; }
   const merchantHomeDemoDate = '2026-11-02';
+  const holdModel = globalThis.top?.HSPayoutFreeze;
+  function merchantBalance(currency) {
+    const {tenantId,merchantId}=currentMerchantAccount;
+    return merchantId && holdModel?.balance(tenantId,merchantId,currency);
+  }
+  function merchantQuota() {
+    if (!holdModel || !currentMerchantAccount.merchantId) return '';
+    const rows=holdModel.currencies.map(currency=>{
+      const {remaining,frozen,available}=merchantBalance(currency);
+      return `<tr><td>${currency}</td>${[remaining,frozen,available].map(value=>`<td>${holdModel.money(value,currency)}</td>`).join('')}</tr>`;
+    }).join('');
+    return `<section class="base-card merchant-quota merchant-hold-review"><h2>当前代付额度</h2>
+      <div class="base-scroll"><table><thead><tr><th>币种</th><th>剩余预付</th><th>冻结额度</th><th>可用额度</th></tr></thead><tbody>${rows}</tbody></table></div>
+      <span class="base-muted">可用额度 = 剩余预付 − 冻结额度。处理中订单占用本金和手续费，各币种独立计算，不随统计日期变化。</span></section>`;
+  }
   // Amounts are integer cents. These fixtures belong only to the home preview.
   const merchantHomeSamples = {
     '2026-11-02': {
@@ -6649,7 +6898,7 @@
     if(!merchantHomeDateValid(date)||!['collect','payout'].includes(business)) return null;
     const row=merchantHomeSamples[date]?.[business];
     const data=row?{...row}:{paid:0,paidCount:0,rejected:0,rejectedCount:0,pending:0,pendingCount:0,reversed:0,reversedCount:0,fee:0,singleFee:0};
-    return {...data,total:data.paid+data.rejected+data.pending+data.reversed,totalCount:data.paidCount+data.rejectedCount+data.pendingCount+data.reversedCount,available:business==='collect'?92314050:57139000,hasSample:!!row};
+    return {...data,total:data.paid+data.rejected+data.pending+data.reversed,totalCount:data.paidCount+data.rejectedCount+data.pendingCount+data.reversedCount,available:business==='collect'?92314050:(merchantBalance('CNY')?.remaining ?? 57139000),hasSample:!!row};
   }
   function homeStatCard(label,value,{kind='',help=''}={}) {
     return `<div class="home-stat ${kind}"><span${help?` title="${esc(help)}"`:''}>${esc(label)}</span><strong>${esc(value)}</strong></div>`;
@@ -6662,7 +6911,7 @@
     const cards=[
       homeStatCard('手续费（元）',money(data.fee),{help:'所选日期的手续费合计，单费另列。'}),
       homeStatCard('单费（元）',money(data.singleFee),{help:'所选日期按笔收取的固定费用合计。'}),
-      homeStatCard(isCollect?'当前代收余额（元）':'当前剩余预付（元）',money(data.available),{kind:'balance',help:'当前可用金额，不随统计日期变化。'}),
+      homeStatCard(isCollect?'当前代收余额（元）':'当前剩余预付（元）',money(data.available),{kind:isCollect?'balance':'balance merchant-hold-review',help:isCollect?'当前可用金额，不随统计日期变化。':'剩余预付含在途冻结，实际可用额度见上方当前代付额度。'}),
       homeStatCard('总订单金额（元）',money(data.total)),
       homeStatCard(done+'金额（元）',money(data.paid),{kind:'success'}),
       homeStatCard('总订单数（笔）',count(data.totalCount)),
@@ -6680,7 +6929,7 @@
     const sample=!!merchantHomeSamples[date];
     return `<section class="home-overview-heading"><div><h1>数据概览</h1><p>${esc(currentMerchantAccount.merchantName||'当前商户')} · CNY 代收与代付</p></div><span class="home-demo-label">模拟数据</span></section>
       <section class="base-card home-query"><form data-home-query data-required-permission="merchant.dashboard.query"><label for="merchantHomeDate">统计日期</label><input class="control" id="merchantHomeDate" name="date" type="date" value="${esc(date)}" max="${merchantHomeDemoDate}" required><button class="btn primary" type="submit" data-required-permission="merchant.dashboard.query" ${allowed?'':'disabled'}>查询</button><span class="home-query-note">UTC+8 · 余额显示当前值，其余指标按日统计</span></form><p class="home-query-feedback" role="status" aria-live="polite">${sample?'示例日期：2026-10-31 至 2026-11-02':'所选日期暂无业务记录，交易指标显示为 0。'}</p></section>
-      ${homeBusinessPreview('collect',date)}${homeBusinessPreview('payout',date)}
+      ${merchantQuota()}${homeBusinessPreview('collect',date)}${homeBusinessPreview('payout',date)}
       <section class="base-card home-quick-links"><h2 class="base-title">快捷入口</h2><div class="base-quick">${['collect','payout','prepayCollect','prepayPayout','dailyCollect','dailyPayout'].map(id=>routeButton(id)).join('')}</div></section>`;
   }
   function queryMerchantHome(form) {
@@ -6694,10 +6943,10 @@
   const accountCols = ['序号','平台订单号','商户订单号','币种','类型','账变前余额','变动金额','手续费','账变后余额','变动时间','备注'];
   const dailyCols = ['日期','总订单数','成功订单数','未支付订单数','订单总金额','订单成功金额','订单未付总额','手续费总额','成功率'];
   const schemas = {
-    collect:orderCols, payout:['平台订单号','商户订单号','姓名','银行卡号','订单金额','交易金额','状态','提交时间','结束时间'],
+    collect:orderCols, payout:['平台订单号','商户订单号','订单金额','手续费','冻结金额','冻结状态','状态','姓名','卡号 / 账号','交易金额','提交时间','结束时间'],
     cryptoCollect:['通道订单号 / 商户订单号','商户名 / 商户号','类型','交易金额','币种','服务费','汇率','浮动费率','浮动金额','协议类型','到账金额','收款钱包地址','付款地址','Hash','支付状态','通知状态','支付时间','回调时间','驳回描述','IP','提交时间'],
-    cryptoPayout:['平台订单号 / 商户订单号','商户ID / 商户名称','类型','交易金额','汇率 / 浮动金额','到账金额','币种 / 协议','服务费','收款钱包地址','支付状态','通知状态','时间','IP'],
-    accountCollect:accountCols, accountPayout:accountCols,
+    cryptoPayout:['平台订单号 / 商户订单号','冻结金额','冻结状态','商户ID / 商户名称','类型','交易金额','汇率 / 浮动金额','到账金额','币种 / 协议','服务费','收款钱包地址','支付状态','通知状态','时间','IP'],
+    accountCollect:accountCols, accountPayout:['序号','平台订单号','商户订单号','币种','类型','变动金额','冻结前','冻结后','可用额度变动前','可用额度变动后','手续费','变动前代付额度（跑量）','变动后代付额度（跑量）','变动时间','备注'],
     prepayCollect:['序号','平台订单号','商户订单号','币种','类型','原金额','变动金额','变动后金额','变动时间','备注'],
     prepayPayout:['序号','平台订单号','商户订单号','币种','类型','原金额','变动金额','变动后金额','变动时间','备注'],
     serviceFee:['序号','流水号','类型','金额(记账币)','扣前余额(USDT)','扣后余额','发生时间','备注'],
@@ -6705,14 +6954,54 @@
     dailyCollect:dailyCols, dailyPayout:dailyCols,
     withdrawal:['序号','单号','提现金额','手续费','审核图片','到账金额','币种','收款钱包地址','协议类型','状态','备注','操作备注','提交时间','操作时间','操作人']
   };
-  function initial(id) { return {currency:id==='accountCollect'?'USDT':'CNY',pool:'main',query:{},page:1,size:10,date:merchantHomeDemoDate}; }
+  function initial(id) { return {currency:id==='accountCollect'||id==='cryptoPayout'?'USDT':'CNY',pool:'main',query:{},page:1,size:10,date:merchantHomeDemoDate}; }
   // 演示账变的实记手续费，按原始十进制文本展示和导出。
   const accountFeeSamples = {
     CNY: ['0.30', '0.45', '0.60', '0.75', '0.90'],
     USDT: ['0.031320000000', '0.217500000000', '0.060900000000', '0.869910000000', '0.434970000000']
   };
   const usdtCollectChanges = [10.40, 72.28, 20.23, 289.10, 144.55];
+  const holdList = id=>['payout','cryptoPayout','accountPayout'].includes(id);
+  function merchantPayoutRows(id,currency) {
+    const {tenantId,merchantId}=currentMerchantAccount;
+    const fmt=value=>holdModel.money(value,currency);
+    if(id==='accountPayout') return holdModel.ledger(tenantId,merchantId,currency).map((row,index)=>({
+      cells:[index+1,row.orderId,row.merchantOrder,currency,row.type,(row.change>0?'+':'')+fmt(row.change),fmt(row.frozenBefore),fmt(row.frozenAfter),fmt(row.availableBefore),fmt(row.availableAfter),fmt(row.fee),fmt(row.before),fmt(row.after),row.at,row.remark],
+      type:row.type,currency,date:row.at.slice(0,10)
+    }));
+    return holdModel.orders(tenantId,merchantId,currency).map(order=>{
+      const paid=order.status==='已打款';
+      const masked=order.account && order.account!=='—' ? ('•••• '+String(order.account).slice(-4)) : '—';
+      const protocol=order.protocol || (currency==='TRX'?'TRON':'TRC20');
+      const cells=id==='payout'?
+        [order.id,order.merchantOrder,fmt(order.amount),fmt(order.fee),fmt(order.held),order.freezeStatus,order.status,order.payee||'—',masked,fmt(paid?order.amount:0),order.at,order.end||'—']:
+        [order.id+' / '+order.merchantOrder,fmt(order.held),order.freezeStatus,merchantId+' / '+order.merchant,'代付',fmt(order.amount),'—',fmt(paid?order.amount:0),currency+' / '+protocol,fmt(order.fee),masked,order.status,paid?'通知成功':'待通知',order.at,'—'];
+      return {cells,currency,protocol,notification:paid?'通知成功':'待通知',status:order.status,freezeStatus:order.freezeStatus,
+        date:order.at.slice(0,10),completed:order.end?.slice(0,10),units:order.amount,fee:order.fee,held:order.held,
+        amount:order.amount/(currency==='CNY'?100:1000000)};
+    });
+  }
+  function payoutDailyRows(currency) {
+    const groups=new Map();
+    const {tenantId,merchantId}=currentMerchantAccount;
+    const fmt=value=>holdModel.money(value,currency);
+    for(const o of holdModel.orders(tenantId,merchantId,currency)){
+      const day=o.at.slice(0,10);
+      const totals=groups.get(day)||{count:0,paid:0,amount:0,settled:0,fees:0};
+      totals.count++;
+      totals.amount+=o.amount;
+      if(o.status==='已打款') {
+        totals.paid++;
+        totals.settled+=o.amount;
+        totals.fees+=o.fee;
+      }
+      groups.set(day,totals);
+    }
+    return [...groups].map(([date,g])=>({date,currency,cells:[date,g.count,g.paid,g.count-g.paid,
+      fmt(g.amount),fmt(g.settled),fmt(g.amount-g.settled),fmt(g.fees),(g.paid*100/g.count).toFixed(2)+'%']}));
+  }
   function sampleRows(id,s) {
+    if(holdList(id)) return merchantPayoutRows(id,s.currency);
     if(id==='cryptoCollect' && s.pool==='self') return [];
     const daily=id.startsWith('daily'), crypto=id.startsWith('crypto'), account=id.startsWith('account'), prepay=id.startsWith('prepay');
     const samples = Array.from({length:23},(_,i)=>{
@@ -6751,6 +7040,11 @@
       if(id==='feeFlow') Object.assign(map,{'关联订单':`DEMO-FEE-${i+1}`,'汇率快照':'7.0000（演示）','操作后余额':'1,400.00','关联对象':'DEMO-001','类型':'手续费充值'});
       return {cells:schemas[id].map(key=>String(map[key]??'—')),date,status,amount,channel:'演示通道 A',currency:map['币种'],notification:map['通知状态'],type:map['类型']};
     });
+    if (id==='dailyPayout') {
+      const demoDays=payoutDailyRows(s.currency);
+      const history=s.currency==='TRX'?[]:samples.filter(r=>!demoDays.some(d=>d.date===r.date));
+      return [...demoDays,...history].sort((a,b)=>b.date.localeCompare(a.date));
+    }
     if (id !== 'cryptoCollect') return samples;
     const orders = window.top.HSUsdtOrders?.list(currentMerchantAccount.tenantId) || [];
     const own = orders.filter(o=>o.merchantNo===currentMerchantAccount.merchantId).map(o=>{
@@ -6762,38 +7056,52 @@
   function selectFilter(name,values) { return `<select name="${name}" aria-label="${values[0]}">${values.map((v,i)=>`<option value="${i?v:''}">${v}</option>`).join('')}</select>`; }
   function filters(id,s) {
     const daily=id.startsWith('daily'), crypto=id.startsWith('crypto'), money=id.startsWith('account')||id.startsWith('prepay')||id==='serviceFee'||id==='feeFlow';
+    const holdFilter=id==='accountPayout' ? selectFilter('type',['全部类型','代付冻结','代付解冻','代付','后台调整','结算','订单冲销'])
+      : selectFilter('status',['全部状态','处理中','已打款','已驳回']) + selectFilter('freezeStatus',['冻结状态','已冻结','已解冻','已扣款']);
+    const amountStep=id==='cryptoPayout'?'step="0.000001"':'';
     const text=(name,label)=>`<input name="${name}" aria-label="${label}" placeholder="${label}" autocomplete="off">`;
-    return `<form class="base-filter" data-base-filter>${daily?'<label>统计时间 <input type="month" name="month" aria-label="统计时间" value="2026-09"></label>':`${text('platform',id==='serviceFee'?'流水号':'平台订单号')}${id==='serviceFee'?'':text('merchant','商户订单号')}${selectFilter(money?'type':'status',money?['全部类型','订单入账','预付充值','服务费扣款']:['全部状态','成功','处理中','失败',...(id==='cryptoCollect'?['待支付']:[])])}${id==='collect'?selectFilter('channel',['全部通道','演示通道 A','演示通道 B']):''}${crypto?selectFilter('notification',['通知状态','通知成功','待通知'])+selectFilter('protocol',['协议类型','TRC20','ERC20']):''}<input type="date" name="start" aria-label="创建起始时间"><input type="date" name="end" aria-label="创建结束时间">${id==='collect'||id==='payout'?'<input type="date" name="completedStart" aria-label="完成起始时间"><input type="date" name="completedEnd" aria-label="完成结束时间">':''}${crypto?'<input name="min" type="number" min="0" placeholder="最小金额" aria-label="最小金额"><input name="max" type="number" min="0" placeholder="最大金额" aria-label="最大金额">':''}`}
+    return `<form class="base-filter" data-base-filter>${daily?'<label>统计时间 <input type="month" name="month" aria-label="统计时间" value="'+(id==='dailyPayout'?'':'2026-09')+'"></label>':`${text('platform',id==='serviceFee'?'流水号':'平台订单号')}${id==='serviceFee'?'':text('merchant','商户订单号')}${holdList(id)?`<span class="base-actions merchant-hold-review" style="padding:5px">${holdFilter}</span>`:selectFilter(money?'type':'status',money?['全部类型','订单入账','预付充值','服务费扣款']:['全部状态','成功','处理中','失败',...(id==='cryptoCollect'?['待支付']:[])])}${id==='collect'?selectFilter('channel',['全部通道','演示通道 A','演示通道 B']):''}${crypto?selectFilter('notification',['通知状态','通知成功','待通知'])+selectFilter('protocol',id==='cryptoPayout'&&s.currency==='TRX'?['协议类型','TRON']:['协议类型','TRC20','ERC20']):''}<input type="date" name="start" aria-label="创建起始时间"><input type="date" name="end" aria-label="创建结束时间">${id==='collect'||id==='payout'?'<input type="date" name="completedStart" aria-label="完成起始时间"><input type="date" name="completedEnd" aria-label="完成结束时间">':''}${crypto?`<input name="min" type="number" min="0" ${amountStep} placeholder="最小金额" aria-label="最小金额"><input name="max" type="number" min="0" ${amountStep} placeholder="最大金额" aria-label="最大金额">`:''}`}
       <div class="base-actions"><button class="btn primary" type="submit">${crypto?'查询':'搜索'}</button><button class="btn" type="reset">重置</button>${!daily?'<button class="btn" type="button" data-base-export>导出</button>':''}</div></form>`;
   }
   function filteredRows(id,s) {
     return sampleRows(id,s).filter(row=>{
       const q=s.query, text=row.cells.join(' ').toLowerCase();
+      const completed=id==='payout'?row.completed:row.status==='成功'?row.date:null;
       return (!q.platform||text.includes(q.platform.toLowerCase())) && (!q.merchant||text.includes(q.merchant.toLowerCase()))
         && (!q.currency||q.currency===row.currency) && (!q.status||q.status===row.status) && (!q.type||q.type===row.type)
         && (!q.channel||q.channel===row.channel) && (!q.notification||q.notification===row.notification) && (!q.protocol||q.protocol===(row.protocol||'TRC20'))
         && (!q.start||row.date>=q.start) && (!q.end||row.date<=q.end)
-        && (!q.completedStart||row.status==='成功'&&row.date>=q.completedStart) && (!q.completedEnd||row.status==='成功'&&row.date<=q.completedEnd)
+        && (!q.completedStart||completed&&completed>=q.completedStart) && (!q.completedEnd||completed&&completed<=q.completedEnd) && (!q.freezeStatus||q.freezeStatus===row.freezeStatus)
         && (!q.month||row.date.startsWith(q.month)) && (!q.min||row.amount>=Number(q.min)) && (!q.max||row.amount<=Number(q.max));
     });
   }
   function summary(id,rows) {
     if(!['collect','payout','cryptoCollect','cryptoPayout'].includes(id)) return '';
+    if(holdList(id)) {
+      const currency=state[id].currency;
+      const total=(list,key)=>holdModel.money(list.reduce((sum,row)=>sum+row[key],0),currency);
+      const done=rows.filter(row=>row.status==='已打款');
+      const pairs=[['订单金额',total(rows,'units')],['订单量',rows.length],['成交金额',total(done,'units')],['成功订单量',done.length],['商户手续费',total(done,'fee')],['当前冻结金额',total(rows,'held')],['成功率',rows.length?(done.length/rows.length*100).toFixed(2)+'%':'0.00%']];
+      return `<div class="base-card base-summary merchant-hold-review">${pairs.map(([key,val])=>`<span>${key}<b>${val}</b></span>`).join('')}<span class="base-muted">${currency} · 冻结金额含手续费，未计入成交</span></div>`;
+    }
     const total=rows.reduce((a,r)=>a+r.amount,0), success=rows.filter(r=>r.status==='成功'), amount=success.reduce((a,r)=>a+r.amount,0);
     const pairs=[['总金额',total.toFixed(2)],['订单量',rows.length],['成交金额',amount.toFixed(2)],['成功订单量',success.length],['商户服务费',(success.length*2).toFixed(2)],['商户代理费','0.00'],['通道服务费',(success.length*.8).toFixed(2)],['通道代理费','0.00'],['平台利润',(success.length*1.2).toFixed(2)],['成功率',rows.length?(success.length/rows.length*100).toFixed(2)+'%':'0.00%']];
     return `<div class="base-card base-summary">${pairs.map(([key,val])=>`<span>${key}<b>${val}</b></span>`).join('')}</div>`;
   }
   function table(id,s) {
+    const columnMark=label=>holdList(id) && (/冻结|可用额度|手续费|服务费/.test(label) ||
+      (id==='accountPayout' && ['类型','变动金额'].includes(label))) ? ' class="hold-column"' : '';
     const rows=filteredRows(id,s), pages=Math.max(1,Math.ceil(rows.length/s.size)); s.page=Math.min(s.page,pages);
-    const feeNote = id.startsWith('account') ? '<small class="merchant-review-note">本次新增 · 手续费单独列示，并随当前筛选结果导出</small>' : '';
-    return `${summary(id,rows)}<section class="base-card base-table"><div class="base-table-toolbar"><strong>${routes[id][0]}${id.startsWith('account')||id.startsWith('daily')?' · '+s.currency:''}${feeNote}</strong><div class="base-actions"><span class="base-muted">固定演示数据</span><button class="btn" data-base-refresh type="button">刷新</button></div></div><div class="base-scroll" tabindex="0" aria-label="${routes[id][0]}数据表，可横向滚动"><table><thead><tr>${schemas[id].map(c=>`<th scope="col"${feeNote && c === '手续费' ? ' class="account-fee-heading"' : ''}>${c}</th>`).join('')}</tr></thead><tbody>${rows.length?rows.slice((s.page-1)*s.size,s.page*s.size).map(row=>`<tr>${row.cells.map(c=>`<td>${esc(c)}</td>`).join('')}</tr>`).join(''):`<tr><td colspan="${schemas[id].length}" class="base-empty">${id==='cryptoCollect'&&s.pool==='self'?'暂无自有地址订单':'暂无匹配数据'}</td></tr>`}</tbody></table></div><div class="base-pagination"><span>共 ${rows.length} 条</span><select data-base-size aria-label="每页条数">${[10,20,50].map(n=>`<option value="${n}" ${s.size===n?'selected':''}>${n} 条/页</option>`).join('')}</select><button class="btn" type="button" data-base-page="${s.page-1}" ${s.page===1?'disabled':''} aria-label="上一页">‹</button><span>${s.page} / ${pages}</span><button class="btn" type="button" data-base-page="${s.page+1}" ${s.page===pages?'disabled':''} aria-label="下一页">›</button></div></section>`;
+    return `${summary(id,rows)}${id==='accountPayout'?'<div class="base-card merchant-hold-review">冻结和解冻只改变可用额度。出款成功时，按本金和手续费记一笔代付，余额为累计跑量。</div>':''}<section class="base-card base-table"><div class="base-table-toolbar"><strong>${routes[id][0]}${holdList(id)||id.startsWith('account')||id.startsWith('daily')?' · '+s.currency:''}</strong><div class="base-actions"><span class="base-muted">${holdList(id)||id==='dailyPayout'?'演示数据':'固定演示数据'}</span><button class="btn" data-base-refresh type="button">刷新</button></div></div><div class="base-scroll" tabindex="0" aria-label="${routes[id][0]}数据表，可横向滚动"><table><thead><tr>${schemas[id].map(c=>`<th scope="col"${columnMark(c)}>${c}</th>`).join('')}</tr></thead><tbody>${rows.length?rows.slice((s.page-1)*s.size,s.page*s.size).map(row=>`<tr>${row.cells.map((c,i)=>`<td${columnMark(schemas[id][i])}>${esc(c)}</td>`).join('')}</tr>`).join(''):`<tr><td colspan="${schemas[id].length}" class="base-empty">${id==='cryptoCollect'&&s.pool==='self'?'暂无自有地址订单':'暂无匹配数据'}</td></tr>`}</tbody></table></div><div class="base-pagination"><span>共 ${rows.length} 条</span><select data-base-size aria-label="每页条数">${[10,20,50].map(n=>`<option value="${n}" ${s.size===n?'selected':''}>${n} 条/页</option>`).join('')}</select><button class="btn" type="button" data-base-page="${s.page-1}" ${s.page===1?'disabled':''} aria-label="上一页">‹</button><span>${s.page} / ${pages}</span><button class="btn" type="button" data-base-page="${s.page+1}" ${s.page===pages?'disabled':''} aria-label="下一页">›</button></div></section>`;
   }
   function list(id,s) {
-    const currency=id.startsWith('account')||id.startsWith('daily');
+    const currency=id.startsWith('account')||id.startsWith('daily')||id==='cryptoPayout';
+    const currencies=id==='cryptoPayout'?holdModel.currencies.filter(c=>c!=='CNY'):['accountPayout','dailyPayout'].includes(id)?holdModel.currencies:['CNY','USDT'];
+    const currencyTabs=currency?tabs(currencies.map(c=>[c,c]),s.currency):'';
     const prefix=id==='withdrawal'?`<section class="base-card"><h2 class="base-title">余额下发提现</h2><div class="base-columns"><div class="base-account"><div>商户 USDT 余额（可提现）<small>来源：主池收款 · 提现上限即此可提现余额</small></div><strong>12,680.00 USDT</strong></div><div class="base-account"><div>自有地址累计收款<small>此金额不参与提现，资金保留在商户自有钱包</small></div><strong>6,850.00 USDT</strong></div></div><p>提现钱包地址：T-DEMO-ADDRESS（演示无效地址） <span class="base-muted">如需修改请联系客服</span></p><button type="button" class="btn" data-base-withdraw>提现</button></section>`:'';
     const canOrder=id==='cryptoCollect' && s.pool==='main' && window.top.HSUsdtOrders?.enabled(currentMerchantAccount.tenantId) && currentMerchantAccount.permissionCodes.has('merchant.collect.create');
-    const orderForm=canOrder?`<section class="base-card" style="border:2px solid #d92d32"><h2 class="base-title">USDT 代收下单</h2><small class="merchant-review-note">本次调整 · 使用演示数据下单，返回的地址仅供测试</small><form data-usdt-order class="base-filter"><label>商户订单号 <input name="order" required maxlength="64" placeholder="输入商户订单号"></label><label>金额（USDT） <input name="amount" type="number" required min="0.000001" step="0.000001" placeholder="输入金额"></label><label>公链网络 <select name="network"><option>TRC20</option><option>ERC20</option></select></label><button type="submit" class="btn primary">提交订单</button><output aria-live="polite"></output></form></section>`:'';
-    return prefix+orderForm+`<section class="base-card" ${currency ? 'data-record-currencies' : ''}>${currency?tabs([['CNY','CNY'],['USDT','USDT']],s.currency):''}${id==='cryptoCollect'?tabs([['main','主池订单（虚拟币充值）'],['self','自有地址订单']],s.pool,'pool'):''}${filters(id,s)}</section><div data-base-results style="display:grid;gap:18px">${table(id,s)}</div>`;
+    const orderForm=canOrder?`<section class="base-card"><h2 class="base-title">USDT 代收下单</h2><small class="base-muted">使用演示数据下单，返回的地址仅供测试。</small><form data-usdt-order class="base-filter"><label>商户订单号 <input name="order" required maxlength="64" placeholder="输入商户订单号"></label><label>金额（USDT） <input name="amount" type="number" required min="0.000001" step="0.000001" placeholder="输入金额"></label><label>公链网络 <select name="network"><option>TRC20</option><option>ERC20</option></select></label><button type="submit" class="btn primary">提交订单</button><output aria-live="polite"></output></form></section>`:'';
+    return prefix+orderForm+`<section class="base-card" ${currency ? 'data-record-currencies' : ''}>${(holdList(id)||id==='dailyPayout')&&currency?`<div class="merchant-hold-review" style="padding:8px 14px 1px;margin-bottom:12px">${currencyTabs}</div>`:currencyTabs}${id==='cryptoCollect'?tabs([['main','主池订单（虚拟币充值）'],['self','自有地址订单']],s.pool,'pool'):''}${filters(id,s)}${id==='dailyPayout'?'<p class="base-muted merchant-hold-review" style="padding:10px">按下单日期统计。成功金额与手续费只统计已打款订单，处理中冻结金额不计入成交。</p>':''}</section>${id==='cryptoPayout'?cryptoPayoutDemo(s.currency):''}<div data-base-results style="display:grid;gap:18px">${table(id,s)}</div>`;
   }
   function integration() {
     const info=rows=>`<table class="base-info"><tbody>${rows.map(([a,b])=>`<tr><th>${a}</th><td>${b}</td></tr>`).join('')}</tbody></table>`;
@@ -6805,8 +7113,76 @@
   };
   const manualDrafts = new WeakMap();
   function manualHead(mode) { return ['#',...manualColumns[mode].map(field=>field[1]),'操作'].map(label=>`<th scope="col">${label}</th>`).join(''); }
+  function cryptoPayoutDemo(currency) {
+    if(!currentMerchantAccount.permissionCodes.has('merchant.payout.apply'))return '';
+    return `<details class="base-card merchant-crypto-demo merchant-hold-review">
+      <summary>模拟代付 · ${currency}　<span class="base-muted">仅演示额度冻结，不向链上转账</span></summary>
+      <form data-crypto-payout data-required-permission="merchant.payout.apply" data-currency="${currency}">
+        <div class="base-filter">
+          <label>商户订单号<input name="merchantOrder" required maxlength="64" pattern="[A-Za-z0-9_\\-]+" placeholder="输入唯一演示单号"></label>
+          <label>代付金额（${currency}）<input name="amount" type="number" required min="0.000001" step="0.000001" placeholder="最多 6 位小数"></label>
+          <label>模拟地址（${currency==='TRX'?'TRON':'TRC20'}）<input name="recipient" value="DEMO-${currency}-ADDRESS" readonly></label>
+          <label>${merchantCodeLabel(merchantSession)}<input name="otp" required pattern="[0-9]{6}" maxlength="6" inputmode="numeric" autocomplete="one-time-code" placeholder="演示验证码 ${merchantSession.code}"></label>
+        </div>
+        <div class="merchant-reserve" data-reserve-preview aria-live="polite"></div>
+        <button type="submit" class="btn primary">模拟下单</button>
+        <div class="base-feedback" role="status"></div>
+      </form>
+    </details>`;
+  }
+  function previewHold(form) {
+    if(!form)return;
+    const currency=form.dataset.currency||'CNY';
+    const balance=merchantBalance(currency);
+    const inputs=Array.from(form.querySelectorAll('[data-manual-field="amount"],input[name="amount"]'));
+    const amounts=inputs.map(input=>holdModel.parse(input.value,currency));
+    const invalid=amounts.some((value,index)=>inputs[index].value && (!Number.isSafeInteger(value)||value<=0));
+    const valid=amounts.filter(n=>Number.isSafeInteger(n)&&n>0);
+    const amount=valid.reduce((sum,value)=>sum+value,0);
+    const fee=valid.reduce((sum,value)=>sum+holdModel.fee(value,currency),0);
+    const total=amount+fee;
+    const accepted=!!form.dataset.held;
+    const missing=!accepted&&total>balance.available;
+    const fmt=value=>holdModel.money(value,currency);
+    const estimate=accepted?`已冻结，当前可用 ${fmt(balance.available)} ${currency}`:invalid?'金额或精度有误，请检查后重试。':missing?`可用额度不足，还差 ${fmt(total-balance.available)} ${currency}。`:`冻结后可用 ${fmt(balance.available-total)} ${currency}`;
+    const policy=currency==='CNY'?'演示费率 0.20% + 2.00 元/笔':'演示费率 1%';
+    const stats=[['可用额度 · '+currency,balance.available],['剩余预付',balance.remaining],['已冻结',balance.frozen],['订单金额',amount],['手续费',fee],[accepted?'本次冻结':'预计冻结',total]];
+    form.querySelector('[data-reserve-preview]').innerHTML=stats.map(([label,value])=>`<span>${label}<strong>${invalid&&['订单金额','手续费','预计冻结','本次冻结'].includes(label)?'—':fmt(value)}</strong></span>`).join('')+
+      `<small class="${invalid||missing?'insufficient':''}">${policy}　·　${estimate}</small>`;
+    return {currency,amounts,invalid:invalid||valid.length!==inputs.length,missing};
+  }
+  function requestHold(form,mode) {
+    const output=form.querySelector('.base-feedback');
+    const {currency,amounts,invalid,missing}=previewHold(form);
+    if(invalid) { output.textContent='请核对每笔订单金额和小数位数。';return; }
+    if(missing) { output.textContent='商户余额不足，请核对可用额度和手续费。';return; }
+    if(!merchantVerify(form.elements.otp.value)){output.textContent=`演示验证码不匹配，请输入 ${merchantSession.code}。`;return;}
+    const {tenantId,merchantId}=currentMerchantAccount;
+    const items=mode==='crypto'?[{
+      amount:amounts[0], merchantOrder:form.elements.merchantOrder.value.trim(), account:form.elements.recipient.value, method:mode,channel:currency==='TRX'?'TRON':'TRC20'
+    }]:Array.from(form.querySelectorAll('[data-base-manual-rows] tr'),(row,index)=>({
+      amount:amounts[index],payee:row.querySelector('[data-manual-field="payee"]').value.trim(),
+      account:row.querySelector('[data-manual-field="account"]').value.trim(),channel:form.elements.channel.value,method:mode
+    }));
+    if(mode==='crypto'&&!items[0].merchantOrder){output.textContent='请输入唯一演示单号。';return;}
+    if(form.dataset.held){output.textContent='本次订单已受理，未重复冻结。修改订单资料可再次提交。';return;}
+    const requestId='merchant-'+Date.now()+'-'+Math.random().toString(36).slice(2);
+    const result=holdModel.submit(tenantId,merchantId,items,requestId,currency);
+    if(!result.ok) { output.textContent=result.error;return; }
+    form.dataset.held='yes';
+    const label=mode==='crypto'?currency:mode==='alipay'?'支付宝':'银行卡';
+    const sum=result.orders.reduce((total,row)=>total+row.total,0);
+    output.textContent=`${label}代付演示校验通过，已受理 ${items.length} 笔，冻结 ${holdModel.money(sum,currency)} ${currency}。未实际出款。`;
+    previewHold(form);
+    if(mode==='crypto') {
+      const root=form.closest('.baseline-root');
+      state.cryptoPayout.page=1;
+      state.cryptoPayout.query={};
+      root.querySelector('[data-base-filter]').reset();
+    }
+  }
   function manual() {
-    return `<section class="base-card"><h1 class="base-title">手动下单</h1><p class="base-muted">本页仅校验演示表单，不发送订单，不扣减余额。请勿输入真实收款信息。</p><form data-base-manual data-required-permission="merchant.payout.apply"><div class="base-filter"><label>通道 <select name="channel" required aria-label="通道"><option value="">请选择通道</option><option value="DEMO-CH-A">演示通道 A · DEMO-CH-A</option></select></label><label>支付类型 <select name="paymentType" required aria-label="支付类型"><option value="bank" selected>银行卡</option><option value="alipay">支付宝</option></select></label><span>商户：DEMO-001</span></div><div class="base-scroll base-manual" data-mode="bank" style="margin:20px 0"><table><thead><tr>${manualHead('bank')}</tr></thead><tbody data-base-manual-rows></tbody></table></div><button type="button" class="btn" data-base-add>＋ 新增一笔</button><div class="base-filter" style="margin:20px 0"><label>谷歌验证码 <input name="otp" required pattern="[0-9]{6}" maxlength="6" inputmode="numeric" placeholder="演示验证码 382641" aria-label="谷歌验证码"></label></div><div class="base-actions"><button class="btn primary" type="submit">确认下单（演示校验）</button>${routeButton('payout','查看订单列表')}</div><div class="base-feedback" role="status" aria-live="polite"></div></form></section>`;
+    return `<section class="base-card"><h1 class="base-title">手动下单</h1><p class="base-muted">受理时逐笔冻结订单金额和手续费，仅演示 CNY 额度变化，不实际出款。请勿输入真实收款信息。</p><form data-base-manual data-required-permission="merchant.payout.apply"><div class="base-filter"><label>通道 <select name="channel" required aria-label="通道"><option value="">请选择通道</option><option value="DEMO-CH-A">演示通道 A · DEMO-CH-A</option></select></label><label>支付类型 <select name="paymentType" required aria-label="支付类型"><option value="bank" selected>银行卡</option><option value="alipay">支付宝</option></select></label><span>商户：${esc(currentMerchantAccount.merchantName)} · ${esc(currentMerchantAccount.merchantId)}</span></div><div class="base-scroll base-manual" data-mode="bank" style="margin:20px 0"><table><thead><tr>${manualHead('bank')}</tr></thead><tbody data-base-manual-rows></tbody></table></div><button type="button" class="btn" data-base-add>＋ 新增一笔</button><div class="merchant-reserve merchant-hold-review" data-reserve-preview aria-live="polite"></div><div class="base-filter" style="margin:20px 0"><label>${merchantCodeLabel(merchantSession)} <input name="otp" autocomplete="one-time-code" required pattern="[0-9]{6}" maxlength="6" inputmode="numeric" placeholder="演示验证码 ${merchantSession.code}" aria-label="${merchantCodeLabel(merchantSession)}"></label></div><div class="base-actions"><button class="btn primary" type="submit">确认下单（演示校验）</button>${routeButton('payout','查看订单列表')}</div><div class="base-feedback" role="status" aria-live="polite"></div></form></section>`;
   }
   function numberManualRows(body,mode) {
     Array.from(body.children).forEach((row,index)=>{
@@ -6824,6 +7200,8 @@
     const tr=document.createElement('tr');
     tr.innerHTML=`<td></td>${manualColumns[mode].map(([key,label,required])=>`<td><input data-manual-field="${key}" ${key==='amount'?'type="number" min="0.01" step="0.01"':'type="text"'} ${required?'required':''} ${mode==='alipay'&&(key==='bank'||key==='branch')?'value="支付宝" readonly':''} placeholder="${label}"></td>`).join('')}<td><button class="btn" type="button" data-base-remove>删除</button></td>`;
     body.append(tr);numberManualRows(body,mode);
+    delete body.closest('form').dataset.held;
+    previewHold(body.closest('form'));
     root.querySelector('.base-feedback').textContent='';
   }
   function switchManualMode(form) {
@@ -6834,6 +7212,8 @@
     table.dataset.mode=mode;table.querySelector('thead tr').innerHTML=manualHead(mode);
     body.replaceChildren(...(drafts[mode]||[]));
     if(!body.children.length)addManualRow(form);
+    delete form.dataset.held;
+    previewHold(form);
     form.querySelector('.base-feedback').textContent='';
   }
   function submitManual(form) {
@@ -6843,7 +7223,7 @@
     if((mode!=='bank'&&mode!=='alipay')||form.querySelector('.base-manual').dataset.mode!==mode) { output.textContent='请选择银行卡或支付宝。';return; }
     form.querySelectorAll('[data-manual-field]').forEach(input=>input.setCustomValidity(input.required&&!input.value.trim()?'请填写'+input.placeholder+'。':''));
     if(!form.reportValidity())return;
-    output.textContent=form.elements.otp.value==='382641'?`${mode==='alipay'?'支付宝':'银行卡'}代付演示校验通过；未发送订单、未扣款。`:'演示验证码不匹配，请输入 382641。';
+    requestHold(form,mode);
   }
   function render(owner) {
     clearInterval(refreshTimer);
@@ -6856,11 +7236,12 @@
       const s=state[id]??=(initial(id));
       view.root.innerHTML=id==='home'?home():id==='integration'?integration():id==='manual'?manual():id==='feeRecharge'?feeRecharge():list(id,s);
       if(id==='manual') addManualRow(view.root);
+      if(id==='cryptoPayout') previewHold(view.root.querySelector('[data-crypto-payout]'));
       const form=view.root.querySelector('[data-base-filter]');
       if(form) {
         if(id==='feeFlow') form.querySelector('[name="type"]').innerHTML='<option value="">全部类型</option><option>手续费充值</option><option>服务费扣款</option>';
         if(id==='collect'||id==='payout') form.insertAdjacentHTML('beforeend','<label class="base-auto"><input type="checkbox" data-base-auto>自动刷新（15 秒）</label>');
-        if(id.startsWith('crypto')||id==='withdrawal') form.insertAdjacentHTML('afterbegin',selectFilter('currency',['币种','USDT','CNY']));
+        if(id==='cryptoCollect'||id==='withdrawal') form.insertAdjacentHTML('afterbegin',selectFilter('currency',['币种','USDT','CNY']));
         if(id==='withdrawal') form.insertAdjacentHTML('afterbegin',selectFilter('protocol',['协议类型','TRC20','ERC20']));
         for(const [key,value] of Object.entries(s.query)) if(form.elements[key]) form.elements[key].value=value;
       }
@@ -6900,16 +7281,16 @@
     if(event.target.closest('[data-base-withdraw]')) {if(canAccessMerchantPage('wallet'))withdrawalDialog.showModal();return;}
     const period=event.target.closest('[data-base-period]');if(period){period.closest('.base-metric').querySelector('strong').textContent={today:'850.00 USDT',month:'6,850.00 USDT',all:'18,850.00 USDT'}[period.dataset.basePeriod];return;}
     const s=state[activeRoute], tab=event.target.closest('[data-base-tab]'), page=event.target.closest('[data-base-page]');
-    if(tab) { s[tab.dataset.baseKind]=tab.dataset.baseTab; s.page=1; requestedRoute=activeRoute; render(routes[activeRoute][1]); }
+    if(tab) { if(holdList(activeRoute)||activeRoute==='dailyPayout')s.query={}; s[tab.dataset.baseKind]=tab.dataset.baseTab; s.page=1; requestedRoute=activeRoute; render(routes[activeRoute][1]); }
     if(page) { s.page=Number(page.dataset.basePage); refreshResults(root,s); }
     if(event.target.closest('[data-base-refresh]')) { refreshResults(root,s); showToast('演示数据已刷新'); }
     if(event.target.closest('[data-base-add]')) addManualRow(root);
-    if(event.target.closest('[data-base-remove]')) { const rows=root.querySelector('[data-base-manual-rows]'); if(rows.children.length===1) return showToast('至少保留一笔'); event.target.closest('tr').remove(); numberManualRows(rows,root.querySelector('.base-manual').dataset.mode);root.querySelector('.base-feedback').textContent=''; }
+    if(event.target.closest('[data-base-remove]')) { const rows=root.querySelector('[data-base-manual-rows]'); if(rows.children.length===1) return showToast('至少保留一笔'); event.target.closest('tr').remove();delete rows.closest('form').dataset.held;previewHold(rows.closest('form')); numberManualRows(rows,root.querySelector('.base-manual').dataset.mode);root.querySelector('.base-feedback').textContent=''; }
     if(event.target.closest('[data-base-export]')) {
       const owner=routes[activeRoute][1], permission={collect:'merchant.collect.export',payout:'merchant.payout.export',wallet:'merchant.wallet.export',recon:'merchant.reconciliation.export'}[owner];
       if(!merchantAuthorizeCurrentOperation(permission,{pageId:owner}).ok) return blockMerchantPermission(permission);
-      const csv=[schemas[activeRoute],...filteredRows(activeRoute,s).map(r=>r.cells)].map(row=>row.map(c=>'"'+String(c).replace(/"/g,'""')+'"').join(',')).join('\r\n');
-      const link=document.createElement('a'), url=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'})); link.href=url;link.download=routes[activeRoute][0]+'-演示.csv';link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);showToast('已导出演示记录');
+      const csv=[schemas[activeRoute],...filteredRows(activeRoute,s).map(r=>r.cells)].map(row=>row.map(c=>'"'+(holdList(activeRoute)&&/^[=+@-]/.test(c)&&!/^[-+][\d,.]+$/.test(c)?"'":"")+String(c).replace(/"/g,'""')+'"').join(',')).join('\r\n');
+      const link=document.createElement('a'), url=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'})); link.href=url;link.download=routes[activeRoute][0]+(holdList(activeRoute)?'-'+s.currency:'')+'-演示.csv';link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);showToast('已导出演示记录');
     }
   },true);
   document.addEventListener('submit',event=>{
@@ -6948,9 +7329,22 @@
       form.querySelector('.base-feedback').textContent='演示订单已生成 · 订单汇率 '+rate+' · 入账金额 '+form.querySelector('[data-base-recharge-estimate]').textContent;}
     if(form.matches('[data-base-filter]')) { event.preventDefault(); const s=state[activeRoute];s.query=Object.fromEntries(new FormData(form));s.page=1;refreshResults(form.closest('.baseline-root'),s); }
     if(form.matches('[data-base-manual]')) { event.preventDefault();submitManual(form); }
+    if(form.matches('[data-crypto-payout]')) {
+      event.preventDefault();
+      if(!merchantAuthorizeCurrentOperation('merchant.payout.apply',{pageId:'payout'}).ok)return blockMerchantPermission('merchant.payout.apply');
+      requestHold(form,'crypto');
+    }
   });
   document.addEventListener('reset',event=>{if(event.target.matches('[data-base-filter]')) {state[activeRoute].query={};state[activeRoute].page=1;refreshResults(event.target.closest('.baseline-root'),state[activeRoute]);}});
-  document.addEventListener('input',event=>{if(event.target.closest('[data-base-manual]'))event.target.closest('form').querySelector('.base-feedback').textContent='';if(event.target.matches('[data-manual-field]'))event.target.setCustomValidity('');if(event.target.id==='baseRechargeAmount'){const form=event.target.form;form.querySelector('[data-base-recharge-estimate]').textContent='¥ '+(Math.max(0,Number(event.target.value)||0)*Number(form.dataset.quotedRate)).toFixed(2);}});
+  document.addEventListener('input',event=>{
+    const form=event.target.closest('[data-base-manual],[data-crypto-payout]');
+    if(form) {
+      form.querySelector('.base-feedback').textContent='';
+      if(event.target.name!=='otp') delete form.dataset.held;
+      if(event.target.matches('[data-manual-field="amount"],[name="amount"]'))previewHold(form);
+    }
+  });
+  document.addEventListener('input',event=>{if(event.target.matches('[data-manual-field]'))event.target.setCustomValidity('');if(event.target.id==='baseRechargeAmount'){const form=event.target.form;form.querySelector('[data-base-recharge-estimate]').textContent='¥ '+(Math.max(0,Number(event.target.value)||0)*Number(form.dataset.quotedRate)).toFixed(2);}});
   document.addEventListener('change',event=>{
     if(event.target.matches('[data-base-manual] select[name=paymentType]'))switchManualMode(event.target.form);
     if(event.target.matches('[data-base-size]')){state[activeRoute].size=Number(event.target.value);state[activeRoute].page=1;refreshResults(event.target.closest('.baseline-root'),state[activeRoute]);}

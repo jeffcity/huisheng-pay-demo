@@ -140,16 +140,16 @@ export default function App() {
           onClickMenuItem={(key) => openModule(key)}
         >
           {NAV_GROUPS.map((group, groupIndex) => (
-            <ItemGroup key={group.title} title={<span className="platform-nav-group">{group.title}</span>}>
+            <ItemGroup key={group.title} title={<span className={'platform-nav-group' + (group.title==='报表模块'?' hold-nav':'')}>{group.title}</span>}>
               {group.subgroups?.map(sub => (
-                <SubMenu key={sub.title} title={<span className="platform-submenu-title"><span className="platform-nav-icon is-small" aria-hidden="true">{sub.title === '账户记录' ? <IconBook /> : <IconCalendar />}</span><span>{sub.title}</span></span>}>
+                <SubMenu key={sub.title} title={<span className={'platform-submenu-title'+(sub.title==='账户记录'?' hold-nav':'')}><span className="platform-nav-icon is-small" aria-hidden="true">{sub.title === '账户记录' ? <IconBook /> : <IconCalendar />}</span><span>{sub.title}</span></span>}>
                   {sub.items.map(item => (
-                    <MenuItem key={item.module}><span className={'platform-nav-icon is-small tone-' + (groupIndex + 2) % 7} aria-hidden="true">{MODULE_ICON[item.module] || (sub.title === '账户记录' ? <IconBook /> : <IconCalendar />)}</span><span>{item.label}</span></MenuItem>
+                    <MenuItem key={item.module} className={item.module==='merchant-payout-change'?'hold-nav':''}><span className={'platform-nav-icon is-small tone-' + (groupIndex + 2) % 7} aria-hidden="true">{MODULE_ICON[item.module] || (sub.title === '账户记录' ? <IconBook /> : <IconCalendar />)}</span><span>{item.label}</span></MenuItem>
                   ))}
                 </SubMenu>
               ))}
               {group.items?.map((item, itemIndex) => (
-                <MenuItem key={item.module} className={['tenant-list','exchange-rates'].includes(item.module) ? 'platform-review-item' : undefined}><span className={'platform-nav-icon is-small tone-' + (groupIndex + itemIndex + 1) % 7} aria-hidden="true">{MODULE_ICON[item.module] || <IconCommon />}</span><span>{item.label}</span></MenuItem>
+                <MenuItem key={item.module} className={item.module === 'tenant-list' ? 'platform-factor-entry' : undefined}><span className={'platform-nav-icon is-small tone-' + (groupIndex + itemIndex + 1) % 7} aria-hidden="true">{MODULE_ICON[item.module] || <IconCommon />}</span><span>{item.label}</span></MenuItem>
               ))}
             </ItemGroup>
           ))}

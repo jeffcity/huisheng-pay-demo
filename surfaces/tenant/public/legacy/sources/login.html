@@ -20437,6 +20437,31 @@
   </style>
 
 
+  <style id="tenant-mfa-login">
+    #stateBadge { flex-shrink:0; white-space:nowrap; }
+    .mfa-review { outline: 2px solid #d92d32; outline-offset: -2px; border-radius: 8px; }
+    .mfa-method { display:flex; flex-wrap:wrap; align-items:center; gap:8px; padding:10px 12px; margin-bottom:16px; color:#245665; background:#f4fafb; font-size:13px; }
+    .mfa-method strong { margin-left:auto; }
+    #challengePanel, #verifyPanel, #bindPanel { padding:16px; }
+    #challengePanel { display:grid; gap:16px; min-width:0; }
+    #challengePanel .actions { align-items:center; gap:8px; }
+    #challengePanel .primary-btn { background:#245665; }
+    #challengePanel .primary-btn:hover { background:#153b47; }
+    #challengePanel .form-note { margin:0; line-height:1.65; }
+    #challengePanel .mfa-status { display:flex; align-items:center; gap:8px; flex-wrap:wrap; font-size:13px; overflow-wrap:anywhere; }
+    #challengePanel .mfa-expiry { margin-left:auto; font-variant-numeric:tabular-nums; color:#9a4d00; }
+    #challengePanel #shieldCode { letter-spacing:0.14em; }
+    #challengePanel .mfa-qr { width:112px; height:112px; margin:6px auto; }
+    #challengePanel .mfa-simulation { border-top:1px solid var(--color-border); padding-top:12px; display:grid; gap:8px; }
+    #challengePanel .mfa-simulation span { color:var(--color-text-secondary); font-size:12px; }
+    #challengePanel .mfa-simulation button { font-size:13px; min-height:36px; }
+    .mfa-account [data-demo-account-state] { min-width:0; overflow-wrap:anywhere; }
+    @media (max-width:500px) {
+      #challengePanel .actions button { width:100%; }
+      #challengePanel, #verifyPanel, #bindPanel { padding:10px; }
+      .mfa-account { grid-template-columns:1fr; }
+    }
+  </style>
   <script>
     (() => {
       const requestedHash = window.frameElement?.dataset.initialHash || "";
@@ -20448,7 +20473,7 @@
         if (!loginRoute) return;
         event.preventDefault();
         event.stopImmediatePropagation();
-        window.parent.postMessage({ type: "hs-unified-open-page", pageId: "home" }, "*");
+        enterTenant();
       }, true);
     })();
   </script>
@@ -20491,7 +20516,7 @@
               <i><span data-lucide="shield-check"></span></i>
               <div>
                 <strong>登录安全策略</strong>
-                <span>Google 2FA 为必填验证；IP 白名单由系统管理维护。</span>
+                <span id="loginMfaPolicy">使用平台为本租户指定的验证方式。</span>
               </div>
             </div>
             <div class="security-item">
@@ -20515,7 +20540,7 @@
             <strong><i data-lucide="flask-conical"></i> 原型模拟资料</strong>
             <span>仅供本地 Demo 流程验证</span>
           </div>
-          <div class="demo-state-switch" role="group" aria-label="Google 2FA 绑定状态">
+          <div class="demo-state-switch mfa-account" role="group" aria-label="演示账号与绑定状态">
             <button class="demo-state-option active" type="button" data-demo-account-state="bound" aria-pressed="true">
               <strong>2FA 已绑定</strong>
               <span class="demo-state-account">admin@tenant.example</span>
@@ -20540,8 +20565,8 @@
         <div class="demo-switch" aria-label="登录状态核对">
           <button class="active" data-state="default">默认登录</button>
           <button data-state="domainUnavailable">域名不可用</button>
-          <button data-state="verify">2FA 已绑定</button>
-          <button data-state="bind">2FA 未绑定</button>
+          <button data-state="verify">管理员账号</button>
+          <button data-state="bind">新管理员账号</button>
           <button data-state="tenantDisabled">租户停用</button>
           <button data-state="whitelist">白名单阻断</button>
           <button data-state="locked">账号锁定</button>
@@ -20551,7 +20576,7 @@
         <div class="panel-head">
           <div>
             <h2 id="panelTitle">登录租户端后台</h2>
-            <p id="panelDesc">请输入当前租户后台账号和密码。安全策略由系统管理页统一维护。</p>
+            <p id="panelDesc">请输入当前租户后台账号和密码。二次验证方式由平台按租户设置。</p>
           </div>
           <span class="badge success" id="stateBadge"><i data-lucide="lock-keyhole"></i> 安全登录</span>
         </div>
@@ -20583,6 +20608,7 @@
             <button type="button" data-login-account="refund@tenant.example">仅退款审核权限</button>
             <button type="button" data-login-account="restricted@tenant.example">无任何页面权限</button>
           </div>
+          <div class="mfa-method mfa-review"><span>本租户二次验证方式 · <span id="loginMfaTenant"></span></span><strong id="loginMfaMethod">Google 验证器</strong></div>
           <form class="form" id="loginForm">
             <div class="field">
               <label for="account">登录账号</label>
@@ -20608,7 +20634,8 @@
           </form>
         </div>
 
-        <div id="verifyPanel" class="hidden">
+        <div id="challengePanel" class="hidden mfa-review"></div>
+        <div id="verifyPanel" class="hidden mfa-review">
           <div class="verify-grid">
             <div class="alert info">
               <i data-lucide="shield-alert"></i>
@@ -20650,12 +20677,12 @@
           </div>
         </div>
 
-        <div id="bindPanel" class="hidden">
+        <div id="bindPanel" class="hidden mfa-review">
           <div class="verify-grid">
             <div class="alert info">
               <i data-lucide="shield-plus"></i>
               <div>
-                <strong>首次登录需绑定 Google 2FA</strong>
+                <strong>请绑定当前账号的 Google 验证器</strong>
                 <p>当前账号尚未绑定验证器。完成扫描与验证码确认后，系统才会保存绑定并进入租户端后台。</p>
               </div>
             </div>
@@ -20672,22 +20699,22 @@
                 </ol>
                 <div class="binding-key">
                   <span>模拟绑定密钥</span>
-                  <code>JBSW Y3DP EHPK 3PXP</code>
+                  <code id="demoBindKey">JBSW Y3DP EHPK 3PXP</code>
                 </div>
               </div>
             </div>
             <div class="field">
-              <label>首次绑定验证码</label>
-              <div class="code-row" id="bindCodeRow" aria-label="首次绑定六位验证码">
-                <input maxlength="1" inputmode="numeric" aria-label="首次绑定验证码第 1 位">
-                <input maxlength="1" inputmode="numeric" aria-label="首次绑定验证码第 2 位">
-                <input maxlength="1" inputmode="numeric" aria-label="首次绑定验证码第 3 位">
-                <input maxlength="1" inputmode="numeric" aria-label="首次绑定验证码第 4 位">
-                <input maxlength="1" inputmode="numeric" aria-label="首次绑定验证码第 5 位">
-                <input maxlength="1" inputmode="numeric" aria-label="首次绑定验证码第 6 位">
+              <label>绑定验证码</label>
+              <div class="code-row" id="bindCodeRow" aria-label="绑定用六位验证码">
+                <input maxlength="1" inputmode="numeric" aria-label="绑定验证码第 1 位">
+                <input maxlength="1" inputmode="numeric" aria-label="绑定验证码第 2 位">
+                <input maxlength="1" inputmode="numeric" aria-label="绑定验证码第 3 位">
+                <input maxlength="1" inputmode="numeric" aria-label="绑定验证码第 4 位">
+                <input maxlength="1" inputmode="numeric" aria-label="绑定验证码第 5 位">
+                <input maxlength="1" inputmode="numeric" aria-label="绑定验证码第 6 位">
               </div>
               <div class="error-text hidden" id="bindOtpError" role="alert">请输入有效的 6 位 Google 2FA 验证码。</div>
-              <p class="form-note">绑定成功后，该账号后续登录将进入“2FA 已绑定”验证流程。</p>
+              <p class="form-note">绑定后，下次登录直接输入 Google 验证码。</p>
             </div>
             <div class="actions">
               <button class="primary-btn" type="button" id="bindBtn"><i data-lucide="shield-check"></i> 完成绑定并进入</button>
@@ -20714,7 +20741,7 @@
               </div>
             </div>
             <dl class="detail-list">
-              <div><dt>当前结果</dt><dd>登录已在 Google 2FA 前阻断</dd></div>
+              <div><dt>当前结果</dt><dd>登录已在二次验证前阻断</dd></div>
               <div><dt>新业务</dt><dd>新订单、新资金申请和新配置申请均被拒绝</dd></div>
               <div><dt>历史与在途</dt><dd>继续保留并按原流程处理</dd></div>
             </dl>
@@ -20829,6 +20856,7 @@
 
     const panels = {
       default: document.getElementById("defaultPanel"),
+      challenge: document.getElementById("challengePanel"),
       domainUnavailable: document.getElementById("domainUnavailablePanel"),
       verify: document.getElementById("verifyPanel"),
       bind: document.getElementById("bindPanel"),
@@ -20854,7 +20882,7 @@
       },
       default: {
         title: "登录租户端后台",
-        desc: "请输入当前租户后台账号和密码。安全策略由系统管理页统一维护。",
+        desc: "请输入当前租户后台账号和密码。二次验证方式由平台按租户设置。",
         badge: "安全登录",
         badgeClass: "success",
         brandName: "汇盛支付租户后台",
@@ -20872,7 +20900,7 @@
         badgeClass: "warning",
         brandName: "汇盛支付租户后台",
         brandTitle: "Google 2FA 安全验证",
-        brandCopy: "首版不识别或记录异常设备；所有后台账号均需完成 Google 2FA。",
+        brandCopy: "请使用当前账号已绑定的 Google 验证器完成验证。",
         brandBadge: "已生效品牌",
         brandBadgeClass: "success",
         logo: "HS",
@@ -20885,7 +20913,7 @@
         badgeClass: "warning",
         brandName: "汇盛支付租户后台",
         brandTitle: "首次绑定 Google 2FA",
-        brandCopy: "账号密码通过后完成验证器绑定；绑定成功与登录结果均写入永久审计。",
+        brandCopy: "请在 Google 验证器中添加当前账号，再输入六位验证码。",
         brandBadge: "已生效品牌",
         brandBadgeClass: "success",
         logo: "HS",
@@ -20893,7 +20921,7 @@
       },
       tenantDisabled: {
         title: "当前登录不可用",
-        desc: "账号密码通过后、进入 Google 2FA 前校验当前租户状态。",
+        desc: "账号密码通过后、进入二次验证前校验当前租户状态。",
         badge: "登录不可用",
         badgeClass: "danger",
         brandName: "汇盛支付租户后台",
@@ -21017,6 +21045,228 @@
     let selectedDemoAccountState = "bound";
     let toastTimer;
 
+    const mfaModel = window.top.HSTenantMfa;
+    const loginTenant = window.frameElement?.dataset.tenantId || "HS-TEN-001";
+    const challengePanel = panels.challenge;
+    let mfaAttempt = null;
+    let challengeTimer = null;
+    const methodName = method => method === "shield" ? "安全盾" : "Google 验证器";
+
+    function getLoginPolicy(account) {
+      const fact = tenantLoginAccounts.get(account);
+      const initiallyBound = fact.twoFactorBound !== false;
+      return mfaModel ? mfaModel.get(loginTenant, account, initiallyBound)
+        : {method:"google", bound:initiallyBound, revision:0, code:fact.demoOtp || "246810"};
+    }
+
+    function refreshLoginPreview(account) {
+      const state = getLoginPolicy(account);
+      const fact = tenantLoginAccounts.get(account);
+      const label = methodName(state.method);
+      document.getElementById("loginMfaMethod").textContent = label;
+      document.getElementById("loginMfaTenant").textContent = loginTenant;
+      document.getElementById("loginMfaPolicy").textContent = "本租户使用" + label + "。登录 IP 白名单由系统管理维护。";
+      document.querySelectorAll("[data-demo-account-state]").forEach(button => {
+        const key = button.querySelector(".demo-state-account").textContent;
+        const policy = getLoginPolicy(key);
+        button.querySelector("strong").textContent = policy.bound ? "已绑定" + label : "待绑定" + label;
+        button.querySelector("small").textContent = "密码 " + tenantLoginAccounts.get(key).password;
+      });
+      demoAccountValue.textContent = account;
+      demoPasswordValue.textContent = fact.password;
+      demoOtpLabel.textContent = state.method === "shield" ? "安全盾临时码" : state.bound ? "Google 验证码" : "绑定验证码";
+      demoOtpValue.textContent = state.code;
+    }
+
+    function resetAttempt() {
+      window.clearInterval(challengeTimer);
+      mfaAttempt = null;
+      authenticatedLoginAccount = "";
+      challengePanel.replaceChildren();
+    }
+
+    function requireNewLogin() {
+      setState("default");
+      const selected = document.getElementById("account").value.trim();
+      if (tenantLoginAccounts.has(selected)) refreshLoginPreview(selected);
+      formError.textContent = "租户验证设置或账号已变化，请重新登录。";
+      formError.classList.remove("hidden");
+      document.getElementById("password").focus();
+    }
+
+    function currentAttempt() {
+      const attempt = mfaAttempt;
+      if (!attempt || attempt.account !== authenticatedLoginAccount ||
+          attempt.account !== document.getElementById("account").value.trim() ||
+          (window.frameElement?.dataset.tenantId || "HS-TEN-001") !== loginTenant) return false;
+      const current = getLoginPolicy(attempt.account);
+      return current.revision === attempt.revision && current.method === attempt.method &&
+        current.bound === attempt.bound;
+    }
+
+    function completeLogin(stage) {
+      if (!currentAttempt() || mfaAttempt.stage !== stage) {
+        requireNewLogin();
+        return null;
+      }
+      const route = resolveTenantLoginRoute(authenticatedLoginAccount);
+      if (mfaModel && !mfaModel.complete(loginTenant, authenticatedLoginAccount, mfaAttempt.revision, !route.noPermission)) {
+        requireNewLogin();
+        return null;
+      }
+      window.clearInterval(challengeTimer);
+      const fact = tenantLoginAccounts.get(authenticatedLoginAccount);
+      mfaAttempt = {...getLoginPolicy(authenticatedLoginAccount), account:authenticatedLoginAccount, stage:"done", route};
+      if (!route.noPermission) {
+        window.parent.__HSOwnAccountDemo?.setCurrent(authenticatedLoginAccount, fact.password, mfaAttempt.code);
+      }
+      refreshLoginPreview(authenticatedLoginAccount);
+      return route;
+    }
+
+    function enterTenant() {
+      if (!currentAttempt() || mfaAttempt.stage !== "done" || mfaAttempt.route.noPermission) return requireNewLogin();
+      const route = mfaAttempt.route;
+      const pageId = ({overview:"home", merchants:"merchantList"})[route.targetId] || route.targetId;
+      if (mfaModel) {
+        window.parent.postMessage({type:"hs-tenant-mfa-login", account:authenticatedLoginAccount, tenantId:loginTenant, revision:mfaAttempt.revision, pageId}, "*");
+      } else {
+        window.parent.postMessage({type:"hs-unified-open-page", pageId}, "*");
+      }
+      mfaAttempt.stage = "entered";
+    }
+
+    function beginMfa(account) {
+      authenticatedLoginAccount = account;
+      mfaAttempt = {...getLoginPolicy(account), account};
+      startTargetVerification();
+    }
+
+    function startTargetVerification() {
+      window.clearInterval(challengeTimer);
+      refreshLoginPreview(mfaAttempt.account);
+      if (mfaAttempt.method === "shield") return renderChallenge(mfaAttempt.bound ? "app" : "scan");
+      const permissionFact = tenantLoginAccounts.get(mfaAttempt.account);
+      const nextState = mfaModel ? (mfaAttempt.bound ? "verify" : "bind") : permissionFact.twoFactorBound === false ? "bind" : "verify";
+      mfaAttempt.stage = nextState;
+      setState(nextState);
+      if (nextState === "bind" && mfaAttempt.revision > 0) {
+        brandTitle.textContent = "重新绑定 Google 验证器";
+        panelTitle.textContent = "重新绑定 Google 验证器";
+        panelDesc.textContent = "原绑定已失效，请使用本次生成的二维码。";
+        setBadge(stateBadge, "重新绑定", "warning", "lock-keyhole");
+        // 切换后只显示本次的演示标识，不展示旧的绑定资料。
+        document.getElementById("demoBindKey").textContent = "DEMO · " + mfaAttempt.account.split("@")[0] + " · " + mfaAttempt.revision;
+      }
+      (nextState === "bind" ? bindOtpInputs[0] : otpInputs[0]).focus();
+    }
+
+    // 本地绘制不可用于绑定的示意图，无真实密钥或外部请求。
+    function drawDemoQr() {
+      const canvas = document.getElementById("shieldQr");
+      const ctx = canvas.getContext("2d");
+      ctx.fillStyle = "#153b47";
+      for (let y=0; y<25; y++) for (let x=0; x<25; x++) {
+        const a=x<8 ? x : 24-x, b=y<8 ? y : 24-y;
+        const locator = a<8 && b<8 && (x<8 || y<8);
+        const edge = Math.min(a,b,6-a,6-b);
+        if (locator ? edge===0 || edge>=2 : Math.random()>.53) ctx.fillRect((x+1)*4,(y+1)*4,4,4);
+      }
+    }
+
+    function renderChallenge(stage) {
+      window.clearInterval(challengeTimer);
+      const attempt = mfaAttempt;
+      attempt.stage = stage;
+      const [title, description] = {
+        scan:["绑定安全盾", "请用安全盾 App 扫描下方二维码，再确认本次登录。"],
+        app:["确认本次登录", "请在安全盾 App 中允许本次登录。若非本人操作，请拒绝。"],
+        code:["输入安全盾临时码", "App 已允许本次登录。请填写同一账号的 6 位临时码。"],
+        rejected:["本次登录已拒绝", "未建立登录会话。如需继续，请重新发起登录验证。"],
+        expired:[attempt.stageExpired === "scan" ? "绑定二维码已过期" : "本次验证已超时", "原请求已失效，请重新获取。"]
+      }[stage];
+      const stopped = stage === "expired" || stage === "rejected";
+      setState("challenge");
+      brandTitle.textContent = "安全盾登录验证";
+      brandCopy.textContent = "扫码绑定后，每次登录都需要在 App 中允许本次登录，再输入临时码。";
+      panelTitle.textContent = title;
+      panelDesc.textContent = description;
+      setBadge(stateBadge, stopped ? "未通过" : "安全盾", stopped ? "danger" : "warning", stopped ? "circle-alert" : "shield-check");
+      let content = "";
+      if (stage === "scan") {
+        content = '<div class="binding-setup"><div class="binding-qr"><canvas id="shieldQr" class="mfa-qr" width="108" height="108" aria-label="安全盾模拟绑定二维码"></canvas><span>模拟二维码</span></div><div class="binding-instructions"><ol><li>打开安全盾 App，选择扫码绑定。</li><li>核对租户与账号后确认绑定。</li><li>完成登录验证后保存绑定。</li></ol></div></div>';
+      }
+      if (stage === "code") {
+        content = '<form class="form" id="mfaCodeForm"><div class="field"><label for="shieldCode">安全盾临时码</label><div class="input-wrap"><input id="shieldCode" maxlength="6" inputmode="numeric" autocomplete="one-time-code" placeholder="请输入 6 位数字"></div><span class="error-text hidden" role="alert" id="mfaCodeError"></span></div><button class="primary-btn" type="submit" id="shieldVerify">验证并进入</button></form>';
+      }
+      if (stopped) content = '<button id="shieldRetry" type="button" class="primary-btn">' + (attempt.stageExpired === "scan" ? "重新获取二维码" : "重新发起验证") + '</button>';
+      const simulated = stage === "scan" ? '<button class="secondary-btn" id="shieldScan" type="button">模拟扫码绑定</button>'
+        : stage === "app" ? '<button class="secondary-btn" type="button" id="shieldAllow">模拟允许</button><button class="secondary-btn" type="button" id="shieldReject">模拟拒绝</button>' : "";
+      challengePanel.innerHTML = '<div class="mfa-status"><strong id="mfaOwner"></strong><span class="mfa-expiry" id="mfaExpiry"></span></div>' + content +
+        (stopped ? "" : '<div class="mfa-simulation"><span>本地演示 · 不连接真实设备</span><div class="actions">' + simulated + '<button type="button" id="shieldExpire" class="text-link">模拟超时</button></div></div>') +
+        '<div class="actions"><button class="text-link" id="mfaBack" type="button">返回登录</button></div>';
+      document.getElementById("mfaOwner").textContent = loginTenant + " · " + attempt.account;
+      const expired = () => {
+        attempt.stageExpired = stage;
+        renderChallenge("expired");
+      };
+      // 计时仅用于原型。每一步都需核对同一租户、账号、策略版本及当前请求。
+      const deadline = Date.now() + 120000;
+      const live = () => {
+        if (mfaAttempt !== attempt || attempt.stage !== stage) return false;
+        if (!currentAttempt()) { requireNewLogin(); return false; }
+        if (!stopped && Date.now() >= deadline) { expired(); return false; }
+        return true;
+      };
+      const bind = (id, callback) => {
+        const el = document.getElementById(id);
+        if (el) el.onclick = () => { if (el.isConnected && live()) callback(); };
+      };
+      bind("mfaBack", () => setState("default"));
+      bind("shieldScan", () => renderChallenge("app"));
+      bind("shieldAllow", () => renderChallenge("code"));
+      bind("shieldReject", () => { attempt.stageExpired = "app"; renderChallenge("rejected"); });
+      bind("shieldExpire", expired);
+      bind("shieldRetry", startTargetVerification);
+      if (stage === "scan") {
+        if (attempt.revision > 0) panelDesc.textContent = "首次使用或验证方式变更后，请扫码绑定安全盾，再确认本次登录。";
+        drawDemoQr();
+      }
+      if (!stopped) {
+        const refresh = () => {
+          if (live()) document.getElementById("mfaExpiry").textContent = "演示剩余 " + Math.ceil((deadline - Date.now()) / 1000) + " 秒";
+        };
+        challengeTimer = window.setInterval(refresh, 1000);
+        refresh();
+      }
+      if (stage !== "code" || mfaAttempt !== attempt || attempt.stage !== stage) return;
+      const input = document.getElementById("shieldCode");
+      const error = document.getElementById("mfaCodeError");
+      input.focus();
+      document.getElementById("mfaCodeForm").onsubmit = event => {
+        event.preventDefault();
+        if (!input.isConnected || !live()) return;
+        const expected = attempt.code;
+        if (!/^\d{6}$/.test(input.value) || input.value !== String(expected)) {
+          input.value = "";
+          error.textContent = "安全盾临时码不正确，请重新输入。";
+          error.classList.remove("hidden");
+          input.focus();
+          return;
+        }
+        input.value = "";
+        const route = completeLogin("code");
+        if (!route) return;
+        panelTitle.textContent = route.title;
+        panelDesc.textContent = route.copy;
+        setBadge(stateBadge, route.noPermission ? "无页面权限" : "登录通过", route.noPermission ? "warning" : "success", "shield-check");
+        challengePanel.innerHTML = '<strong>安全盾验证已通过</strong>' + (route.noPermission ? "" : '<button class="primary-btn" id="shieldEnter" type="button"></button>') + '<button type="button" class="text-link" data-return-login>返回登录</button>';
+        const enter = document.getElementById("shieldEnter");
+        if (enter) { enter.textContent = route.action; enter.onclick = enterTenant; }
+        challengePanel.querySelector("[data-return-login]").onclick = () => setState("default");
+      };
+    }
+
     function resolveTenantLoginRoute(account) {
       const permissionFact = tenantLoginAccounts.get(String(account));
       if (!permissionFact || permissionFact.permissionFactStatus !== "current" || !permissionFact.platformGrantVersion || !permissionFact.rolePermissionVersion) {
@@ -21057,27 +21307,25 @@
       document.getElementById("password").value = permissionFact.password;
       verifyResult.classList.add("hidden");
       verifyButton.disabled = false;
-      showToast("已切换权限账号，请重新完成账号密码和 Google 2FA");
+      resetAttempt();
+      refreshLoginPreview(account);
+      showToast("已切换权限账号，请重新完成账号密码和二次验证");
     }
 
     function setDemoAccountState(state, { announce = true, returnToLogin = true } = {}) {
       selectedDemoAccountState = state === "unbound" ? "unbound" : "bound";
       const account = selectedDemoAccountState === "unbound" ? "newadmin@tenant.example" : "admin@tenant.example";
-      const permissionFact = tenantLoginAccounts.get(account);
       document.querySelectorAll("[data-demo-account-state]").forEach(button => {
         const active = button.dataset.demoAccountState === selectedDemoAccountState;
         button.classList.toggle("active", active);
         button.setAttribute("aria-pressed", String(active));
       });
-      demoAccountValue.textContent = account;
-      demoPasswordValue.textContent = permissionFact.password;
-      demoOtpLabel.textContent = selectedDemoAccountState === "unbound" ? "首次绑定验证码" : "Google 2FA";
-      demoOtpValue.textContent = permissionFact.demoOtp;
+      refreshLoginPreview(account);
       document.getElementById("account").value = account;
       document.getElementById("password").value = "";
       authenticatedLoginAccount = "";
       if (returnToLogin) setState("default");
-      if (announce) showToast(selectedDemoAccountState === "unbound" ? "已切换到 2FA 未绑定账号" : "已切换到 2FA 已绑定账号");
+      if (announce) showToast("已切换演示账号 · " + account);
     }
 
     function setBadge(el, text, className, iconName) {
@@ -21101,7 +21349,8 @@
         button.classList.toggle("active", button.dataset.state === state);
       });
 
-      const copy = stateCopy[state];
+      if (!["bind", "verify", "challenge"].includes(state)) resetAttempt();
+      const copy = stateCopy[state === "challenge" ? "default" : state];
       panelTitle.textContent = copy.title;
       panelDesc.textContent = copy.desc;
       brandName.textContent = copy.brandName;
@@ -21110,7 +21359,7 @@
       brandLogo.textContent = copy.logo;
       authShell.classList.toggle("fallback", copy.fallback);
       authShell.classList.toggle("domain-unavailable", state === "domainUnavailable");
-      demoCredentials.classList.toggle("hidden", state !== "default" && state !== "verify" && state !== "bind");
+      demoCredentials.classList.toggle("hidden", state !== "default" && state !== "verify" && state !== "bind" && state !== "challenge");
       brandDomain.textContent = requestedDomain;
 
       setBadge(stateBadge, copy.badge, copy.badgeClass, copy.badgeClass === "danger" ? "circle-alert" : "lock-keyhole");
@@ -21142,13 +21391,9 @@
 
     switchButtons.forEach(button => {
       button.addEventListener("click", () => {
-        if (button.dataset.state === "verify") {
-          setDemoAccountState("bound", { announce: false, returnToLogin: false });
-          authenticatedLoginAccount = "admin@tenant.example";
-        }
-        if (button.dataset.state === "bind") {
-          setDemoAccountState("unbound", { announce: false, returnToLogin: false });
-          authenticatedLoginAccount = "newadmin@tenant.example";
+        if (["verify", "bind"].includes(button.dataset.state)) {
+          setDemoAccountState(button.dataset.state === "bind" ? "unbound" : "bound", {announce:false});
+          return;
         }
         setState(button.dataset.state);
         showToast("已切换到 " + button.textContent + " 状态");
@@ -21159,8 +21404,17 @@
       button.addEventListener("click", () => setDemoAccountState(button.dataset.demoAccountState));
     });
 
+    document.getElementById("account").addEventListener("input", event => {
+      const account = event.target.value.trim();
+      if (tenantLoginAccounts.has(account)) refreshLoginPreview(account);
+    });
+
     document.querySelectorAll("[data-state-button]").forEach(button => {
-      button.addEventListener("click", () => setState(button.dataset.stateButton));
+      button.addEventListener("click", () => {
+        setState(button.dataset.stateButton);
+        const key = document.getElementById("account").value.trim();
+        if (tenantLoginAccounts.has(key)) refreshLoginPreview(key);
+      });
     });
 
     document.querySelectorAll("[data-login-account]").forEach(button => {
@@ -21169,6 +21423,7 @@
 
     document.getElementById("loginForm").addEventListener("submit", event => {
       event.preventDefault();
+      if (loginButton.disabled || panels.default.classList.contains("hidden") || resolvedDomain?.status !== "可用") return;
       const account = document.getElementById("account").value.trim();
       const passwordInput = document.getElementById("password");
       const password = passwordInput.value;
@@ -21196,7 +21451,6 @@
           if (window.lucide) window.lucide.createIcons();
           return;
         }
-        authenticatedLoginAccount = account;
         passwordInput.value = "";
         otpInputs.forEach(input => { input.value = ""; });
         bindOtpInputs.forEach(input => { input.value = ""; });
@@ -21204,16 +21458,15 @@
         verifyButton.disabled = false;
         bindResult.classList.add("hidden");
         bindButton.disabled = false;
-        const nextState = permissionFact.twoFactorBound === false ? "bind" : "verify";
-        setState(nextState);
-        (nextState === "bind" ? bindOtpInputs[0] : otpInputs[0]).focus();
-        showToast(nextState === "bind" ? "账号密码已通过，进入 Google 2FA 首次绑定" : "账号密码已通过，进入 Google 2FA 验证");
+        beginMfa(account);
       }, 320);
     });
 
     document.getElementById("verifyBtn").addEventListener("click", () => {
       const otp = otpInputs.map(input => input.value).join("");
-      const expectedOtp = tenantLoginAccounts.get(authenticatedLoginAccount)?.demoOtp || "246810";
+      if (mfaAttempt?.stage !== "verify") return;
+      if (!currentAttempt()) return requireNewLogin();
+      const expectedOtp = String(mfaAttempt.code);
       otpError.classList.add("hidden");
       if (!/^\d{6}$/.test(otp) || otp !== expectedOtp) {
         otpError.textContent = /^\d{6}$/.test(otp) ? "验证码不正确或已过期，请重新输入。" : "请输入完整的 6 位 Google 2FA 验证码。";
@@ -21223,9 +21476,9 @@
         return;
       }
       otpInputs.forEach(input => { input.value = ""; });
+      const route = completeLogin("verify");
+      if (!route) return;
       verifyButton.disabled = true;
-      const route = resolveTenantLoginRoute(authenticatedLoginAccount);
-      if (!route.noPermission) { const fact = tenantLoginAccounts.get(authenticatedLoginAccount); window.parent.__HSOwnAccountDemo?.setCurrent(authenticatedLoginAccount, fact.password, fact.demoOtp || '246810'); }
       verifyResult.className = `alert ${route.noPermission ? "warning" : "success"}`;
       verifyResultIcon.setAttribute("data-lucide", route.noPermission ? "shield-alert" : "circle-check");
       verifyResultTitle.textContent = route.title;
@@ -21250,19 +21503,21 @@
 
     bindButton.addEventListener("click", () => {
       const otp = bindOtpInputs.map(input => input.value).join("");
-      const expectedOtp = tenantLoginAccounts.get(authenticatedLoginAccount)?.demoOtp || "135790";
+      if (mfaAttempt?.stage !== "bind") return;
+      if (!currentAttempt()) return requireNewLogin();
+      const expectedOtp = String(mfaAttempt.code);
       bindOtpError.classList.add("hidden");
       if (!/^\d{6}$/.test(otp) || otp !== expectedOtp) {
-        bindOtpError.textContent = /^\d{6}$/.test(otp) ? "验证码不正确或已过期，请重新输入。" : "请输入完整的 6 位首次绑定验证码。";
+        bindOtpError.textContent = /^\d{6}$/.test(otp) ? "验证码不正确或已过期，请重新输入。" : "请输入完整的 6 位绑定验证码。";
         bindOtpError.classList.remove("hidden");
         bindOtpInputs.forEach(input => { input.value = ""; });
         window.HSFormFeedback?.report(bindOtpError.textContent, bindOtpInputs[0], bindOtpError);
         return;
       }
       bindOtpInputs.forEach(input => { input.value = ""; });
+      const route = completeLogin("bind");
+      if (!route) return;
       bindButton.disabled = true;
-      const route = resolveTenantLoginRoute(authenticatedLoginAccount);
-      if (!route.noPermission) { const fact = tenantLoginAccounts.get(authenticatedLoginAccount); window.parent.__HSOwnAccountDemo?.setCurrent(authenticatedLoginAccount, fact.password, fact.demoOtp || '246810'); }
       bindResult.className = `alert ${route.noPermission ? "warning" : "success"}`;
       bindResultCopy.textContent = route.noPermission
         ? "Google 2FA 已绑定，但当前账号没有任何可访问页面，请联系租户管理员。"
@@ -21277,8 +21532,8 @@
       bindResult.classList.remove("hidden");
       panelTitle.textContent = route.noPermission ? "绑定成功，但无可访问页面" : "Google 2FA 已绑定，登录成功";
       panelDesc.textContent = route.noPermission
-        ? "首次绑定已完成，但当前账号没有任何可访问页面。"
-        : "首次绑定与登录事件已写入永久审计。";
+        ? "已完成绑定，当前账号没有可访问的页面。"
+        : "已完成绑定，下次登录请使用当前验证器。";
       setBadge(stateBadge, route.noPermission ? "无页面权限" : "绑定并登录通过", route.noPermission ? "warning" : "success", route.noPermission ? "shield-alert" : "circle-check-2");
       showToast(route.noPermission ? "绑定成功，但当前账号无可访问页面" : `绑定成功，已定位到${route.action.replace("进入", "")}`);
       if (window.lucide) window.lucide.createIcons();
@@ -21333,11 +21588,11 @@
         window.HSFormFeedback?.report(message, account.value.trim() ? password : account);
         return;
       }
-      password.value = "";
-      verifyResult.classList.add("hidden");
-      verifyButton.disabled = false;
-      setState("verify");
-      showToast("默认品牌不影响认证，继续 Google 2FA 验证");
+      const entered = password.value;
+      setState("default");
+      document.getElementById("account").value = account.value.trim();
+      document.getElementById("password").value = entered;
+      document.getElementById("loginForm").requestSubmit();
     });
 
     document.getElementById("togglePassword").addEventListener("click", () => {

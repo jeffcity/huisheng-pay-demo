@@ -237,8 +237,7 @@
   function auditPanel(){
     const rows=auditResults(),pages=Math.max(1,Math.ceil(rows.length/auditSize));auditPage=Math.min(auditPage,pages);
     const searchField=(name,label,type='text')=>field(label,'<input name="'+name+'" type="'+type+'" '+(type==='datetime-local'?'step="1" ':'')+'value="'+esc(auditFilters[name])+'">');
-    return '<small class="platform-note">本次调整 · 按操作账号、来源 IP 和发生时间查询记录，点击详情查看关联租户。</small>'+
-      '<form id="poolAuditSearch" class="filters audit-filters">'+searchField('from','开始时间（UTC+8）','datetime-local')+
+    return '<form id="poolAuditSearch" class="filters audit-filters">'+searchField('from','开始时间（UTC+8）','datetime-local')+
       searchField('to','结束时间（UTC+8）','datetime-local')+searchField('account','操作账号')+
       field('操作端','<select name="surface"><option value="">全部</option>'+['平台','租户'].map(x=>'<option'+(auditFilters.surface===x?' selected':'')+'>'+x+'</option>').join('')+'</select>')+
       searchField('ip','来源 IP（完整地址）')+(platformPage?searchField('tenant','租户名称／编号'):'')+
@@ -267,7 +266,7 @@
       page=businessPages[0] || systemPages[0] || '';
       if(systemPages.includes(page))systemMenuOpen=true;
     }
-    const navItem=k=>'<button '+(k==='audit'?'class="audit-review" ':'')+'data-page="'+k+'" '+(page===k?'aria-current="page"':'')+'>'+menuLabel(k)+'</button>';
+    const navItem=k=>'<button data-page="'+k+'" '+(page===k?'aria-current="page"':'')+'>'+menuLabel(k)+'</button>';
     const systemGroup='<div class="system-nav"><button type="button" data-action="toggle-system" aria-controls="systemNavItems" aria-expanded="'+systemMenuOpen+'">系统管理</button>'+
       '<div id="systemNavItems" role="group" aria-label="系统管理" '+(systemMenuOpen?'':'hidden')+'>'+systemPages.map(navItem).join('')+'</div></div>';
     const nav=businessPages.map(navItem).join('')+(systemPages.length?systemGroup:'');
@@ -314,7 +313,7 @@
       action=allowed('audit.export')?button('audit-export','导出审计日志'):'';
       body=auditPanel();
     }
-    root.innerHTML='<div class="shell'+(platformPage?' platform-shell':'')+'"><aside>'+brand+'<nav>'+nav+'</nav>'+(platformPage?'<small class="platform-note">本次调整 · 租户管理包含汇盛租户绑定，系统管理配置本平台的账号与登录规则。</small>':'')+'</aside><main><header class="bar"><b>'+esc(v.name)+'</b><div class="actions"><span>'+esc(v.login)+' · '+esc(v.role)+'</span>'+button('logout','退出登录')+'</div></header><section class="panel"><div class="head"><h1>'+(page?menuLabel(page):'暂无可访问页面')+'</h1>'+action+'</div>'+body+'</section></main></div>';
+    root.innerHTML='<div class="shell'+(platformPage?' platform-shell':'')+'"><aside>'+brand+'<nav>'+nav+'</nav></aside><main><header class="bar"><b>'+esc(v.name)+'</b><div class="actions"><span>'+esc(v.login)+' · '+esc(v.role)+'</span>'+button('logout','退出登录')+'</div></header><section class="panel"><div class="head"><h1>'+(page?menuLabel(page):'暂无可访问页面')+'</h1>'+action+'</div>'+body+'</section></main></div>';
     if(page==='audit'){
       const f=root.querySelector('#poolAuditSearch');
       f.onsubmit=e=>{

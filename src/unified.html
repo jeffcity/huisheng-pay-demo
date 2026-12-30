@@ -15,7 +15,14 @@
     .brand small{margin-left:9px;font-size:11px;font-weight:400;color:var(--muted)}
     .tabs{display:flex;align-items:center;gap:4px;padding:3px;background:var(--canvas);border:1px solid var(--line);border-radius:9px}
     .tabs button{min-width:80px;height:32px;padding:0 17px;border:0;border-radius:6px;background:transparent;color:var(--muted);font:inherit;font-size:12px;font-weight:500;cursor:pointer;transition:background .16s ease-out,color .16s ease-out}
-    #tab-address-platform,#tab-address{box-shadow:inset 0 0 0 1.5px #d92d32}
+    /* 代付 API 白名单用橘框，代付冻结用绿框，验证方式用红框。 */
+    .tabs :is(#tab-platform,#tab-tenant,#tab-merchant){
+      box-shadow:inset 0 0 0 2px #16a34a,inset 0 0 0 3px var(--surface),inset 0 0 0 5px #d92d32;
+    }
+    .tabs #tab-tenant {
+      box-shadow:inset 0 0 0 2px #ff8a00,inset 0 0 0 3px #fff,inset 0 0 0 4px #16a34a,
+                 inset 0 0 0 5px #fff,inset 0 0 0 6px #d92d32;
+    }
     .tabs button:hover{background:var(--soft);color:var(--primary)}
     .tabs button[aria-selected="true"]{color:#fff;background:var(--primary)}
     button:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
@@ -48,11 +55,11 @@
     <header class="topbar">
       <div class="brand"><span class="brand-mark">HS</span><span>汇盛支付<small>统一 Demo</small></span></div>
       <nav class="tabs" role="tablist" aria-label="切换业务端">
-        <button id="tab-platform" role="tab" type="button" data-surface="platform" aria-controls="surface-panel" aria-selected="false">平台端</button>
-        <button id="tab-tenant" role="tab" type="button" data-surface="tenant" aria-controls="surface-panel" aria-selected="false" tabindex="-1">租户端</button>
+        <button id="tab-platform" role="tab" title="绿框 · 代付流水　红框 · 租户验证方式" type="button" data-surface="platform" aria-controls="surface-panel" aria-selected="false">平台端</button>
+        <button id="tab-tenant" role="tab" title="橘框 · 代付 API 白名单　绿框 · 多币种代付冻结　红框 · Google 验证与安全盾" type="button" data-surface="tenant" aria-controls="surface-panel" aria-selected="false" tabindex="-1">租户端</button>
         <button id="tab-address-platform" role="tab" type="button" data-surface="address-platform" data-document="address" aria-controls="surface-panel" aria-selected="false" tabindex="-1">地址池平台</button>
         <button id="tab-address" role="tab" type="button" data-surface="address" aria-controls="surface-panel" aria-selected="false" tabindex="-1">地址池租户</button>
-        <button id="tab-merchant" role="tab" type="button" data-surface="merchant" aria-controls="surface-panel" aria-selected="false" tabindex="-1">商户端</button>
+        <button id="tab-merchant" role="tab" title="绿框 · 多币种代付冻结　红框 · 商户二次验证" type="button" data-surface="merchant" aria-controls="surface-panel" aria-selected="false" tabindex="-1">商户端</button>
         <button id="tab-beauty" role="tab" type="button" data-surface="beauty" aria-controls="surface-panel" aria-selected="false" tabindex="-1">美人桥商户端</button>
         <button id="tab-beauty-mobile" role="tab" type="button" data-surface="beauty-mobile" data-document="beauty" aria-controls="surface-panel" aria-selected="false" tabindex="-1">美人桥商户移动端</button>
       </nav>
