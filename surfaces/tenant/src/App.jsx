@@ -13,7 +13,17 @@ const beauty = window.HSBeautyDemo;
 // for both same-tab platform changes and changes made in a different browser tab.
 const hasUsdtGrant = id => window.top.HSUsdtOrders?.enabled(id) === true;
 
-const accountSession = createOwnAccountSession({ account: 'admin@tenant.example', baselinePassword: 'Tenant#2026', otp: '246810' });
+const factors = window.top.HSTenantMfa;
+const policyFor = () => factors?.get(beauty.currentTenantId);
+const needsLogin = () => factors && !factors.canOperate(beauty.currentTenantId, policyFor().revision);
+const initial = policyFor();
+const accountSession = createOwnAccountSession({
+  account: initial?.account || 'admin@tenant.example',
+  baselinePassword: initial?.account === 'newadmin@tenant.example' ? 'Bind#2026' : 'Tenant#2026',
+  otp: initial?.code || '246810'
+});
+const factorPages = new Set(['accounts', 'security', 'merchantList', 'merchantCollect', 'merchantPayout',
+  'collect', 'payout', 'order-tracking', 'admin-beauty-wallet', 'admin-beauty-wallet-management']);
 window.__HSOwnAccountDemo = accountSession;
 
 const Sider = Layout.Sider;
@@ -23,23 +33,12 @@ const MenuItem = Menu.Item;
 const ItemGroup = Menu.ItemGroup;
 const SubMenu = Menu.SubMenu;
 
-function reviewNote(id, usdt) {
-  const module = MODULES[id]?.module;
-  if (id === 'settings') return '访问域名展示汇盛业务入口。';
-  if (id === 'merchantList') return '商户详情可直接编辑配置，并分别维护商户登录和 API 白名单。';
-  if (!usdt) return '';
-  if (module === 'reports') return '日终统计新增 USDT、TRX 币种分页。';
-  if (module === 'channel-records') return '账户记录新增 USDT、TRX 币种分页。';
-  return ({
-    merchantCollect:'代收跑量和钱包金额按 CNY、USDT 分行展示。',
-    'usdt-recharge-orders':'订单详情默认展示全部字段，可按分类查看。',
-    'usdt-merchant-withdrawals':'查看商户下分记录和收款钱包余额。',
-    'usdt-merchant-fees':'配置本租户商户的手续费。',
-    'usdt-merchant-rates':'维护租户与商户之间的业务汇率。',
-    'order-tracking':'可按币种追踪数字货币订单。'
-  })[id] || '';
-}
+const payoutIpNotes = {
+  merchantList: '代付 API 白名单在「代付商户管理」中设置。',
+  merchantPayout: '代付 API 仅允许白名单内的 IP 下单，未配置时禁止下单。'
+};
 
+const holdPages = new Set(['merchantList','merchantPayout','payout','notifications','merchant-payout-change']);
 const PREPAY_REPORT_IDS = new Set(["channel-collect-prepay-change", "channel-payout-receipt-change"]);
 const NAV_ICONS = { home:0, merchantList:1, merchantCollect:1, merchantPayout:1, channels:2, collect:4, payout:4, wallets:4, "order-tracking":5, notifications:4, settings:6, accounts:1, roles:3, security:3, audit:5, "collection-channels":5, "payout-channels":5, "collection-products":2, "payout-products":2 };
 const NAV_PATHS = [
@@ -57,10 +56,11 @@ function NavIcon({ index = 0, small = false }) {
 
 
 // Retired report links resolve to the current merchant collection report.
-const resolvePageId = id => id === 'reports' ? 'merchant-collect-daily' : id === 'reconciliation' ? 'home' : id === 'ledger' ? 'wallets' : id;
+const resolvePageId = id => needsLogin() ? 'login' : id === 'reports' ? 'merchant-collect-daily' : id === 'reconciliation' ? 'home' : id === 'ledger' ? 'wallets' : id;
 
 export default function App() {
   const [activePage, setActivePage] = useState(() => {
+    if (needsLogin()) return 'login';
     if (new URLSearchParams(window.top.location.search).get('preview') === 'usdt') return 'usdt-recharge-orders';
     const fromHash = resolvePageId(window.location.hash.slice(1));
     return MODULES[fromHash] ? fromHash : 'home';
@@ -163,6 +163,13 @@ export default function App() {
   useEffect(() => {
     const onMessage = (event) => {
       const data = event.data;
+      if (data?.type === 'hs-tenant-mfa-login') {
+        if (event.source === frameRef.current?.contentWindow && data.tenantId === beauty.currentTenantId
+            && data.account === policyFor()?.account && factors?.canOperate(data.tenantId, data.revision)) {
+          openPage(MODULES[data.pageId] ? data.pageId : 'home');
+        }
+        return;
+      }
       if (data?.type === 'hs-unified-open-page' && MODULES[resolvePageId(data.pageId)]) openPage(data.pageId);
     };
     const onHashChange = () => openPage(window.location.hash.slice(1), { updateHash: false });
@@ -175,6 +182,7 @@ export default function App() {
   }, [openPage]);
 
   const config = MODULES[activePage] || MODULES.home;
+  const factor = policyFor();
   const isAuthenticationEntry = activePage === 'login';
 
   return (
@@ -192,16 +200,21 @@ export default function App() {
           onClickMenuItem={(key) => openPage(key)}
         >
           {NAV_GROUPS.filter(group => group.title !== '美人桥业务' || beautyEnabled).map((group) => (
-            <ItemGroup key={group.title} title={<span className="tenant-nav-group">{group.title}</span>}>
+            <ItemGroup key={group.title} title={<span className={'tenant-nav-group' + (group.items.some(item=>holdPages.has(item.id)) ? ' hold-nav' : '') + (group.items.some(item => factorPages.has(item.id)) ? ' tenant-factor-marker' : '') + (group.items.some(item => payoutIpNotes[item.id]) ? ' payout-ip-review' : '')}>{group.title}</span>}>
               {group.subgroups.map(title => (
-                <SubMenu key={`${group.title}/${title}`} title={title} className={'tenant-nav-submenu' + (group.items.some(item => item.subgroup === title && reviewNote(item.id,usdtEnabled)) ? ' review-parent' : '')}>
+                <SubMenu key={`${group.title}/${title}`} title={<span className={title==='账户记录'?'hold-nav':''}>{title}</span>} className="tenant-nav-submenu" >
                   {group.items.filter(item => item.subgroup === title).map(item => (
-                    <MenuItem key={item.id} className={"tenant-nav-leaf" + (reviewNote(item.id,usdtEnabled) ? " review-leaf" : "") + (PREPAY_REPORT_IDS.has(item.id) ? " tenant-prepay-leaf" : "")}>{PREPAY_REPORT_IDS.has(item.id) && <NavIcon index={4} small />}<span>{item.label}</span></MenuItem>
+                    <MenuItem key={item.id} className={"tenant-nav-leaf" + (holdPages.has(item.id)?' hold-nav':'') + (PREPAY_REPORT_IDS.has(item.id) ? " tenant-prepay-leaf" : "")}>{PREPAY_REPORT_IDS.has(item.id) && <NavIcon index={4} small />}<span>{item.label}</span></MenuItem>
                   ))}
                 </SubMenu>
               ))}
               {group.items.filter(item => !item.subgroup && (MODULES[item.id].module !== 'usdt' || usdtEnabled)).map((item) => (
-                <MenuItem key={item.id} className={MODULES[item.id].module === 'usdt' ? 'usdt-review-item' : reviewNote(item.id,usdtEnabled) ? 'review-leaf' : undefined}><NavIcon index={NAV_ICONS[item.id] ?? 4} small /><span>{item.label}</span></MenuItem>
+                <MenuItem key={item.id} className={[
+                  payoutIpNotes[item.id] && 'payout-ip-review',
+                  holdPages.has(item.id) && 'hold-nav',
+                  MODULES[item.id].module === 'usdt' && 'usdt-review-item',
+                  factorPages.has(item.id) && 'tenant-factor-marker'
+                ].filter(Boolean).join(' ')}><NavIcon index={NAV_ICONS[item.id] ?? 4} small /><span>{item.label}</span></MenuItem>
               ))}
             </ItemGroup>
           ))}
@@ -210,6 +223,7 @@ export default function App() {
           {UTILITY_ITEMS.map(item => (
             <Button
               key={item.id}
+              className={item.id === 'login' ? 'tenant-factor-marker' : undefined}
               type={activePage === item.id ? 'primary' : 'text'}
               size="small"
               style={{ display: 'block', width: '100%', textAlign: 'left' }}
@@ -225,8 +239,11 @@ export default function App() {
           <Header className="tenant-header">
             <h1>{config.label}</h1>
             <div className="tenant-review-actions">
+              {factor && <span className="tenant-factor-marker tenant-factor-label">二次验证 · {factor.label}</span>}
               {usdtEnabled && config.module !== 'usdt' && <Button className="usdt-review-entry" onClick={() => openPage('usdt-recharge-orders')}>查看 USDT 代收</Button>}
-              <AccountMenu session={accountSession} onLogout={() => openPage('login')} />
+              <AccountMenu session={accountSession} factor={factor}
+                canVerify={() => !factors || (policyFor().account === factor.account && factors.canOperate(beauty.currentTenantId, factor.revision))}
+                onLogout={() => { factors?.logout(beauty.currentTenantId); openPage('login'); }} />
             </div>
           </Header>
           <div className="tenant-pagebar">
@@ -236,7 +253,10 @@ export default function App() {
               {config.subgroup && <Breadcrumb.Item>{config.subgroup}</Breadcrumb.Item>}
               <Breadcrumb.Item>{config.label}</Breadcrumb.Item>
             </Breadcrumb>
-            {reviewNote(activePage,usdtEnabled) && <small className="page-review-note">本次调整 · {reviewNote(activePage,usdtEnabled)}</small>}
+            {payoutIpNotes[activePage] && <>
+              <small className="payout-hold-note">多币种代付冻结</small>
+              <small className="payout-ip-review">{payoutIpNotes[activePage]}</small>
+            </>}
           </div>
         </>}
         <Content style={{ position: 'relative', flex: 1, minHeight: 0 }}>

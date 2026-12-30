@@ -91,4 +91,8 @@ iframe { position:absolute; inset:0; width:100%; height:100%; border:0; backgrou
 }
 @media(prefers-reduced-motion:reduce) { .platform-shell * { scroll-behavior:auto!important; transition:none!important; } }
 
-.platform-sider .arco-menu-item.platform-review-item {outline:2px solid #d92d32;outline-offset:-2px;}
+.platform-factor-entry.arco-menu-item { box-shadow: inset 0 0 0 2px #d92d32; }
+
+/* 代付冻结评审标记 */
+body .arco-menu .hold-nav {border-radius:6px; outline:2px solid #16a34a; outline-offset:-2px; box-shadow:none}
+body .arco-menu span.hold-nav {display:inline-flex; align-items:center; width:fit-content; line-height:24px; padding:0 8px; margin-left:-6px}

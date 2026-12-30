@@ -21800,6 +21800,26 @@
       }, true);
     })();
   </script>
+<style id="payout-hold-review">
+.payout-hold-cell, .payout-hold-hint, .payout-order-detail .payout-hold-detail{border:2px solid #16a34a;border-radius:7px;padding:5px 8px;color:#175245;background:#f5fcf8;font-variant-numeric:tabular-nums}
+.payout-hold-cell {display:block;white-space:nowrap}
+.blue-order-page:has(.payout-hold-hint) .filter-grid {
+  grid-template-columns:repeat(4,minmax(0,1fr)) minmax(0,1.75fr) minmax(0,1fr);
+}
+.blue-order-page:has(.payout-hold-hint) .date-range-control {grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)}
+.blue-order-page:has(.payout-hold-hint) .filter-grid :is(input,select) {min-width:0}
+@media (max-width:950px) {
+  .blue-order-page:has(.payout-hold-hint) .filter-grid {grid-template-columns: repeat(2,minmax(0,1fr)) minmax(0,1.75fr) minmax(0,1fr)}
+}
+@media (max-width:660px) {
+  .blue-order-page:has(.payout-hold-hint) .filter-grid {grid-template-columns: repeat(2,minmax(0,1fr))}
+  .blue-order-page:has(.payout-hold-hint) .field:has(.date-range-control) {grid-column:1 / -1}
+}
+.payout-hold-hint {margin:12px 16px;padding:10px 12px;font-size:13px}
+.payout-hold-hint strong {font-size:15px;margin-left:5px}
+.blue-order-page:has(.payout-hold-hint) .rich-table th:nth-child(13){box-shadow:inset 0 0 0 2px #16a34a;border-radius:6px}
+.blue-order-page:has(.payout-hold-hint) :is([data-action="export"], [data-action="bulk-recreate-payout"]) {box-shadow:inset 0 0 0 2px #16a34a;border-radius:6px}
+</style>
 </head>
 <body>
   <div class="app app-shell" data-astryx="AppShell">
@@ -25472,7 +25492,7 @@
           ["本页对象", "租户自身", "positive"],
           ["存款目标", "仅 CNY 代付钱包", "positive"],
           ["提款来源", "仅 CNY 提款钱包", "positive"],
-          ["关键操作", "Google 2FA", ""],
+          ["关键操作", window.HSTenantOperationMfa?.name || "Google 2FA", ""],
           ["结果依据", "存款 / 提款看通道商；人工调整不经过通道", ""]
         ],
         tableHint: "外部存款与提款由通道商正式结果推动终态；人工加款与扣款不经过通道，平台审核前钱包不变。",
@@ -27143,6 +27163,10 @@
     }
 
     function tenantBusinessOrderTimesFor(orderId) {
+      if(typeof window!=='undefined' && window.top.HSPayoutFreeze) {
+        const o=tenantHoldOrders().find(o=>o.id===orderId);
+        if(o && (!o.historical||o.reprocessed))return {submittedAt:o.at,paidAt:o.paidAt,channelCallbackAt:o.end,merchantNotifyAt:''};
+      }
       const sample = tenantBusinessOrderTimeSamples.get(orderId);
       return sample ? {...sample} : {submittedAt:"",paidAt:"",channelCallbackAt:"",merchantNotifyAt:""};
     }
@@ -27298,7 +27322,7 @@
         };
       }
 
-      return {
+      const view = {
         title: "CNY 代付订单",
         searchTitle: "代付订单搜索",
         filters: [
@@ -27391,7 +27415,7 @@
             blueMerchantCell("星河游戏", "MCH-2031"),
             "bank",
             `<strong class="mono">42,000.00</strong>`,
-            `<div class="stack">${blueOrderTag("异常", "red")}<span class="negative">等待通道最终结果</span></div>`,
+            `<div class="stack">${blueOrderTag("处理中", "orange")}<span class="negative">通道异常，等待通道最终结果</span></div>`,
             blueOrderTag("未通知", "gray"),
             `<span class="negative">通道状态不明确</span>`,
             "PayoutX",
@@ -27431,6 +27455,56 @@
           ]
         ]
       };
+      return typeof window !== 'undefined' && window.top.HSPayoutFreeze ? payoutQuotaView(view) : view;
+    }
+
+    function tenantHoldOrders() {
+      const tenant = currentTenantAccount.tenantId;
+      return (window.top.HSPayoutFreeze?.orders(tenant,null,'CNY') || []).filter(o=>
+        currentTenantAccount.authorizedMerchantIds.includes(o.merchantId) &&
+        (currentTenantAccount.dataScope.scopeCode === 'tenant.current' || currentTenantAccount.dataScope.merchantIds.includes(o.merchantId)));
+    }
+
+    function payoutHeldCell(order) {
+      return `<strong class="mono payout-hold-cell">${window.top.HSPayoutFreeze.money(order.held)}</strong>`;
+    }
+
+    function payoutQuotaView(view) {
+      const model=window.top.HSPayoutFreeze;
+      const orders=tenantHoldOrders();
+      const lookup=new Map(orders.map(o=>[o.id,o]));
+      const additions=[];
+      for(const row of view.rows) {
+        const id=row[1].replace(/<[^>]*>/g,'').trim(), o=lookup.get(id);
+        row.splice(12,0,o ? payoutHeldCell(o) : '—');
+        if(!o) continue;
+        if(o.reprocessed){
+          row[6]=blueOrderTag(o.status,o.held?'orange':o.status==='已打款'?'green':'red');
+          row[7]=blueOrderTag('未通知','gray');
+          row[8]=o.status==='已驳回'?'演示出款失败':'—';
+          row[13]=bluePayoutActionCell({repair:false,rejected:o.status==='已驳回'});
+        }
+      }
+      for(const o of orders.filter(o=>!o.historical)){
+        const id=escapeHtml(o.id), failed=o.status==='已驳回';
+        const row=[`<input class="checkbox-cell" type="checkbox" aria-label="选择订单 ${id}">`,
+          `<span class="mono">${id}</span>`,blueOrderNumberCell('-',o.merchantOrder),
+          blueMerchantCell(o.merchant,o.merchantId),escapeHtml(o.method),model.money(o.amount),
+          blueOrderTag(o.status,failed?'red':o.held?'orange':'green'),blueOrderTag('未通知','gray'),
+          failed?'演示出款失败':'—','演示',escapeHtml(o.channel),tenantBusinessOrderTimeCell(o.id),payoutHeldCell(o),
+          bluePayoutActionCell({repair:false,rejected:failed})];
+        if(o.sample)view.rows.push(row);else additions.push(row);
+      }
+      view.rows.unshift(...additions);
+      view.columns.splice(12,0,'冻结金额（元）');
+      view.columnWidths.splice(12,0,120);
+      view.filters.find(f=>f.label==='支付状态').options.push('处理中');
+      const failedCount=orders.filter(o=>o.status==='已驳回').length;
+      view.actions.find(a=>a.action==='failed').label=`失败订单记录（${failedCount}条）`;
+      view.actions.find(a=>a.action==='exception').label=`异常订单记录（${view.rows.filter(r=>r[6].includes('异常')).length}条）`;
+      const held=orders.filter(o=>o.held);
+      view.holdHint=`<div class="payout-hold-hint">冻结金额合计 <strong>${model.money(held.reduce((sum,o)=>sum+o.held,0))} CNY</strong> · ${held.length} 笔　仅处理中订单占用本金和手续费，通道结果未明时继续冻结。</div>`;
+      return view;
     }
 
     function blueOrderActionsHtml(actions) {
@@ -27459,6 +27533,7 @@
           ${moduleFiltersHtml(page.filters)}
           ${blueOrderActionsHtml(page.actions)}
           ${blueOrderSummaryHtml(page)}
+          ${page.holdHint || ""}
           ${page.secondaryToolbar ? `<div class="blue-order-secondary"><button class="btn btn-primary" type="button" data-action="bulk-recreate-payout">重新下单</button><label>异常订单提醒：<input type="checkbox" role="switch" aria-label="异常订单提醒"></label></div>` : ""}
           ${moduleTableHtml(page.columns, page.rows, { minWidth: page.tableMinWidth, columnWidths: page.columnWidths })}
         </section>
@@ -27722,7 +27797,7 @@
         return { ...cloneWalletTransfer(previous.result), ok: true, duplicate: true };
       }
       if (input.authorized === false) return { ok: false, code: "PERMISSION_DENIED", message: "当前账号没有内部划转权限。" };
-      if (input.twoFactorVerified === false) return { ok: false, code: "SECOND_FACTOR_INVALID", message: "Google 2FA 验证失败。" };
+      if (input.twoFactorVerified === false) return { ok: false, code: "SECOND_FACTOR_INVALID", message: "当前操作人二次验证失败。" };
       const sourceWallet = walletShowcaseData[sourceWalletName];
       const targetWallet = walletShowcaseData[targetWalletName];
       if (!sourceWallet || !targetWallet) return { ok: false, code: "WALLET_NOT_FOUND", message: "来源或目标钱包不存在。" };
@@ -29722,15 +29797,17 @@
         const systemFields = [
           ["系统订单号", systemOrderNo], ["订单 ID", "ID-" + systemOrderNo.slice(-6)], ["类型", value(4)],
           ["交易金额", value(5)], ["实际金额", status.includes("已打款") ? value(5) : "-"],
-          ["下单状态", status.includes("异常") ? "下单失败" : "-"],
+          ["下单状态", status.includes("代付下单失败") ? "下单失败" : status.includes("未受理") ? "未受理" : "-"],
           ["支付状态", row.cells[6].innerText.trim()], ["通知状态", notifyStatus]
         ];
         const merchantFields = [
           ["商户名", merchantName], ["商户号", merchantNo],
           ["商户 ID", merchantNo.replace(/\D/g, "") || "-"], ["商户订单号", merchantOrderNo]
         ];
+        const freezeOrder=tenantHoldOrders().find(o=>o.id===systemOrderNo);
+        const holdMoney=window.top.HSPayoutFreeze?.money;
         const feeFields = [
-          ["商户手续费", "0.00"], ["通道手续费", "0.00"], ["订单成本", "0.00"],
+          ["商户手续费", freezeOrder?holdMoney(freezeOrder.fee):"0.00"], ["通道手续费", "0.00"], ["订单成本", "0.00"],
           ["商户代理返佣", "0.00"], ["通道代理返佣", "0.00"], ["订单利润", "0.00"]
         ];
         const recipientFields = [
@@ -29741,6 +29818,11 @@
           ["收款人姓名", "王**"],
           ["打款金额", value(5)]
         ];
+        if(freezeOrder && !freezeOrder.historical){
+          recipientFields[0][1]='—';
+          recipientFields[3][1]=freezeOrder.account;
+          recipientFields[4][1]=freezeOrder.payee;
+        }
         const timeFields = tenantBusinessOrderTimePairs(systemOrderNo).map(([label, time]) => [label + "时间", time || "—"]);
         const reviewFields = history.review ? [
           ["审核结果", history.review.result],
@@ -29763,6 +29845,10 @@
         body += `
           <div class="payout-order-detail">
             <details class="payout-detail-section" open><summary>系统订单</summary>${payoutDetailFields(systemFields)}</details>
+            ${freezeOrder?`<details class="payout-detail-section payout-hold-detail" open><summary>代付额度 · CNY</summary>${payoutDetailFields([
+              ['冻结金额（元）',holdMoney(freezeOrder.held)],['商户手续费',holdMoney(freezeOrder.fee)],
+              ['最近冻结时间',freezeOrder.heldAt||'—'],['解冻时间',freezeOrder.heldAt && freezeOrder.end ||'—']
+            ])}</details>`:''}
             <details class="payout-detail-section"><summary>商户信息</summary>${payoutDetailFields(merchantFields)}</details>
             <details class="payout-detail-section"><summary>打款详情</summary>${payoutDetailFields(recipientFields)}</details>
             <details class="payout-detail-section"><summary>费用明细（CNY）</summary>${payoutDetailFields(feeFields)}</details>
@@ -29798,7 +29884,7 @@
         intro = "租户审核状态与平台订单状态分别展示；平台不审核商户申请，只在租户通过后校验租户钱包和业务条件。";
         body += detailSection("申请信息", "收款资料默认脱敏，审核通过后锁定", [["租户请求 / 平台订单", `${requestNo} / ${platformNo}`], ["商户订单 / 商户", value(1)], ["代付金额", value(2)], ["收款资料", value(3)], ["资料状态", value(4).includes("通过") ? "已锁定；后续重提必须生成新请求" : "审核前由商户撤回或修改"], ["幂等摘要", `IDEM-${requestNo}`]]);
         body += detailSection("租户审核与平台处理", "两个状态与两层钱包不可合并", [["租户审核状态", value(4)], ["平台订单状态", value(5)], ["已选通道 / 通道单号", value(6)], ["平台服务费 / 商户费用", value(7)], ["两层钱包", value(8)], ["平台审核", "不适用；平台只校验租户条件并处理平台订单"], ["受理阶段", value(5).includes("尚未进入") ? "平台订单尚未建立" : value(5).includes("待提交通道") ? "平台订单和冻结已建立；通道未受理，通道订单号为空" : isCancelledBeforeAcceptance ? "通道未受理并已明确取消成功；通道订单号保持为空" : "按当前平台和通道结果展示"]]);
-        body += detailSection("商户处理与通知", "商户钱包属于租户内部账务", [["商户通知", value(9)], ["冻结规则", "租户审核通过先冻结商户代付金额与商户费用；平台受理后再冻结租户金额与平台服务费"], ["终态规则", isPlatformRejected ? "平台订单与租户冻结未建立；商户本金和商户费用冻结已释放，等待商户使用新订单号重新申请" : isLateSuccessConflict ? "原取消与商户钱包释放保持不变；平台另行风险冻结租户平台钱包，商户钱包待租户确认" : isLateFailureConflict ? "原成功与两层原出账保持；平台冲正租户平台钱包前后均不自动处理商户钱包" : /成功/.test(value(5)) ? "两层钱包分别从各自冻结出账" : /失败|已取消/.test(value(5)) ? "两层钱包分别释放本订单冻结；费用快照保留但不出账" : "无明确结果时两层继续冻结并查原通道"], ["迟到结果", isLateSuccessConflict ? "已追加迟到成功并进入异常；平台风险冻结不是最终补扣，原取消历史不覆盖" : isLateFailureConflict ? "已追加迟到失败并进入异常；原成功和原出账不覆盖，只有通道本金退回满足门槛后才可冲正" : isCancelledBeforeAcceptance ? "取消后迟到成功进入异常待处理和风险冻结，不直接改成功或静默扣款" : "终态冲突保留原历史并进入异常流程"], ["后续动作", isLateSuccessConflict ? "等待平台核实与资金更正；租户自行决定商户钱包处理，异常期间不得重发或换道" : isLateFailureConflict ? "查看平台通道资金退回摘要与冲正进度；租户自行确认商户钱包，异常期间不得重新申请" : /未受理|失败|已取消/.test(value(5)) ? "租户只给重提说明，不能代商户重新创建；商户必须使用新商户订单号和幂等键重新申请" : "继续读取当前订单，不自动重发或换道"], ["结果可见", isPlatformRejected ? "我们提供的商户后台立即读取共享结果；外部通知待投递不影响页面可见" : "订单结果与商户自有系统通知分别记录"], ["敏感查看", "完整资料需权限和 Google 2FA；详情与导出默认使用脱敏值"]]);
+        body += detailSection("商户处理与通知", "商户钱包属于租户内部账务", [["商户通知", value(9)], ["冻结规则", "代付下单受理时冻结商户代付金额与商户费用；平台受理后再冻结租户金额与平台服务费"], ["终态规则", isPlatformRejected ? "平台订单与租户冻结未建立；商户本金和商户费用冻结已释放，等待商户使用新订单号重新申请" : isLateSuccessConflict ? "原取消与商户钱包释放保持不变；平台另行风险冻结租户平台钱包，商户钱包待租户确认" : isLateFailureConflict ? "原成功与两层原出账保持；平台冲正租户平台钱包前后均不自动处理商户钱包" : /成功/.test(value(5)) ? "两层钱包分别从各自冻结出账" : /失败|已取消/.test(value(5)) ? "两层钱包分别释放本订单冻结；费用快照保留但不出账" : "无明确结果时两层继续冻结并查原通道"], ["迟到结果", isLateSuccessConflict ? "已追加迟到成功并进入异常；平台风险冻结不是最终补扣，原取消历史不覆盖" : isLateFailureConflict ? "已追加迟到失败并进入异常；原成功和原出账不覆盖，只有通道本金退回满足门槛后才可冲正" : isCancelledBeforeAcceptance ? "取消后迟到成功进入异常待处理和风险冻结，不直接改成功或静默扣款" : "终态冲突保留原历史并进入异常流程"], ["后续动作", isLateSuccessConflict ? "等待平台核实与资金更正；租户自行决定商户钱包处理，异常期间不得重发或换道" : isLateFailureConflict ? "查看平台通道资金退回摘要与冲正进度；租户自行确认商户钱包，异常期间不得重新申请" : /未受理|失败|已取消/.test(value(5)) ? "租户只给重提说明，不能代商户重新创建；商户必须使用新商户订单号和幂等键重新申请" : "继续读取当前订单，不自动重发或换道"], ["结果可见", isPlatformRejected ? "我们提供的商户后台立即读取共享结果；外部通知待投递不影响页面可见" : "订单结果与商户自有系统通知分别记录"], ["敏感查看", `完整资料需权限和 ${window.HSTenantOperationMfa?.name || "Google 2FA"}，详情与导出默认使用脱敏值`]]);
         if (isNormalSuccess) {
           body += detailSection("正常成功账务链", "两层各自从原冻结出账；重复请求或事件不重复记账", [["商户审核冻结", "MTX-20260717-000298-FRZ / WL-0717-88298-FRZ / CNY 9,819.60"], ["平台受理冻结", "LG-20260717-00298-AMT-FRZ CNY 9,800.00 + LG-20260717-00298-FEE-FRZ CNY 14.70"], ["平台成功出账", "LG-20260717-00298-OUT / CNY 9,814.70 / 可用保持 CNY 768,520.48"], ["平台成功版本", "EV-20260717-000298 / v3"], ["商户成功出账", "MTX-20260717-000298-OUT / WL-0717-88298-OUT / CNY 9,819.60"], ["商户可用余额", "冻结后与成功后均为 CNY 503,955.00"], ["防重", "同键同参返回原订单；同版本事件重放只返回已处理"], ["跨域失败", "租户域失败整体回滚后按同事件重试；平台成功事实不回滚"]]);
         }
@@ -30403,6 +30489,11 @@
       openDrawer();
     }
 
+    function tenantActionCodeField() {
+      const mfa = window.HSTenantOperationMfa;
+      return `<div class="field full"><label for="twoFactorCode">${mfa?.label || "Google 2FA 验证码"}</label><input class="input mono" id="twoFactorCode" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="${mfa?.placeholder || "请输入 6 位验证码"}"></div>`;
+    }
+
     function openActionModal(kind, trigger) {
       const requiredPermission = tenantPermissionForAction(kind, state.activePage, trigger);
       if (!hasTenantActionPermission(requiredPermission)) {
@@ -30435,7 +30526,7 @@
           ${statusEdit ? `<section class="payout-detail-section"><h4>打款详情</h4>${payoutDetailFields([
             ["银行名称", "中国银行"], ["收款人姓名", "王**"], ["收款卡号码", "6222 **** 2031"], ["交易金额（CNY）", rowCellText(row, 5)]
           ])}</section>
-          <section class="payout-detail-section"><h4>状态修改</h4>
+          <section class="payout-detail-section"><h4>状态修改</h4><div class="payout-hold-hint">恢复处理前须校验可用额度并冻结本金和手续费，确认已打款后仅扣款一次。</div>
             <label class="field"><span>状态</span><select class="select" id="payoutTargetStatus" required><option value="">请选择</option>${["未打款","打款中","已打款","已驳回","异常","IP封禁"].map(state => '<option>' + state + '</option>').join("")}</select></label>
             <label class="field"><span>驳回原因</span><textarea class="input" rows="4"></textarea></label>
             <label class="field"><span>查询通道</span><textarea class="input" rows="4"></textarea></label>
@@ -30504,7 +30595,7 @@
             <input type="hidden" id="reviewExpectedVersion" value="${reviewMeta.entityVersion}">
             <div class="field"><label for="actionDecision">审核结果</label><select class="select" id="actionDecision"><option value="approve">通过</option><option value="reject">驳回</option></select></div>
             <div class="field"><label for="reviewReason">原因（驳回必填）</label><input class="input" id="reviewReason" placeholder="请输入审核原因"></div>
-            <div class="field full"><label for="twoFactorCode">Google 2FA 验证码</label><input class="input mono" id="twoFactorCode" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="请输入 6 位验证码"></div>
+            ${tenantActionCodeField()}
             <label class="field full"><span>二次确认</span><span><input id="confirmBusinessAction" type="checkbox"> 我已核对订单、金额和申请资料</span></label>
           </div>`;
       } else if (kind === "notify-channel") {
@@ -30521,8 +30612,8 @@
         title = "查看完整收款资料";
         confirmText = "验证并查看";
         body = `
-          <p class="modal-note">完整姓名和银行卡号属于敏感资料。必须完成 Google 2FA 验证，查看行为将永久记录。</p>
-          <div class="modal-grid"><div class="field full"><label for="twoFactorCode">Google 2FA 验证码</label><input class="input mono" id="twoFactorCode" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="请输入 6 位验证码"></div></div>`;
+          <p class="modal-note">完整姓名和银行卡号属于敏感资料。必须完成 ${window.HSTenantOperationMfa?.name || "Google 2FA"} 验证，查看行为将永久记录。</p>
+          <div class="modal-grid">${tenantActionCodeField()}</div>`;
       } else if (kind === "resubmit-guidance") {
         title = "商户重提说明";
         confirmText = "我知道了";
@@ -30585,8 +30676,8 @@
               <div class="field"><span>当日已补单次数</span><strong class="mono" style="color:var(--primary);font-size:18px;">${tenantCollectMakeupQuota.usedCount.toFixed(2)}</strong></div>
               <div class="field"><span>剩余可补单金额</span><strong class="mono" style="color:var(--primary);font-size:18px;">CNY ${formatMoney(remainingAmount)}</strong></div>
               <div class="field"><span>剩余可补单次数</span><strong class="mono" style="color:var(--primary);font-size:18px;">${remainingCount.toFixed(2)}</strong></div>
-              <p class="modal-note full">输入 Google 验证码，确认补单订单“${escapeHtml(orderNo)}”，金额为 CNY ${formatMoney(amount)}。</p>
-              <div class="field full"><label for="twoFactorCode">Google 2FA 验证码</label><input class="input mono" id="twoFactorCode" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="请输入 6 位验证码"></div>
+              <p class="modal-note full">输入 ${window.HSTenantOperationMfa?.label || "Google 验证码"}，确认补单订单“${escapeHtml(orderNo)}”，金额为 CNY ${formatMoney(amount)}。</p>
+              ${tenantActionCodeField()}
               <p class="modal-note full">确认后建立补单处理记录并占用当日补单额度；原订单、原状态历史和原资金事实继续保留。</p>
             </div>`;
         } else {
@@ -30600,7 +30691,7 @@
               <div class="field"><label for="repairReference">外部凭证编号</label><input class="input mono" id="repairReference" maxlength="80" placeholder="银行流水、通道单号或商户凭证号"></div>
               <div class="field full"><label for="repairReason">补单原因</label><textarea class="input" id="repairReason" rows="3" maxlength="200" placeholder="请说明为什么需要补单及已完成的核对"></textarea></div>
               <div class="field full"><label for="orderOperationProof">核验凭证</label><input class="input" id="orderOperationProof" type="file" multiple data-business-evidence accept=".jpg,.jpeg,.png,.pdf,image/jpeg,image/png,application/pdf"><small>至少 1 份；最多 5 份，单份不超过 10MB。</small><small data-evidence-summary>未选择附件</small></div>
-              <div class="field full"><label for="twoFactorCode">Google 2FA 验证码</label><input class="input mono" id="twoFactorCode" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="请输入 6 位验证码"></div>
+              ${tenantActionCodeField()}
               <label class="field full"><span>二次确认</span><span><input id="confirmBusinessAction" type="checkbox"> 我确认本次仅新增补单记录，不直接覆盖原订单和原资金事实</span></label>
             </div>`;
         }
@@ -30616,7 +30707,7 @@
             <div class="field"><label for="reorderRequestKey">请求幂等键</label><input class="input mono" id="reorderRequestKey" value="${requestKey}" readonly></div>
             <div class="field full"><label for="reorderReason">重新下单原因</label><textarea class="input" id="reorderReason" rows="3" maxlength="200" placeholder="请说明原订单核对结果及重新执行原因"></textarea></div>
             <div class="field full"><label for="orderOperationProof">核验凭证</label><input class="input" id="orderOperationProof" type="file" multiple data-business-evidence accept=".jpg,.jpeg,.png,.pdf,image/jpeg,image/png,application/pdf"><small>至少 1 份；最多 5 份，单份不超过 10MB。</small><small data-evidence-summary>未选择附件</small></div>
-            <div class="field full"><label for="twoFactorCode">Google 2FA 验证码</label><input class="input mono" id="twoFactorCode" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="请输入 6 位验证码"></div>
+            ${tenantActionCodeField()}
             <label class="field full"><span>二次确认</span><span><input id="confirmBusinessAction" type="checkbox"> 我已确认原订单未成功出款，并接受重复出款风险校验</span></label>
           </div>`;
       } else if (kind === "reverse-payout") {
@@ -30630,7 +30721,7 @@
             <div class="field"><label for="reversalReference">回款或更正凭证号</label><input class="input mono" id="reversalReference" maxlength="80" placeholder="请输入可追溯编号"></div>
             <div class="field full"><label for="reversalReason">详细说明</label><textarea class="input" id="reversalReason" rows="3" maxlength="200" placeholder="请说明资金是否已退回及商户账务处理计划"></textarea></div>
             <div class="field full"><label for="orderOperationProof">冲销凭证</label><input class="input" id="orderOperationProof" type="file" multiple data-business-evidence accept=".jpg,.jpeg,.png,.pdf,image/jpeg,image/png,application/pdf"><small>至少 1 份；最多 5 份，单份不超过 10MB。</small><small data-evidence-summary>未选择附件</small></div>
-            <div class="field full"><label for="twoFactorCode">Google 2FA 验证码</label><input class="input mono" id="twoFactorCode" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="请输入 6 位验证码"></div>
+            ${tenantActionCodeField()}
             <label class="field full"><span>二次确认</span><span><input id="confirmBusinessAction" type="checkbox"> 我确认原成功事实永久保留，冲销只追加新记录</span></label>
           </div>`;
       } else if (kind === "block-ip") {
@@ -30645,7 +30736,7 @@
             <div class="field"><label for="blockScope">封禁范围</label><select class="select" id="blockScope"><option>仅当前商户</option><option>当前租户全部商户</option></select></div>
             <div class="field"><label for="blockDuration">封禁期限</label><select class="select" id="blockDuration"><option>24 小时</option><option>7 天</option><option>30 天</option><option>永久</option></select></div>
             <div class="field full"><label for="blockReason">封禁原因</label><textarea class="input" id="blockReason" rows="3" maxlength="200" placeholder="请说明风险表现和核对依据"></textarea></div>
-            <div class="field full"><label for="twoFactorCode">Google 2FA 验证码</label><input class="input mono" id="twoFactorCode" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="请输入 6 位验证码"></div>
+            ${tenantActionCodeField()}
             <label class="field full"><span>二次确认</span><span><input id="confirmBusinessAction" type="checkbox"> 我确认封禁只作用于后续请求，不改变历史订单</span></label>
           </div>`;
       } else if (kind === "internal-transfer") {
@@ -30660,7 +30751,7 @@
               : `<div class="field"><label for="transferSource">来源钱包</label><select class="select" id="transferSource"><option value="">请选择来源钱包</option>${walletTransferOptions(["CNY 代收钱包", "CNY 代付钱包", "CNY 提款钱包"])}</select></div><div class="field"><label for="transferTarget">目标钱包</label><select class="select" id="transferTarget" disabled><option value="">请先选择来源钱包</option></select></div>`}
             <div class="field"><label for="transferAmount">划转金额</label><input class="input mono" id="transferAmount" inputmode="decimal" pattern="[0-9]+([.][0-9]{1,2})?" data-cny-amount value="1000.00" placeholder="CNY 金额，最多两位小数"></div>
             <div class="field"><label for="transferReason">用途说明</label><input class="input" id="transferReason" value="日常资金调拨" maxlength="100"></div>
-            <div class="field full"><label for="twoFactorCode">Google 2FA 验证码</label><input class="input mono" id="twoFactorCode" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="请输入 6 位验证码"></div>
+            ${tenantActionCodeField()}
             <input type="hidden" id="transferIdempotencyKey" value="${requestKey}">
             <input type="hidden" id="transferExpectedSourceVersion"><input type="hidden" id="transferExpectedTargetVersion">
           </div>`;
@@ -30704,7 +30795,7 @@
             <div class="field"><label for="receivingAccount">平台收款账户</label><select class="select" id="receivingAccount"><option>QuickPay 收款账户 · 0188 · 今日可用 CNY 580,000.00</option><option>CNY Backup 收款账户 · 2031 · 今日可用 CNY 240,000.00</option></select></div>
             <div class="field"><label for="payerName">付款人名称</label><input class="input" id="payerName" value="汇盛东南亚"></div>
             <div class="field"><label for="depositReason">用途说明</label><input class="input" id="depositReason" placeholder="选填，最多 100 字" maxlength="100"></div>
-            <div class="field full"><label for="twoFactorCode">Google 2FA 验证码</label><input class="input mono" id="twoFactorCode" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="请输入 6 位验证码"></div>
+            ${tenantActionCodeField()}
             <label class="field full"><span>二次确认</span><span><input id="confirmBusinessAction" type="checkbox"> 我确认金额、收款账户和付款人信息</span></label>
           </div>`;
       } else if (kind === "create-withdrawal") {
@@ -30717,7 +30808,7 @@
             <div class="field"><label for="withdrawalAccount">已审核提款账户</label><select class="select" id="withdrawalAccount"><option>中国银行 · 6222 **** 0188 · 汇盛东南亚</option></select></div>
             <div class="field"><label for="withdrawalReason">用途说明</label><input class="input" id="withdrawalReason" value="运营资金提款" maxlength="100"></div>
             <div class="field"><span>费用快照</span><div class="input" style="display:flex;align-items:center;">固定 CNY 20.00；到账金额等于提款金额</div></div>
-            <div class="field full"><label for="twoFactorCode">Google 2FA 验证码</label><input class="input mono" id="twoFactorCode" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="请输入 6 位验证码"></div>
+            ${tenantActionCodeField()}
             <label class="field full"><span>二次确认</span><span><input id="confirmBusinessAction" type="checkbox"> 我确认账户同名、金额及主金额与手续费冻结</span></label>
           </div>`;
       } else if (kind === "manual-credit" || kind === "manual-debit") {
@@ -30731,7 +30822,7 @@
             <div class="field"><label for="adjustmentAmount">申请金额</label><input class="input mono" id="adjustmentAmount" inputmode="decimal" pattern="[0-9]+([.][0-9]{1,2})?" data-cny-amount placeholder="CNY 金额，最多两位小数"></div>
             <div class="field full"><label for="adjustmentReason">申请原因</label><textarea class="input" id="adjustmentReason" rows="3" placeholder="请输入 2 至 100 字原因"></textarea></div>
             <div class="field full"><label for="adjustmentProof">业务凭证（至少 1 份）</label><input class="input" id="adjustmentProof" type="file" multiple data-business-evidence accept=".jpg,.jpeg,.png,.pdf,image/jpeg,image/png,application/pdf"><small>JPG / JPEG / PNG / PDF，单份不超过 10MB，累计最多 5 份。</small><small data-evidence-summary>未选择附件</small></div>
-            <div class="field full"><label for="twoFactorCode">Google 2FA 验证码</label><input class="input mono" id="twoFactorCode" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="请输入 6 位验证码"></div>
+            ${tenantActionCodeField()}
             <label class="field full"><span>二次确认</span><span><input id="confirmBusinessAction" type="checkbox"> 我确认目标钱包、金额、原因和凭证</span></label>
           </div>`;
       } else if (kind === "confirm-deposit-paid") {
@@ -30743,7 +30834,7 @@
           <div class="modal-grid">
             <div class="field full"><label for="paymentReference">付款流水号</label><input class="input mono" id="paymentReference" placeholder="请输入付款流水号"></div>
             <div class="field full"><label for="paymentProof">付款凭证（至少 1 份）</label><input class="input" id="paymentProof" type="file" multiple data-business-evidence accept=".jpg,.jpeg,.png,.pdf,image/jpeg,image/png,application/pdf"><small>JPG / JPEG / PNG / PDF，单份不超过 10MB，累计最多 5 份。</small><small data-evidence-summary>未选择附件</small></div>
-            <div class="field full"><label for="twoFactorCode">Google 2FA 验证码</label><input class="input mono" id="twoFactorCode" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="请输入 6 位验证码"></div>
+            ${tenantActionCodeField()}
             <label class="field full"><span>二次确认</span><span><input id="confirmBusinessAction" type="checkbox"> 我确认已按本申请完成付款</span></label>
           </div>`;
       } else if (kind === "append-proof") {
@@ -30754,7 +30845,7 @@
           <p class="modal-note">待平台确认期间只能追加，不能删除或替换既有凭证；平台处理后停止补件。</p>
           <div class="modal-grid">
             <div class="field full"><label for="paymentProof">新增凭证</label><input class="input" id="paymentProof" type="file" multiple data-business-evidence data-existing-count="1" accept=".jpg,.jpeg,.png,.pdf,image/jpeg,image/png,application/pdf"><small>已保存 1 份；只可追加，当前最多再选 4 份。单份不超过 10MB。</small><small data-evidence-summary>未选择新增附件</small></div>
-            <div class="field full"><label for="twoFactorCode">Google 2FA 验证码</label><input class="input mono" id="twoFactorCode" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="请输入 6 位验证码"></div>
+            ${tenantActionCodeField()}
             <label class="field full"><span>确认</span><span><input id="confirmBusinessAction" type="checkbox"> 我确认只追加新凭证</span></label>
           </div>`;
       } else if (kind === "cancel-funds") {
@@ -30763,7 +30854,7 @@
         body = `
           <p class="modal-note">${summary}</p>
           <p class="modal-note">只有待付款可以撤回。撤回后释放收款账户额度；如随后实际到账，将进入异常款处理。</p>
-          <div class="modal-grid"><div class="field full"><label for="twoFactorCode">Google 2FA 验证码</label><input class="input mono" id="twoFactorCode" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="请输入 6 位验证码"></div><label class="field full"><span>二次确认</span><span><input id="confirmBusinessAction" type="checkbox"> 我确认尚未付款并撤回申请</span></label></div>`;
+          <div class="modal-grid">${tenantActionCodeField()}<label class="field full"><span>二次确认</span><span><input id="confirmBusinessAction" type="checkbox"> 我确认尚未付款并撤回申请</span></label></div>`;
       } else if (kind === "add-withdraw-account") {
         title = "新增租户提款账户";
         confirmText = "提交平台审核";
@@ -30775,7 +30866,7 @@
             <div class="field full"><label for="bankAccount">银行账号</label><input class="input mono" id="bankAccount" inputmode="numeric" placeholder="请输入完整账号"></div>
             <div class="field"><label for="bankRegion">开户地区</label><input class="input" id="bankRegion" value="中国大陆"></div>
             <div class="field"><label for="accountReason">用途说明</label><input class="input" id="accountReason" value="租户资金提款"></div>
-            <div class="field full"><label for="twoFactorCode">Google 2FA 验证码</label><input class="input mono" id="twoFactorCode" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="请输入 6 位验证码"></div>
+            ${tenantActionCodeField()}
             <label class="field full"><span>二次确认</span><span><input id="confirmBusinessAction" type="checkbox"> 我确认账户同名且资料真实</span></label>
           </div>`;
       } else if (kind === "notify-recon") {
@@ -31077,6 +31168,17 @@
       if (kind === "payout-status-preview" || kind === "payout-callback-preview") {
         const selector = document.getElementById("payoutTargetStatus");
         if (selector && !selector.reportValidity()) return;
+        if(selector && window.top.HSPayoutFreeze && ['打款中','已打款','未打款','异常'].includes(selector.value)){
+          const api=window.top.HSPayoutFreeze;
+          const o=tenantHoldOrders().find(o=>o.id===rowCellText(row,1));
+          if(!o || o.status!=='已驳回' || o.held){showToast('原单状态已变更，请重新核对');return;}
+          const retry=api.settle(currentTenantAccount.tenantId,o.merchantId,o.id,'retry');
+          if(!retry.ok){showToast(retry.error);return;}
+          if(selector.value==='已打款') api.settle(currentTenantAccount.tenantId,o.merchantId,o.id,'success');
+          closeActionModal(); renderNavPage(pageName);
+          showToast(selector.value==='已打款'?'已核对并扣减本单金额及手续费':'已恢复订单占用，等待出款结果');
+          return;
+        }
         closeActionModal();
         showToast(selector ? "状态修改演示完成，所选状态为" + selector.value : "手动回调演示完成");
         return;
@@ -31164,12 +31266,21 @@
         }
       }
 
-      const requiresTwoFactor = ["internal-transfer", "create-deposit", "create-withdrawal", "manual-credit", "manual-debit", "confirm-deposit-paid", "append-proof", "cancel-funds", "add-withdraw-account", "review-refund", "review-payout", "manual-order-repair", "recreate-payout", "reverse-payout", "block-ip"];
+      let twoFactorVerified = false;
+      const requiresTwoFactor = ["show-sensitive", "internal-transfer", "create-deposit", "create-withdrawal", "manual-credit", "manual-debit", "confirm-deposit-paid", "append-proof", "cancel-funds", "add-withdraw-account", "review-refund", "review-payout", "manual-order-repair", "recreate-payout", "reverse-payout", "block-ip"];
       if (requiresTwoFactor.includes(kind)) {
         const codeField = document.getElementById("twoFactorCode");
         const code = codeField?.value.trim() || "";
-        if (!/^\d{6}$/.test(code)) {
-          showToast("请输入 6 位 Google 2FA 验证码");
+        const mfa = window.HSTenantOperationMfa;
+        twoFactorVerified = mfa ? mfa.verify(code) : code === currentTenantAccount.google2fa;
+        if (!twoFactorVerified) {
+          const error = mfa?.error || "Google 2FA 验证失败";
+          if (kind === "manual-order-repair" && pageName === "法币代收订单") {
+            showTenantOperationFeedback({ tone: "error", title: error, message: "本次补单未提交，也没有占用当日补单额度。" });
+          } else {
+            showToast(error);
+          }
+          if (codeField) codeField.value = "";
           codeField?.focus();
           return;
         }
@@ -31185,7 +31296,6 @@
         const idempotencyKey = document.getElementById("transferIdempotencyKey").value;
         const expectedSourceVersion = Number(document.getElementById("transferExpectedSourceVersion").value);
         const expectedTargetVersion = Number(document.getElementById("transferExpectedTargetVersion").value);
-        const code = document.getElementById("twoFactorCode").value.trim();
         const available = walletAvailable(source);
         if (!source || !target) {
           showToast("请选择来源与目标钱包");
@@ -31210,7 +31320,7 @@
           document.getElementById("transferReason").focus();
           return;
         }
-        const result = executeWalletTransfer({ sourceWallet: source, targetWallet: target, amount, purpose: reason, idempotencyKey, expectedSourceVersion, expectedTargetVersion, authorized: currentTenantAccount.canTransfer, twoFactorVerified: code === currentTenantAccount.google2fa });
+        const result = executeWalletTransfer({ sourceWallet: source, targetWallet: target, amount, purpose: reason, idempotencyKey, expectedSourceVersion, expectedTargetVersion, authorized: currentTenantAccount.canTransfer, twoFactorVerified });
         if (!result.ok) {
           showTenantOperationFeedback({ tone: "error", title: `${result.code} · 划转未执行`, message: `${result.message} 两边钱包和流水均未变化。`, action: result.code === "STATE_VERSION_CONFLICT" ? "refresh" : "" });
           return;
@@ -31513,11 +31623,6 @@
       }
 
       if (kind === "show-sensitive") {
-        const code = document.getElementById("twoFactorCode").value.trim();
-        if (!/^\d{6}$/.test(code)) {
-          showToast("请输入 6 位 Google 2FA 验证码");
-          return;
-        }
         const detailCell = [...row.cells].find((cell) => cell.textContent.includes("银行"));
         if (detailCell) detailCell.innerHTML = detailCell.innerHTML.replace(/\*\*\*\*/g, "8899").replace(/李\*\*/g, "李明");
         trigger.textContent = "已验证";
@@ -31823,12 +31928,6 @@
           const orderNo = identifiers[1] || identifiers[0] || tenantRowReference(row);
           const remainingAmount = Math.max(tenantCollectMakeupQuota.dailyAmountLimit - tenantCollectMakeupQuota.usedAmount, 0);
           const remainingCount = Math.max(tenantCollectMakeupQuota.dailyCountLimit - tenantCollectMakeupQuota.usedCount, 0);
-          const codeField = document.getElementById("twoFactorCode");
-          if ((codeField?.value.trim() || "") !== currentTenantAccount.google2fa) {
-            showTenantOperationFeedback({ tone: "error", title: "Google 验证码错误", message: "本次补单未提交，也没有占用当日补单额度。" });
-            codeField?.focus();
-            return;
-          }
           if (!amount || amount > remainingAmount || remainingCount < 1) {
             showTenantOperationFeedback({ tone: "error", title: "补单额度不足", message: `当前剩余可补单金额 CNY ${formatMoney(remainingAmount)}、剩余次数 ${remainingCount.toFixed(2)}；本次补单未提交。` });
             return;
@@ -31887,6 +31986,12 @@
           showTenantOperationFeedback({ tone: "error", title: "当前状态不能重新下单", message: `原订单当前为${originalStatus}，存在重复出款风险；本次没有建立新的执行尝试。` });
           return;
         }
+        if(isBusinessOrder && window.top.HSPayoutFreeze){
+          const o=tenantHoldOrders().find(o=>o.id===systemOrderNo);
+          const next=o && window.top.HSPayoutFreeze.settle(currentTenantAccount.tenantId,o.merchantId,o.id,'retry','CNY');
+          if(!next?.ok){showToast(next?.error||'无法核对原单，未重新下单');return;}
+          row.cells[12].innerHTML=payoutHeldCell(next.order);
+        }
         const attemptNo = `REORDER-${String(tenantOperationControl.businessSequence++).padStart(6, "0")}`;
         row.cells[6].innerHTML = `${row.cells[6].innerHTML}<div><span class="tag tag-orange">重新下单处理中</span></div>`;
         row.cells[10].innerHTML = `${row.cells[10].innerHTML}<div class="stack"><span class="mono muted">${attemptNo}</span><span class="muted">${channel} · 独立执行尝试</span></div>`;
@@ -31908,6 +32013,7 @@
         }
         const auditId = recordTenantFact({ title: "代付重新下单已提交", object: systemOrderNo, status: `${attemptNo} · ${requestKey} · ${channel}`, target: "法币代付订单", action: "重新下单" });
         closeActionModal();
+        if(isBusinessOrder && window.top.HSPayoutFreeze) renderNavPage(pageName);
         showToast(`已建立新的执行尝试 ${attemptNo}；原订单永久保留，审计 ${auditId}`);
         return;
       }
@@ -32507,7 +32613,14 @@
             renderAll();
           } else {
             const keyword = action === "failed" ? "失败" : "异常";
-            moduleTableRows().forEach((row) => { row.dataset.filterMatched = row.textContent.includes(keyword) ? "true" : "false"; });
+            const payout = state.activePage === "法币代付订单" && window.top.HSPayoutFreeze;
+            const failedIds = payout && action === "failed"
+              ? new Set(tenantHoldOrders().filter(o => o.status === "已驳回").map(o => o.id)) : null;
+            moduleTableRows().forEach((row) => {
+              const matched = failedIds ? failedIds.has(rowCellText(row, 1))
+                : payout ? rowCellText(row, 6).includes("异常") : row.textContent.includes(keyword);
+              row.dataset.filterMatched = String(matched);
+            });
             renderTenantPagination({ resetPage: true });
           }
           showToast(action === "failed" ? "已筛选失败记录" : "已筛选异常记录");

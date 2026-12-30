@@ -2,13 +2,22 @@
 (() => {
   const common = [['id','序号'],['channel','通道名称']];
   const tail = [['type','类型'],['currency','币种'],['before','原金额'],['change','变动金额'],['after','变动后金额'],['at','变动时间'],['remark','备注']];
+  const payoutHistoryTypes = ['后台调整','代付','结算','订单冲销'];
   const configs = {
     'channel-pay-change': {title:'通道代收流水记录',kind:'channel',direction:'collect',currencies:['CNY','USDT','TRX'],types:['后台调整','代收','结算','下发','活动赠送','其他'],columns:[...common,['platformOrder','平台订单号'],['merchantOrder','商户订单号'],...tail]},
     'channel-payout-change': {title:'通道代付流水记录',kind:'channel',direction:'payout',currencies:['CNY','USDT','TRX'],types:['代付退回','后台调整','代付','结算','订单冲销'],columns:[...common,['provider','通道商名称'],['platformOrder','平台订单号'],['merchantNo','商户号'],...tail]},
     'channel-collect-prepay-change': {title:'通道代收预付记录',kind:'channel',direction:'collect',fundField:'cnyPrepaid',prepayReport:true,tenantOnly:true,currencies:['CNY','USDT','TRX'],types:['后台调整'],sourceHint:'这里记的是「代收通道管理」里每条通道的「预付」。增加或减少这笔预付，都会留下一条记录；余额和剩余预付的变化不记在这里。',columns:[['id','序号'],['channel','通道名称'],['entityId','通道编号'],...tail]},
     'channel-payout-receipt-change': {title:'通道代付预收记录',kind:'provider',direction:'payout',fundField:'totalPrepaid',prepayReport:true,tenantOnly:true,currencies:['CNY','USDT','TRX'],types:['后台调整'],sourceHint:'这里记的是「已授权通道商 → 代付」里的「总预付」。按通道商记录这笔钱的增减，不是单条代付通道的余额，也不是剩余预付。',columns:[['id','序号'],['provider','通道商名称'],['entityId','通道商编号'],...tail]},
     'merchant-collect-change': {title:'商户代收流水记录',kind:'merchant',direction:'collect',currencies:['CNY','USDT','TRX'],types:['后台调整','代收','结算','活动赠送','其他','订单冲正','下发'],columns:[['id','序号'],['merchant','商户名称'],['platformOrder','平台订单号'],['merchantOrder','商户订单号'],['type','类型'],['counterMerchant','对方商户'],['counterAccount','对方账户'],...tail.slice(1),['operation','操作']]},
-    'merchant-payout-change': {title:'商户代付流水记录',kind:'merchant',direction:'payout',currencies:['CNY','USDT','TRX'],types:['后台调整','代付','结算','订单冲销'],columns:[['id','序号'],['merchant','商户名称'],['platformOrder','平台订单号'],['merchantOrder','商户订单号'],['type','类型'],['counterMerchant','对方商户'],['counterAccount','对方账户'],...tail.slice(1),['operation','操作']]},
+    'merchant-payout-change': {
+      title:'商户代付流水记录',kind:'merchant',direction:'payout',payoutLedger:true,
+      currencies:window.top?.HSPayoutFreeze?.currencies || ['CNY','USDT','TRX'],
+      types:[...payoutHistoryTypes,'代付冻结','代付解冻'],
+      columns:[['id','序号'],['merchant','商户名称'],['type','类型'],['currency','币种'],['change','变动金额'],['fee','其中手续费'],
+        ['frozenBefore','冻结前额度'],['frozenAfter','冻结后额度'],['availableBefore','变动前可用额度'],['availableAfter','变动后可用额度'],
+        ['before','变动前跑量'],['after','变动后跑量'],['platformOrder','平台订单号'],['merchantOrder','商户订单号'],['at','变动时间'],
+        ['remark','备注'],['counterMerchant','对方商户'],['counterAccount','对方账户'],['operation','操作']]
+    },
     'merchant-payout-prepay-change': {title:'商户代付预付记录',kind:'merchant',direction:'payout',currencies:['CNY','USDT','TRX'],types:['后台调整','结算','订单冲销'],columns:[['id','序号'],['merchant','商户名称'],['platformOrder','平台订单号'],['merchantOrder','商户订单号'],...tail]},
     'merchant-collect-prepay-change': {title:'商户代收预付记录',kind:'merchant',direction:'collect',currencies:['CNY','USDT','TRX'],types:['后台调整','结算'],columns:[['id','序号'],['merchant','商户名称'],['platformOrder','平台订单号'],['merchantOrder','商户订单号'],...tail]},
   };
@@ -30,13 +39,34 @@
     if(config.prepayReport)return prepayEntities[config.direction];
     return config.kind==='channel'?channels[config.direction]:config.kind==='agent'?agents:merchants;
   }
+  // Project the shared ledger without rounding its currency precision or synthesizing past snapshots.
+  function payoutEvents(tenantId,currency) {
+    const model=window.top?.HSPayoutFreeze;
+    if(!tenantId || !model?.currencies.includes(currency))return [];
+    const amount=value=>Number.isSafeInteger(value)?model.money(value,currency).replaceAll(',',''):'—';
+    const events=model.ledger(tenantId,null,currency).filter(event=>event.currency===currency&&(!event.tenantId||event.tenantId===tenantId));
+    return events.map((event,index)=>Object.freeze({
+      route:'merchant-payout-change',tenantId,direction:'payout',currency,id:events.length-index,
+      key:'hold:'+currency+':'+event.id,entityId:event.merchantId,merchantId:event.merchantId,merchant:event.merchant,
+      type:event.type,platformOrder:event.orderId||'-',merchantOrder:event.merchantOrder||'-',at:event.at,remark:event.remark,
+      counterAccount:'-',counterMerchant:'-',operation:'-',fee:amount(event.fee),change:(event.change>0?'+':'')+amount(event.change),
+      before:amount(event.before),after:amount(event.after),frozenBefore:amount(event.frozenBefore),frozenAfter:amount(event.frozenAfter),
+      availableBefore:amount(event.availableBefore),availableAfter:amount(event.availableAfter)
+    }));
+  }
   function fixtures(route,tenantId,currency='CNY') {
+    const history=historyFixtures(route,tenantId,currency);
+    if(!configs[route]?.payoutLedger)return history;
+    return Object.freeze([...payoutEvents(tenantId,currency).map(row=>Object.freeze({...row,id:history.length+row.id})), ...history]);
+  }
+  function historyFixtures(route,tenantId,currency='CNY') {
     const config=configs[route];if(!config||!config.currencies.includes(currency)||tenantId!=='HS-TEN-001')return Object.freeze([]);
     if(config.prepayReport)return currency==='CNY'?prepayFixtures(route,tenantId):[];
     const result=[],choices=entities(route,currency),count=currency==='CNY'?67:currency==='USDT'?28:36;
+    const historyTypes=config.payoutLedger?payoutHistoryTypes:config.types;
     for(let i=0;i<count;i++) {
       const identity=choices[i%choices.length],merchant=merchants[i%merchants.length];
-      const type=config.types[i%config.types.length],zero=i===0;
+      const type=historyTypes[i%historyTypes.length],zero=i===0;
       const negative=['结算','下发','代付退回','订单冲销','订单冲正'].includes(type);
       const delta=zero?0:(negative?-1:1)*((currency==='CNY'?10000:currency==='USDT'?1670:35000)+(i%8)*2503),before=(currency==='CNY'?500000:currency==='USDT'?190000:825000)+i*15203;
       const day=26-Math.floor(i/8),hour=18-i%8;
@@ -45,7 +75,7 @@
       const platformOrder=hasOrder?`HS${config.direction==='collect'?'C':config.direction==='payout'?'P':'A'}202610${currency==='CNY'?'':currency}${String(100000+i)}`:'-';
       const merchantOrder=hasOrder?`ORD${config.direction==='collect'?'IN':config.direction==='payout'?'OUT':'AGT'}202610${currency==='CNY'?'':currency}${String(200000+i)}`:'-';
       const remark=type==='代收'?`代收订单成功${money(Math.abs(delta))}，手续费：0.00`:type==='代付'?`商户代付成功加金额${money(delta)}，手续费：0.03`:type;
-      result.push(Object.freeze({route,tenantId,direction:config.direction,id:count-i,entityId:identity[0],channelId:config.kind==='channel'?identity[0]:'',channel:config.kind==='channel'?(config.direction==='payout'&&i%5===1?'-':identity[1]):'-',provider:config.kind==='channel'?identity[2]:'-',merchantId:merchant[0],merchant:merchant[1],agentId:config.kind==='agent'?identity[0]:'',agent:config.kind==='agent'?identity[1]:'-',platformOrder,merchantOrder,merchantNo:hasOrder?merchant[0]:'-',type,currency,counterMerchant:'-',counterAccount:'-',operation:'-',before:money(before),change:signedMoney(delta),after:money(before+delta),at,remark}));
+      result.push(Object.freeze({route,tenantId,direction:config.direction,id:count-i,entityId:identity[0],channelId:config.kind==='channel'?identity[0]:'',channel:config.kind==='channel'?(config.direction==='payout'&&i%5===1?'-':identity[1]):'-',provider:config.kind==='channel'?identity[2]:'-',merchantId:merchant[0],merchant:merchant[1],agentId:config.kind==='agent'?identity[0]:'',agent:config.kind==='agent'?identity[1]:'-',platformOrder,merchantOrder,merchantNo:hasOrder?merchant[0]:'-',type,currency,counterMerchant:'-',counterAccount:'-',operation:'-',before:money(before),change:signedMoney(delta),after:money(before+delta),at,remark,...(config.payoutLedger?{fee:type==='代付'?'0.03':'—',frozenBefore:'—',frozenAfter:'—',availableBefore:'—',availableAfter:'—'}:{})}));
     }
     return Object.freeze(result);
   }
@@ -92,5 +122,24 @@
     const scoped=rows.filter(r=>r.tenantId===tenantId&&r.route===route&&r.direction===config.direction&&config.currencies.includes(currency)&&r.currency===currency);
     return '\uFEFF'+[config.columns.map(([,label])=>csvCell(label)).join(','),...scoped.map(row=>config.columns.map(([key])=>csvCell(key==='at'?row[key].replaceAll('-','/'):row[key])).join(','))].join('\r\n');
   }
-  window.HSChannelRecords=Object.freeze({configs,channels,entities,fixtures,query,paginate,csv,normalizeTime,escapeHtml});
+  // The two viewers stack each snapshot pair. CSV retains separate numeric columns.
+  const pairs={
+    frozenBefore:['frozenAfter','冻结额度'],availableBefore:['availableAfter','可用额度'],before:['after','跑量']
+  };
+  const payoutColumns=columns=>columns.filter(([key])=>!Object.values(pairs).some(([after])=>after===key))
+    .map(([key,label])=>[key,pairs[key]?pairs[key][1]+'（前 / 后）':label]);
+  function payoutCell(row,key) {
+    const text=value=>escapeHtml(value??'—');
+    if(key==='tenant')return '<td>'+text(row.tenantName)+'<br><small>'+text(row.tenantId)+'</small></td>';
+    const pair=pairs[key],value=row[key];
+    if(pair){
+      if(value==='—')return '<td>—</td>';
+      return '<td class="hold-value"><span>'+text(value)+'</span><strong>'+text(row[pair[0]])+'</strong></td>';
+    }
+    const formatted=key==='at'?row.at.replaceAll('-','/'):value;
+    const amount=key==='fee'||key==='change';
+    const tone=key==='change'?(value.startsWith('+')?' increase':value.startsWith('-')?' decrease':''):'';
+    return '<td class="'+(amount?'hold-value':'')+tone+'">'+text(formatted)+'</td>';
+  }
+  window.HSChannelRecords=Object.freeze({configs,channels,entities,fixtures,historyFixtures,payoutEvents,payoutColumns,payoutCell,query,paginate,csv,normalizeTime,escapeHtml});
 })();

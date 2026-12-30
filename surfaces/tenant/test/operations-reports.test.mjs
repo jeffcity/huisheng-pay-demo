@@ -12,14 +12,19 @@ const modules=JSON.parse(read('../src/legacy/modules.json'));
 const tenant='HS-TEN-001',plain=value=>JSON.parse(JSON.stringify(value));
 const allModels=[[daily,'日终'],[records,'账户记录']];
 
-test('既有6个日终及6个账户记录保持蓝盛基线，新增2个租户预付报表',()=>{
+test('保留日终与账户记录基线，商户代付流水分列冻结、可用和跑量，另有2个租户预付报表',()=>{
  assert.equal(Object.keys(daily.configs).length,6);assert.equal(Object.keys(records.configs).length,8);
  assert.equal(Object.keys(expected).length,12);
  for(const [model,subgroup] of allModels)for(const [route,c] of Object.entries(model.configs)){
   if(c.prepayReport){assert.equal(modules[route].subgroup,subgroup);assert.equal(modules[route].label,c.title);assert.equal(modules[route].initialHash,route);continue;}
   assert.equal(c.title,expected[route].title,route);
-  assert.deepEqual(plain(c.columns.map(([,name])=>name)),expected[route].columns,route);
-  if(c.types)assert.deepEqual(plain(c.types),expected[route].types,route);
+  if(route==='merchant-payout-change'){
+   assert.deepEqual(plain(c.columns.map(([,name])=>name)),['序号','商户名称','类型','币种','变动金额','其中手续费','冻结前额度','冻结后额度','变动前可用额度','变动后可用额度','变动前跑量','变动后跑量','平台订单号','商户订单号','变动时间','备注','对方商户','对方账户','操作']);
+   assert.deepEqual(plain(c.types),[...expected[route].types,'代付冻结','代付解冻']);
+  }else{
+   assert.deepEqual(plain(c.columns.map(([,name])=>name)),expected[route].columns,route);
+   if(c.types)assert.deepEqual(plain(c.types),expected[route].types,route);
+  }
   assert.equal(modules[route].initialHash,route);assert.equal(modules[route].subgroup,subgroup);assert.equal(modules[route].label,c.title);
   assert(!c.columns.some(([,name])=>/USDT|TRX|RMB/.test(name)),route);
  }

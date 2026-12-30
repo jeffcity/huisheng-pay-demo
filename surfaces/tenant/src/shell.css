@@ -92,12 +92,33 @@ iframe { position:absolute; inset:0; width:100%; height:100%; border:0; backgrou
 }
 @media(prefers-reduced-motion:reduce) { .tenant-shell * { scroll-behavior:auto!important; transition:none!important; } }
 
-/* Local review markers for the USDT collection module. */
-.tenant-review-actions { display:flex; align-items:center; gap:12px; }
-.tenant-header .usdt-review-entry.arco-btn { padding:5px 10px; border:2px solid #d92d32; border-radius:6px; background:white; color:#9c2025; font-size:13px; text-decoration:none; }
-.usdt-review-entry:hover { background:#fff3f3; }
+.tenant-review-actions { display:flex; flex-wrap:wrap; align-items:center; gap:10px; }
+.tenant-factor-marker { outline:2px solid #d92d32; outline-offset:-2px; border-radius:6px; }
+.tenant-factor-label { padding:6px 10px; color:var(--nav-accent); background:#f3f8fa; font-size:13px; white-space:nowrap; }
+.tenant-review-actions .shell-account-button.tenant-factor-marker { border-radius:50%; }
+.tenant-factor-marker:focus-visible { box-shadow:0 0 0 3px #8ea8ff; }
 .tenant-pagebar {flex-wrap:wrap;}
-.page-review-note {color:#a2252b;}
-.tenant-sider .review-parent > .arco-menu-inline-header,
-.tenant-sider .arco-menu-item.review-leaf,
-.tenant-sider .arco-menu-item.usdt-review-item { outline:2px solid #d92d32; outline-offset:-2px; }
+
+/* 代付 API 白名单评审标记 */
+.tenant-shell { --payout-ip-marker: #ff8a00; }
+.tenant-shell .payout-ip-review { box-shadow: inset 0 0 0 2px var(--payout-ip-marker); border-radius: 6px; }
+.tenant-sider .tenant-nav-group.payout-ip-review { width: fit-content; padding: 0 8px; margin-left: -8px; min-height: 24px; }
+.tenant-pagebar .payout-ip-review { padding: 3px 9px; background:#fff8ed; color: #934400; line-height: 18px; font-size: 12px; }
+
+/* 代付冻结评审标记 */
+body .arco-menu .hold-nav {border-radius:6px; outline:2px solid #16a34a; outline-offset:-2px; box-shadow:none}
+body .arco-menu .hold-nav.tenant-factor-marker {
+  outline-offset:-2px;
+  box-shadow:inset 0 0 0 3px var(--nav-surface,#fff),inset 0 0 0 5px #d92d32;
+}
+/* 同时涉及三项调整的入口用独立细线分隔，避免叠层覆盖。 */
+body .arco-menu .hold-nav.tenant-factor-marker.payout-ip-review {
+  outline-color:var(--payout-ip-marker);
+  box-shadow:inset 0 0 0 3px #fff,inset 0 0 0 4px #16a34a,
+             inset 0 0 0 5px #fff,inset 0 0 0 6px #d92d32;
+}
+.tenant-pagebar .payout-hold-note {
+  padding:3px 9px; color:#146738; line-height:18px; font-size:12px;
+  box-shadow:inset 0 0 0 2px #16a34a; border-radius:6px;
+}
+body .arco-menu span.tenant-nav-group.tenant-factor-marker, body .arco-menu span.hold-nav {display:inline-flex; align-items:center; width:fit-content; line-height:26px; padding:0 10px; margin-left:-6px}

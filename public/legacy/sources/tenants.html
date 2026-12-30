@@ -1577,10 +1577,7 @@
     body #tenantModal .field.wide{grid-column:1/-1}
     @media(max-width:760px){body .tenant-list-panel .filter-bar .field{width:100%;justify-content:space-between}body .tenant-list-panel .filter-bar input,body .tenant-list-panel .filter-bar select{flex:1;width:0}body #tenantDetailModal{width:100vw}body #tenantDetailModal .kv{grid-template-columns:112px minmax(0,1fr)}body #tenantModal .tenant-billing-settings .form-grid{grid-template-columns:1fr}}
     @media(prefers-reduced-motion:reduce){body #tenantDetailModal,body #tenantModal{transition:none}}
-    .address-delivery-review {border:2px solid #d92d32; border-radius:8px; padding:12px;}
-    .address-delivery-review small {color:#a2252b;}
-    #usdtAuthorizationRow { outline:2px solid #d92d32; outline-offset:-2px; }
-  #usdtBillingFields{border:1px solid #d92d32;border-radius:8px;padding:12px;min-width:0}
+  #usdtBillingFields{border:1px solid var(--border);border-radius:8px;padding:12px;min-width:0}
 </style>
 
   <style id="tenant-list-operating-metrics">
@@ -1611,7 +1608,7 @@
     body .tenant-list-panel .tenant-cell strong{font-size:13px}body .tenant-list-panel .tenant-cell .mono{font-size:11px}
     .tenant-metric-stack{display:grid;gap:4px}.tenant-metric-line{display:grid;grid-template-columns:63px minmax(0,1fr);align-items:baseline;gap:6px}
     .tenant-metric-line>span:first-child{color:var(--text-secondary);font-size:11px}.tenant-metric-line>strong{font-size:11px;font-weight:500;font-variant-numeric:tabular-nums;white-space:normal}
-    .tenant-metric-usdt{outline:1px solid #de3434;border-radius:2px}.tenant-metric-line>span{white-space:nowrap}
+    .tenant-metric-line>span{white-space:nowrap}
     .tenant-metric-line.tenant-metric-total{padding-top:4px;border-top:1px solid var(--border)}.tenant-metric-hint{font-size:10px;color:var(--text-tertiary)}
     body .tenant-list-panel #tableWrap .action-link{font-size:12px}.tenant-business-tags{display:grid;gap:4px;justify-items:start}
     .tenant-metric-help{font:inherit;color:var(--text-secondary);background:transparent;border:0;padding:0 2px;cursor:help}
@@ -1623,6 +1620,31 @@
     #systemFeeRecords .table-wrap { overflow-x: auto; }
     #systemFeeRecords table, #tenantRechargeOrders table { white-space: nowrap; }
     .system-recharge-actions { display: flex; gap: 10px; }
+  </style>
+  <style>
+    .factor-review, .detail-tab[data-tab="security"], #tab-security [data-confirm="重置 2FA"] {
+      outline:2px solid #d92d32; outline-offset:-2px; border-radius:7px;
+    }
+    #tenantRows .tenant-factor-link { display:inline-flex; align-items:center; gap:5px; width:fit-content; max-width:100%; font:inherit; font-size:12px; line-height:18px; font-weight:500; color:#185567; background:white; border:0; padding:5px 8px; cursor:pointer; }
+    #tenantRows .tenant-factor-link:hover { background:#edf6f7; }
+    .tenant-factor-card { margin:2px 0 20px; padding:16px 18px; color:#152d35; background:white; }
+    .tenant-factor-card h3 { font-size:16px; font-weight:600; margin:0; }
+    .tenant-factor-card p, .factor-summary p { color:#536b78; margin:5px 0 0; font-size:13px; line-height:1.6; }
+    .factor-options { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr)); gap:12px; margin:14px 0; }
+    .factor-options label { display:flex; gap:10px; align-items:start; border:1px solid #dce4e9; border-radius:8px; padding:13px; cursor:pointer; }
+    .factor-options input { width:16px!important;height:16px!important; min-height:0!important; margin:2px 0 0; accent-color:#205666; flex-shrink:0; }
+    .factor-options label:has(:checked) { border-color:#205666; background:#f2f8f9; }
+    .factor-options label:has(:disabled) { cursor:default; }
+    .factor-options strong { display:flex; flex-wrap:wrap; align-items:center; gap:8px; font-size:14px; }
+    .factor-options small { display:block; color:#526977; font-size:12px; margin-top:6px; line-height:1.65; }
+    .factor-options em { font-style:normal; font-weight:500; font-size:11px; padding:2px 7px; border-radius:4px; background:#dceeed; color:#185666; }
+    .factor-apply {display:flex;align-items:center;gap:12px;justify-content:space-between;flex-wrap:wrap}
+    .factor-apply span {color:#546d7b; font-size:12px}
+    #tenantDetailModal #factorChange:not(:disabled), #confirmModal .factor-submit {background:#205666;color:white;border-color:#205666}
+    #tenantDetailModal #factorChange:disabled { cursor:not-allowed; opacity:.58 }
+    .factor-summary {background:#fff9ee;border:1px solid #edd4ab; padding:12px;border-radius:8px;line-height:1.55;}
+    .factor-summary strong {color:#844209}
+    #confirmForm .factor-demo-code {color:#536b78;font-size:12px}
   </style>
 </head>
 <body>
@@ -1787,7 +1809,7 @@
                   <p id="tenantVolumeError" class="tenant-volume-error" role="alert" hidden></p>
                   <p id="tenantStatisticsAppliedRange" class="tenant-statistics-applied" role="status" hidden></p>
                 </form>
-                <p class="tenant-statistics-note" id="tenantStatisticsNote">新增 USDT 代收跑量，按原币分列。系统费与共用钱包余额均以 CNY 展示。</p>
+                <p class="tenant-statistics-note" id="tenantStatisticsNote">跑量按原币分列。系统费与共用钱包余额均以 CNY 展示。</p>
               </div>
               <div class="table-wrap" id="tableWrap">
                 <table aria-label="租户列表表格">
@@ -2341,6 +2363,61 @@
       latestReceipt: null
     };
 
+    const tenantFactors = window.top.HSTenantMfa;
+    const adminFactor = tenant => tenantFactors.get(tenant.id, 'admin@tenant.example', tenant.status !== '审核中');
+    const factorStatus = tenant => adminFactor(tenant).bound ? '已绑定' : '待绑定';
+    const previousFactorEvents = tenantFactors.history();
+    auditEvents.unshift(...previousFactorEvents);
+    for (const item of previousFactorEvents) appState.auditSequence=Math.max(appState.auditSequence,Number(item.id.split('-').pop())+1);
+    let pendingFactorChange = null;
+
+    function renderFactorChoice(tenant, editable) {
+      const policy = adminFactor(tenant);
+      const choice = (method, copy) => {
+        const selected = method === policy.method;
+        return `<label><input type="radio" name="tenantFactor" value="${method}" ${selected?'checked':''} ${editable?'':'disabled'}>
+          <div><strong>${tenantFactors.label(method)}${selected?'<em>当前使用</em>':''}</strong><small>${copy}</small></div></label>`;
+      };
+      return `<section class="tenant-factor-card factor-review" aria-labelledby="factorHeading">
+        <h3 id="factorHeading">租户端与商户端二次验证</h3>
+        <p>租户端与该租户下的所有商户共用一种验证方式。每个账号单独绑定，登录和敏感操作均使用自己的验证器。</p>
+        <div class="factor-options" role="radiogroup" aria-label="验证方式">
+          ${choice('google','登录和关键操作均输入 Google 验证码。')}
+          ${choice('shield','登录时先在 App 允许，再输入临时码。关键操作只需临时码。')}
+        </div>
+        <div class="factor-apply"><span>${editable?'切换后租户端和商户端全员下线，下次登录须重新绑定。':'仅可查看当前验证方式。'}</span>
+        ${editable?'<button id="factorChange" type="button" class="btn primary" disabled>切换验证方式</button>':''}</div>
+      </section>`;
+    }
+
+    function requestFactorChange() {
+      const tenant=appState.selectedTenant;
+      const target=document.querySelector('#tab-security [name="tenantFactor"]:checked')?.value;
+      if (!tenantInCurrentScope(tenant) || !getPermissions().canSecurity || ['停用','关闭'].includes(tenant.status)) return;
+      const current=adminFactor(tenant);
+      if (!['google','shield'].includes(target) || target===current.method) return;
+      pendingFactorChange={id:tenant.id,before:current.method,target,revision:current.revision};
+      openConfirm('切换验证方式',tenant.name+' · '+tenant.id,tenant.id);
+    }
+
+    function confirmFactorChange(tenant) {
+      const change=pendingFactorChange;
+      const reason=document.getElementById('factorReason')?.value.trim();
+      const otp=document.getElementById('factorOperatorOtp');
+      if (!change || tenant.id!==change.id || appState.selectedTenant?.id!==change.id || !tenantInCurrentScope(tenant) ||
+          !getPermissions().canSecurity || tenant.status==='停用' || adminFactor(tenant).revision!==change.revision) {
+        showFormError('confirmFormError','租户、验证方式或操作权限已变化，请重新打开。');return;
+      }
+      if (!reason) return showFormError('confirmFormError','请填写切换原因。',['factorReason']);
+      if (otp.value.trim()!=='246810') {
+        otp.value='';
+        return showFormError('confirmFormError','当前平台操作人的 Google 验证码不正确，请重新输入。',['factorOperatorOtp']);
+      }
+      if (!tenantFactors.change(tenant.id,change.target,change.revision)) return showFormError('confirmFormError','验证方式已变化，请重新打开。');
+      const summary=tenantFactors.label(change.before)+' → '+tenantFactors.label(change.target);
+      finishTenantAction(tenant,{action:'切换验证方式',detail:summary+'，租户端和商户端的旧绑定及登录会话已失效',reason:summary+' · 租户端和商户端 · '+reason});
+    }
+
     const tenantDialogReturnFocus = new WeakMap();
 
     function tenantDialogFocusable(dialog) {
@@ -2684,7 +2761,8 @@
               ? '<button class="action-link" data-confirm="启用租户" data-confirm-tenant="' + tenant.id + '" data-confirm-detail="启用 ' + tenant.name + ' 只恢复租户层级的后续登录与新业务资格；下级对象状态保持不变。">启用</button>'
               : '';
         return '<tr data-index="' + index + '">' +
-          '<td><div class="tenant-cell"><strong>' + tenant.name + '</strong><span class="mono">' + tenant.id + (tenant.contact ? ' / ' + escapeHtml(tenant.contact) : '') + '</span>' + '</div></td>' +
+          '<td><div class="tenant-cell"><strong>' + tenant.name + '</strong><span class="mono">' + tenant.id + (tenant.contact ? ' / ' + escapeHtml(tenant.contact) : '') + '</span>' +
+            '<button type="button" class="factor-review tenant-factor-link" data-factor-open="' + tenant.id + '" aria-label="' + escapeHtml(tenant.name) + ' 验证方式">' + adminFactor(tenant).label + ' ›</button></div></td>'  +
           '<td>' + tag(tenant.status, tenant.statusTone) + '</td>' +
           '<td><div class="tenant-business-tags">' + tenantBusinessDirections(tenant).map(d => tag('CNY ' + d, 'blue')).join('') + (window.top.HSUsdtOrders?.enabled(tenant.id) ? tag('USDT 代收','blue') : '') + (window.HSBeautyDemo.enabled(tenant.id) ? tag('美人桥', 'blue') : '') + '</div></td>' +
           tenantStatisticsCells(statistics) +
@@ -2979,6 +3057,21 @@
       const form = document.getElementById('confirmForm');
       const actionBtn = document.getElementById('confirmActionBtn');
 
+      if (title === '切换验证方式' && pendingFactorChange) {
+        const {before,target}=pendingFactorChange;
+        document.getElementById('confirmHeadline').textContent=detail;
+        document.getElementById('confirmDetail').textContent=tenantFactors.label(before)+' → '+tenantFactors.label(target);
+        form.innerHTML=`<div class="field wide factor-summary factor-review"><strong>该租户及其所有商户的后台账号将立即下线</strong>
+           <p>原绑定和旧验证码立即失效，未完成的验证请求一并作废。下次登录通过账号密码检查后，所有人须重新绑定${tenantFactors.label(target)}。切回也需重新绑定。</p>
+           <p>切换前请通知租户及其商户，确认可以使用新验证器。密码、权限、余额及封禁状态不变。</p></div>
+           <div class="field wide"><label for="factorReason">切换原因</label><textarea id="factorReason" maxlength="200" placeholder="填写本次变更原因，记录到租户审计日志"></textarea></div>
+           <div class="field wide"><label for="factorOperatorOtp">当前平台操作人 Google 验证码</label>
+            <input id="factorOperatorOtp" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="请输入 6 位验证码">
+            <small class="factor-demo-code">平台演示验证码 246810</small></div>`;
+        actionBtn.className='btn primary factor-submit';
+        actionBtn.textContent='确认切换';
+        return;
+      }
       if (appState.rechargeAction) {
         const credit = appState.rechargeAction.kind === 'credit';
         document.getElementById('confirmDetail').textContent = detail;
@@ -3060,8 +3153,8 @@
 
       if (title === '重置 2FA') {
         const tenant = currentTenantForAction();
-        const twoFaStatus = tenant.status === '审核中' ? '待启用' : '已绑定';
-        document.getElementById('confirmDetail').textContent = '将解除当前管理账号的 2FA 绑定，并通过当前操作人 2FA 验证。管理员下次登录需重新绑定。';
+        const twoFaStatus = adminFactor(tenant).label + ' · ' + factorStatus(tenant);
+        document.getElementById('confirmDetail').textContent = '请先线下核实管理员身份。仅解除该管理员的绑定并使其下线，租户验证方式保持不变。';
         form.innerHTML =
           '<div class="field">' +
             '<label for="reset2faAccount">管理账号</label>' +
@@ -3081,7 +3174,7 @@
           '</div>' +
           '<div class="field wide">' +
             '<label for="reset2faOperator2fa">当前操作人 2FA 验证码</label>' +
-            '<input id="reset2faOperator2fa" inputmode="numeric" maxlength="6" placeholder="6 位验证码" autocomplete="one-time-code">' +
+            '<input id="reset2faOperator2fa" inputmode="numeric" maxlength="6" placeholder="平台演示验证码 246810" autocomplete="one-time-code">' +
           '</div>';
         actionBtn.className = 'btn danger';
         actionBtn.innerHTML = '<i data-lucide="shield"></i>重置 2FA';
@@ -3176,7 +3269,7 @@
         '</div>' +
         '<div class="field wide">' +
           '<label>原因</label>' +
-          '<textarea readonly>' + audit.reason + '</textarea>' +
+          '<textarea readonly>' + escapeHtml(audit.reason) + '</textarea>' +
         '</div>' +
         '<div class="field">' +
           '<label>IP</label>' +
@@ -3290,8 +3383,8 @@
       renderTenantWallet(tenant);
       document.getElementById('tab-business').innerHTML = renderTenantBusiness(tenant);
 
-      document.getElementById('tab-security').innerHTML = sectionTitle('账号安全') +
-        '<div class="kv-grid">' + kv('管理账号', escapeHtml(tenant.admin)) + kv('管理员昵称', escapeHtml(tenant.adminNickname || tenant.contact || tenant.admin || '—')) + kv('账号状态', tag(isAdminLoginBanned(tenant) ? '临时封禁' : '正常', isAdminLoginBanned(tenant) ? 'red' : 'green')) + kv('2FA 状态', tenant.twoFaStatus || (tenant.status === '审核中' ? '待启用' : '已绑定')) + kv('最近登录 IP', '192.0.2.10') + kv('最近登录时间', tenant.lastLoginAt || '2026-10-23 14:20:00') + '</div>' +
+      document.getElementById('tab-security').innerHTML = renderFactorChoice(tenant, permissions.canSecurity && !readonlyTenant) + sectionTitle('账号安全') +
+        '<div class="kv-grid">' + kv('管理账号', escapeHtml(tenant.admin)) + kv('管理员昵称', escapeHtml(tenant.adminNickname || tenant.contact || tenant.admin || '—')) + kv('账号状态', tag(isAdminLoginBanned(tenant) ? '临时封禁' : '正常', isAdminLoginBanned(tenant) ? 'red' : 'green')) + kv('管理员绑定状态', adminFactor(tenant).label + ' · ' + factorStatus(tenant)) + kv('最近登录 IP', '192.0.2.10') + kv('最近登录时间', tenant.lastLoginAt || '2026-10-23 14:20:00') + '</div>' +
         sectionTitle('安全操作') +
         '<div class="tag-row">' +
           (permissions.canSecurity && !closed ? '<button class="btn" data-confirm="重置账号" data-confirm-tenant="' + tenant.id + '" data-confirm-detail="请输入新的管理账号，并通过当前操作人 2FA 验证。保存后通知租户重新登录。"><i data-lucide="user-round-cog"></i>重置账号</button>' : disabledButton('重置账号', 'user-round-cog', closed ? '关闭租户只允许历史查看' : appState.currentRole + ' 无安全操作权限')) +
@@ -3557,6 +3650,10 @@
     }
 
     function activateDetailTab(tab) {
+      // 安全操作各自确认，避免把详情页的关闭按钮误认为提交切换。
+      const footer = document.querySelector('#tenantDetailModal > .modal-foot');
+      footer.querySelector('.btn:not(.primary)').style.display = tab === 'security' ? 'none' : '';
+      footer.querySelector('.primary').textContent = tab === 'security' ? '关闭' : '确定';
       document.querySelectorAll('.detail-tab').forEach(button => {
         button.classList.toggle('active', button.dataset.tab === tab);
         button.setAttribute('role', 'tab');
@@ -3674,6 +3771,14 @@
       if (!dialog.classList.contains('open')) return;
       clearFormError('confirmFormError');
       document.getElementById('confirmForm').querySelectorAll('input[type="password"], input[inputmode="numeric"], input[autocomplete="one-time-code"], input[id*="2fa" i]').forEach(input => { input.value = ''; });
+      if (appState.currentConfirm==='切换验证方式') {
+        pendingFactorChange=null;
+        const saved=adminFactor(appState.selectedTenant);
+        const original=document.querySelector('#tab-security [name="tenantFactor"][value="'+saved.method+'"]');
+        if(original) original.checked=true;
+        const change=document.getElementById('factorChange');
+        if(change) change.disabled=true;
+      }
       if (appState.currentConfirm === '租户创建结果') {
         document.getElementById('confirmForm').innerHTML = '';
         document.getElementById('confirmDetail').textContent = '创建结果已关闭，一次性密码不再显示。';
@@ -3759,7 +3864,7 @@
         '<div class="field"><label>一次性密码</label><input value="' + oneTimePassword + '" readonly></div>' +
         '<div class="field"><label>初始登录 IP</label><input class="mono" value="' + (tenant.loginIpRules?.[0] ? tenant.loginIpRules[0].value + ' / 已启用' : '待配置') + '" readonly></div>' +
         '<div class="field"><label>登录准备度</label><input value="' + (tenant.loginIpRules?.length ? 'IP 准入就绪 · 域名待启用' : '登录 IP 待配置 · 域名待启用') + '" readonly></div>' +
-        '<div class="field wide"><label>交付要求</label><input value="域名启用后安全交付；首次登录须改密并绑定 Google 2FA；API 来源 IP 后续独立配置" readonly></div>';
+        '<div class="field wide"><label>交付要求</label><input value="域名启用后安全交付；首次登录须改密并绑定租户当前使用的验证器；API 来源 IP 后续独立配置" readonly></div>';
       const actionBtn = document.getElementById('confirmActionBtn');
       actionBtn.className = 'btn primary';
       actionBtn.innerHTML = '<i data-lucide="check"></i>知道了';
@@ -3901,6 +4006,7 @@
     function finishTenantAction(tenant, { action, result = '成功', detail, reason, tone = 'green' }) {
       window.HSFeeWallets?.syncTenantProfile(tenant);
       const audit = addTenantAudit(tenant, action, result, reason, tone);
+      if (action==='切换验证方式' || action==='重置 2FA') tenantFactors.rememberAudit(tenant.id,audit);
       appState.selectedTenant = tenant;
       setOperationReceipt({ title: action + '已完成', tenant, status: result, detail, audit });
       applyFilters(false);
@@ -3928,6 +4034,7 @@
         return;
       }
 
+      if (appState.currentConfirm==='切换验证方式') {confirmFactorChange(tenant);return;}
       if (appState.rechargeAction) {
         submitRechargeAction(tenant);
         return;
@@ -4150,6 +4257,13 @@
           return;
         }
         const action = appState.currentConfirm;
+        if (action==='重置 2FA') {
+          if(!getPermissions().canSecurity || !tenantInCurrentScope(tenant) || otp!=='246810') {
+            document.getElementById(fieldId).value='';
+            return showFormError('confirmFormError','请检查操作权限和平台 Google 验证码。',[fieldId]);
+          }
+          tenantFactors.reset(tenant.id);
+        }
         finishTenantAction(tenant, {
           action,
           detail: action === '重置密码' ? '租户需通过重置流程设置新密码' : '旧绑定已解除，下次登录必须重新绑定',
@@ -4274,6 +4388,11 @@
     }
 
     function bindEvents() {
+      document.getElementById('tab-security').addEventListener('change',event=>{
+        if (event.target.name==='tenantFactor' && document.getElementById('factorChange')) {
+          document.getElementById('factorChange').disabled = event.target.value===adminFactor(appState.selectedTenant).method;
+        }
+      });
       document.addEventListener('click', event => {
         if (event.target.closest('[data-business-module]')) {
           const guard = window.HSPlatformAuthRouteGuard;
@@ -4321,6 +4440,15 @@
         if (walletAdjustBtn) { openWalletAdjustment(walletAdjustBtn.dataset.walletAdjust); return; }
         if (event.target.closest('[data-close-wallet-adjust]')) { closeWalletAdjustment(); return; }
         if (event.target.closest('[data-wallet-refresh]')) { renderTenantWallet(appState.selectedTenant); return; }
+        const factorLink=event.target.closest('[data-factor-open]');
+        if (factorLink) {
+          const id=factorLink.dataset.factorOpen;
+          if (!tenantInCurrentScope(tenants.find(t=>t.id===id))) return;
+          openDetailModal(id);
+          activateDetailTab('security');
+          return;
+        }
+        if (event.target.closest('#factorChange')) { requestFactorChange();return; }
         const detailTabBtn = event.target.closest('.detail-tab');
         if (detailTabBtn) {
           activateDetailTab(detailTabBtn.dataset.tab);

@@ -89,11 +89,45 @@ const assert=require('node:assert/strict'),puppeteer=require('puppeteer-core'),{
  for(const [label,timeIndex,firstId] of [['CNY 代收订单',8,'HS-C-260717-000031'],['CNY 代付订单',11,'HS-P-260717-000336']]){
   const bm=await ts.waitForFunction(text=>[...document.querySelectorAll('.arco-menu-item')].find(el=>el.textContent.trim()===text),{},label);await bm.asElement().click();
   await ts.waitForFunction(()=>document.querySelector('iframe')?.contentDocument?.querySelector('[data-business-order-time]'));const bf=await(await ts.$('iframe')).contentFrame();
-  assert.equal(await bf.$$eval('main .order-time-stack',els=>els.length),6);assert.equal(await bf.$$eval('main .order-time-line',els=>els.length),24);
+  const expectedRows=label==='CNY 代收订单'?6:await page.evaluate(()=>window.HSPayoutFreeze.orders('HS-TEN-001',null,'CNY').length);
+  assert.ok(expectedRows>=6);
+  assert.equal(await bf.$$eval('main .order-time-stack',els=>els.length),expectedRows);assert.equal(await bf.$$eval('main .order-time-line',els=>els.length),expectedRows*4);
   assert.match(await bf.$eval('main thead',el=>el.textContent),/订单时间（UTC\+8）/);
-  const exported=await bf.evaluate(()=>tenantExportRows(state.activePage));assert.equal(exported.rowSnapshot.length,6);assert.equal(exported.fieldSnapshot[timeIndex],'订单时间（UTC+8）');for(const row of exported.rowSnapshot){assert.equal(row.length,exported.fieldSnapshot.length);for(const text of ['提交：','支付：','通道回调：','通知商户：'])assert(row[timeIndex].includes(text));}
+  const exported=await bf.evaluate(()=>tenantExportRows(state.activePage));assert.equal(exported.rowSnapshot.length,expectedRows);
+  if(label==='CNY 代付订单'){
+    assert.equal(exported.fieldSnapshot[12],'冻结金额（元）');
+    assert.equal(await bf.$('[data-filter-label="冻结状态"]'),null);
+    for (const width of [1440,1035,650]) {
+      await page.setViewport({width,height:1000});
+      assert.equal(await bf.$eval('.date-range-control',el=>el.scrollWidth<=el.clientWidth+1),true,'时间范围不能遮挡打款资料');
+    }
+    await page.setViewport({width:1440,height:1000});
+    assert.doesNotMatch(await bf.$eval('main',el=>el.innerText),/冻结状态|已冻结|已扣款|已解冻/);
+    for(const row of exported.rowSnapshot){
+      assert.match(row[12],/^[\d,]+\.\d{2}$/);
+      assert.equal(row[12]!=='0.00',row[6].includes('处理中'),row[1]);
+    }
+    assert.equal(exported.rowSnapshot.find(r=>r[1]==='HS-P-260717-000251')[12],'42,000.00');
+    assert.equal(exported.rowSnapshot.find(r=>r[1]==='HS-P-260717-000219')[12],'0.00');
+  }
+  assert.equal(exported.fieldSnapshot[timeIndex],'订单时间（UTC+8）');for(const row of exported.rowSnapshot){assert.equal(row.length,exported.fieldSnapshot.length);for(const text of ['提交：','支付：','通道回调：','通知商户：'])assert(row[timeIndex].includes(text));}
   if(label==='CNY 代收订单'){await bf.click('main tbody tr:first-child .order-more summary');await bf.click('main tbody tr:first-child [data-action="order-detail"]');}else await bf.click('main tbody tr:first-child [data-action="blue-payout-detail"]');
-  await bf.waitForSelector('#drawer.show');const detail=await bf.$eval('#drawer',el=>el.textContent);for(const text of ['提交时间','支付时间','通道回调时间','通知商户时间'])assert(detail.includes(text));assert(detail.includes(firstId));await page.keyboard.press('Escape');
+  await bf.waitForSelector('#drawer.show');const detail=await bf.$eval('#drawer',el=>el.textContent);for(const text of ['提交时间','支付时间','通道回调时间','通知商户时间'])assert(detail.includes(text));assert(detail.includes(firstId));
+  if(label==='CNY 代付订单'){
+    assert.doesNotMatch(detail,/冻结状态|本次冻结金额/);
+    assert.match(detail,/冻结金额（元）\s*0\.00/);
+  }
+  await page.keyboard.press('Escape');
+  if(label==='CNY 代付订单'){
+    for(const [action,count] of [['failed',3],['exception',2]]){
+      await bf.click('main [data-action="'+action+'"]');
+      const filtered=await bf.evaluate(()=>tenantExportRows(state.activePage).rowSnapshot);
+      assert.equal(filtered.length,count);
+      if(action==='failed') assert.ok(filtered.every(row=>row[12]==='0.00'));
+      else assert.ok(filtered.some(row=>row[12]==='42,000.00'));
+    }
+    console.log('TENANT_PAYOUT_AMOUNT_PASS 仅处理中占用，冻结金额、详情、筛选与导出一致');
+  }
   for(const width of [1012,650]){await page.setViewport({width,height:960});assert.equal(await bf.$eval('main',el=>el.scrollWidth<=el.clientWidth+1),true);assert.equal(await bf.$$eval('main .order-time-value',els=>els.every(el=>el.scrollWidth<=el.clientWidth+1)),true);}
   await page.setViewport({width:1440,height:1000});
  }

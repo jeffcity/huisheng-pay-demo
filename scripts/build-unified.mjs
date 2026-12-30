@@ -82,6 +82,8 @@ const addressUi = await readFile(path.join(root, 'surfaces/address/portal-ui.js'
 const tenantDirectoryModel = await readFile(path.join(root, 'src/settlement-model.js'), 'utf8');
 const cryptoFixtures = await readFile(path.join(root, 'surfaces/tenant/src/crypto-order-fixtures.js'), 'utf8');
 const orderModel = await readFile(path.join(root, 'src/usdt-orders.js'), 'utf8');
+const payoutFreeze = await readFile(path.join(root, 'src/payout-freeze.js'), 'utf8');
+const tenantMfa = await readFile(path.join(root, 'src/tenant-mfa.js'), 'utf8');
 const addressModel = await readFile(path.join(root, 'src/address-portal.js'), 'utf8');
 const addressDocument = (await readFile(path.join(root, 'surfaces/address/demo.html'), 'utf8'))
   .replace('<!-- ADDRESS_PAYLOAD -->', () => `<script id="address-documents" type="application/json">${json(addressDocuments)}</script>`)
@@ -97,7 +99,7 @@ const template = await readFile(path.join(root, 'src/unified.html'), 'utf8');
 const payload = Object.entries(documents).map(([id, html]) =>
   `<script id="surface-${id}" type="application/json">${json(html)}</script>`).join('\n');
 const demoCashier = await readFile(path.join(root, 'surfaces/tenant/src/recharge-cashier-demo.html'), 'utf8');
-const html = template.replace('<!-- CASHIER_DOCUMENT -->', () => `<script id="demo-recharge-cashier" type="application/json">${json(demoCashier)}</script>`).replace('<!-- ADDRESS_MODEL -->', () => `<script>${script(tenantDirectoryModel)}</script><script>${script(cryptoFixtures)}</script><script>${script(addressModel)}</script><script>${script(orderModel)}</script>`).replace('<!-- SURFACE_DOCUMENTS -->', () => payload);
+const html = template.replace('<!-- CASHIER_DOCUMENT -->', () => `<script id="demo-recharge-cashier" type="application/json">${json(demoCashier)}</script>`).replace('<!-- ADDRESS_MODEL -->', () => `<script>${script(tenantMfa)}</script><script>${script(payoutFreeze)}</script><script>${script(tenantDirectoryModel)}</script><script>${script(cryptoFixtures)}</script><script>${script(addressModel)}</script><script>${script(orderModel)}</script>`).replace('<!-- SURFACE_DOCUMENTS -->', () => payload);
 // dist 只保存生成物，清理旧多文件构建资源。
 await rm(path.join(root, 'dist'), { recursive: true, force: true });
 await mkdir(path.join(root, 'dist'), { recursive: true });

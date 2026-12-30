@@ -383,6 +383,17 @@
     .modal-dialog.account-drawer :is(input,select,textarea,button):focus{outline:2px solid var(--color-primary)!important;outline-offset:1px!important;box-shadow:none!important}
 
     #view-accounts .filters{grid-template-columns:repeat(auto-fit,minmax(130px,1fr))}
+    .system-mfa-note{display:flex;align-items:center;gap:8px 16px;flex-wrap:wrap;background:#fff;padding:10px 14px;border:2px solid #d92d32;border-radius:6px;font-size:14px;line-height:1.5;overflow-wrap:anywhere}
+    #view-security .system-mfa-note{margin-bottom:16px}
+    #view-accounts .system-mfa-note{margin:0 16px}
+    .system-mfa-note small{font-size:13px;color:var(--color-text-2)}
+    .system-mfa-mark{outline:2px solid #d92d32;outline-offset:2px;border-radius:3px}
+    .system-mfa-column{white-space:nowrap;box-shadow:inset 0 0 0 2px #d92d32}
+    .system-mfa-mark.link-btn{margin:3px}
+    .system-mfa-mark.policy-failure-types{width:fit-content}
+    #accountRows .mfa-status{white-space:nowrap}
+    #accountRows .mfa-alias{display:block;font-size:12px;color:var(--color-text-2)}
+
     .account-role-select{position:relative;min-width:0}
     .account-role-control{min-height:32px;display:flex;align-items:center;gap:6px;padding:3px 8px;background:#f2f3f5;border:1px solid transparent;border-radius:2px;cursor:pointer;outline:none}
     .account-role-control[aria-expanded="true"]{border-color:var(--color-primary)}
@@ -525,11 +536,6 @@
 #view-audit #tenantAuditPageSize { width:100px; }
 @media(max-width:600px){#view-audit .audit-search-filters .field { flex-basis:100%; }}
 </style>
-<style>
-[data-tenant-tab="access"] {outline:2px solid #d92d32;outline-offset:-2px;}
-#addressPoolAccessDomains {border:2px solid #d92d32;}
-.domain-review-note {margin:8px 14px;color:#a2252b;font-size:12px;}
-</style>
 </head>
 <body>
 <div class="app-shell">
@@ -557,7 +563,7 @@
     <main>
       <div class="page-head"><div class="page-title"><h1 id="pageTitle">账户管理</h1><p id="pageDesc" hidden></p></div></div>
       <section class="view active" id="view-accounts">
-        <div class="panel"><div class="panel-head"><div><h2>账户管理</h2></div><button class="btn primary" data-modal="新增账号"><i data-lucide="user-plus"></i>新增账号</button></div><div class="filters"><div class="field"><label>姓名 / 账号</label><input placeholder="输入姓名或登录账号" /></div><div class="field"><label>角色</label><select><option>全部角色</option><option>租户超级管理员</option><option>自建角色</option></select></div><div class="field"><label>状态</label><select><option>全部状态</option><option>正常</option><option>停用</option></select></div><div class="field"><label>2FA</label><select><option>全部</option><option>已绑定</option><option>待绑定</option></select></div></div><div class="toolbar"><div class="left"></div><div class="right"><button class="btn" data-action="有权限，二次确认后直接导出；文件带水印，24 小时有效，不限制下载次数"><i data-lucide="download"></i>导出账号视图</button></div></div><div class="table-wrap"><table class="data-table"><thead><tr><th>登录账号</th><th>姓名</th><th>角色</th><th>状态</th><th>2FA</th><th>最近登录 IP</th><th>最近登录</th><th>操作</th></tr></thead><tbody id="accountRows"></tbody></table></div></div>
+        <div class="panel"><div class="panel-head"><div><h2>账户管理</h2></div><button class="btn primary" data-modal="新增账号"><i data-lucide="user-plus"></i>新增账号</button></div><div class="system-mfa-note" data-system-mfa></div><div class="filters"><div class="field"><label>姓名 / 账号</label><input placeholder="输入姓名或登录账号" /></div><div class="field"><label>角色</label><select><option>全部角色</option><option>租户超级管理员</option><option>自建角色</option></select></div><div class="field"><label>状态</label><select><option>全部状态</option><option>正常</option><option>停用</option></select></div><div class="field"><label for="accountMfaFilter">绑定状态</label><select id="accountMfaFilter"><option value="">全部</option><option>已绑定</option><option>待绑定</option><option>待重新绑定</option></select></div></div><div class="toolbar"><div class="left"></div><div class="right"><button class="btn" data-action="有权限，二次确认后直接导出；文件带水印，24 小时有效，不限制下载次数"><i data-lucide="download"></i>导出账号视图</button></div></div><div class="table-wrap"><table class="data-table"><thead><tr><th>登录账号</th><th>姓名</th><th>角色</th><th>状态</th><th class="system-mfa-column">绑定状态</th><th>最近登录 IP</th><th>最近登录</th><th>操作</th></tr></thead><tbody id="accountRows"></tbody></table></div></div>
       </section>
 
       <section class="view" id="view-roles">
@@ -565,6 +571,7 @@
       </section>
 
       <section class="view" id="view-security">
+        <div class="system-mfa-note" data-system-mfa></div>
         <div class="security-list-tabs" role="tablist" aria-label="登录IP名单"><button type="button" role="tab" aria-selected="true" data-security-list="white">白名单</button><button type="button" role="tab" aria-selected="false" data-security-list="black">黑名单</button></div><div class="notice security-notice"><i data-lucide="info"></i><span id="securityListNotice">后台仅允许启用白名单 IP 登录；临时黑名单到期或提前解除后恢复原白名单，不影响API及已登录会话。</span></div>
         <div class="panel security-search">
           <form id="securitySearchForm" class="security-filters">
@@ -627,6 +634,38 @@
 const views={accounts:{title:'账户管理',desc:''},roles:{title:'角色管理',desc:'配置当前租户自建角色、页面访问、按钮权限、数据范围和完整敏感资料权限。'},security:{title:'登录安全',desc:''},settings:{title:'租户配置',desc:'查看基础资料、业务授权与费率及平台生成的访问域名，并维护品牌配置。'},audit:{title:'操作审计',desc:'查看当前租户范围内永久保存的关键操作记录。'}};
 const tenantScopeMerchants=[{id:'HS-MER-001',name:'星河贸易'},{id:'HS-MER-002',name:'云帆电商'},{id:'HS-MER-003',name:'东辰科技'}];
 let accounts=[['admin@hs-pay','陈南','管理部',['租户超级管理员','租户安全负责人'],'正常','已绑定','103.88.42.18','2026-07-05 10:31','system','正常',4,11,'tenant.current',[]],['finance01','林婉','财务部',['租户财务','只读审计'],'正常','已绑定','103.88.42.21','2026-07-05 10:22','admin','正常',6,7,'tenant.allowed_merchants',['HS-MER-002']],['ops_lee','李卓','运营部',['租户运营'],'停用','待重新绑定','58.247.19.8','2026-07-04 21:03','admin','正常',9,5,'tenant.allowed_merchants',['HS-MER-001','HS-MER-002']],['risk_view','周琪','安全组',['只读审计'],'停用','已绑定','-','2026-06-29 14:12','admin','正常',7,4,'tenant.allowed_merchants',['HS-MER-003']],['tech_safe','何言','技术安全',['租户安全负责人','租户运营'],'正常','待绑定','103.88.42.88','2026-07-05 09:41','admin','首次改密',2,6,'tenant.current',[]]];
+// 和租户登录页共用两个演示账号。旧账号 admin@hs-pay 由统一模型映射到 admin@tenant.example。
+accounts.push(['newadmin@tenant.example','新管理员','管理部',['租户超级管理员'],'正常','待绑定','-','未登录','system','正常',1,1,'tenant.current',[]]);
+const systemTenantId=window.frameElement?.dataset.tenantId||'HS-TEN-001';
+const systemMfa=window.top.HSTenantMfa;
+const systemOperator=window.HSTenantOperationMfa;
+function accountMfaState(row){
+ const state=systemMfa?.get(systemTenantId,row?.[0],row?row[5]==='已绑定':undefined);
+ const method=state?.label||'Google 验证器';
+ const bound=state?.bound??(!row||row[5]==='已绑定');
+ const status=bound?'已绑定':row?.[5]==='待重新绑定'||(state?.revision&&row?.[5]!=='待绑定')?'待重新绑定':'待绑定';
+ return {method,status,account:state?.account||row?.[0]||'admin@hs-pay',revision:state?.revision||0};
+}
+function systemSessionActive(){
+ return !systemMfa||systemOperator?.active()===true;
+}
+function renderSystemMfa(){
+ const current=accountMfaState();
+ document.querySelectorAll('[data-system-mfa]').forEach(node=>{
+  node.innerHTML=`<strong>二次验证 · ${esc(current.method)}</strong><span>${esc(current.account)} ${tagStatus(current.status)}</span><small>由平台统一设置，所属商户也使用此方式。每个账号单独绑定。</small>`;
+ });
+}
+function filteredAccountRows(){
+ const [keyword,role,status,binding]=[...document.querySelectorAll('#view-accounts .filters input,#view-accounts .filters select')].map(control=>control.value.trim());
+ return accounts.filter(row=>{
+  const mfa=accountMfaState(row);
+  if(binding&&mfa.status!==binding)return false;
+  if(status&&status!=='全部状态'&&row[4]!==status)return false;
+  if(role&&role!=='全部角色'&&accountHasRole(row,'租户超级管理员')!==(role==='租户超级管理员'))return false;
+  return !keyword||[row[0],row[1],mfa.account].some(value=>value.toLowerCase().includes(keyword.toLowerCase()));
+ });
+}
+document.querySelector('#view-accounts .filters').addEventListener('input',renderAccountRows);
 let roles=[['租户超级管理员','TENANT_SUPER_ADMIN','当前租户全部数据','1','全部页面与全部按钮权限','启用','2026-07-05 10:20','tenant.current',[]],['租户财务','TENANT_FINANCE','指定商户：星河贸易、云帆电商','5','用户自建角色','启用','2026-07-05 09:55','tenant.allowed_merchants',['HS-MER-001','HS-MER-002']],['租户运营','TENANT_OPS','当前租户全部数据','11','用户自建角色','启用','2026-07-04 18:31','tenant.current',[]],['租户安全负责人','TENANT_SECURITY','当前租户全部数据','2','用户自建角色','启用','2026-07-05 09:40','tenant.current',[]],['只读审计','TENANT_AUDITOR','指定商户：云帆电商、东辰科技','1','用户自建角色','停用','2026-06-30 12:10','tenant.allowed_merchants',['HS-MER-002','HS-MER-003']]];
 let security=[['办公网络','103.88.42.18','启用','2026-07-01 11:06'],['财务专线','58.247.19.18','启用','2026-07-03 15:18'],['临时远程','122.224.8.18','停用','2026-07-05 09:40'],['重叠名单示例','203.0.113.46','启用','2026-10-25 09:20'],['IPv6办公网络','2001:db8::88','启用','2026-10-25 11:30']];
 const securityLoginRecords={
@@ -714,12 +753,14 @@ function syncSecurityAutoPolicyRequired(form){
  for(const key of ['windowMinutes','failureCount','banMinutes'])form.elements[key].required=enabled;
  form.querySelectorAll('[data-auto-policy-required]').forEach(mark=>mark.hidden=!enabled);
 }
+function securityMfaIsShield(){return typeof systemMfa!=='undefined'&&systemMfa.get(systemTenantId).method==='shield'}
 function openSecurityAutoPolicy(){
  requireSecurityListAction('black','policy_view');
  const policy=readSecurityAutoPolicy(),editable=securityListActionAllowed('black','policy_manage');
  securityAutoPolicyEdit={snapshot:JSON.stringify(policy)};
  const fields=[['windowMinutes','统计时间窗口（分钟）'],['failureCount','累计失败次数（次）'],['banMinutes','拉黑时长（分钟）']].map(([name,label])=>`<div class="modal-field" data-field="${name}"><label for="autoPolicy-${name}"><span class="required-mark" data-auto-policy-required ${policy.enabled?'':'hidden'}>*</span>${label}</label><input id="autoPolicy-${name}" name="${name}" type="number" min="1" step="1" value="${policy[name]}" placeholder="请输入大于0的整数" ${policy.enabled?'required':''} ${editable?'':'disabled'}></div>`).join('');
- const body=`<form data-form="securityAutoPolicy"><div class="login-whitelist-fields auto-blacklist-fields"><div class="form-error" data-error></div><label class="auto-blacklist-switch" for="autoBlacklistEnabled"><input type="checkbox" role="switch" id="autoBlacklistEnabled" name="enabled" ${policy.enabled?'checked':''} ${editable?'':'disabled'}>开启自动拉黑</label><p class="policy-hint">按当前租户同一来源 IP 累计登录失败次数。未开启时，不触发自动拉黑。</p>${fields}<div class="modal-field"><label>计入的失败类型</label><div class="policy-failure-types"><span>密码错误</span><span>Google 验证码错误</span></div></div><p class="policy-hint">达到阈值后临时拦截该 IP 的后台新登录，到期自动解除。手动黑名单独立生效；其他登录校验、API和已登录会话保持原规则。</p></div><div class="modal-footer"><button class="btn" type="button" data-close-modal>${editable?'取消':'关闭'}</button>${editable?'<button class="btn primary" type="submit">保存设置</button>':''}</div></form>`;
+ const failureTypes=securityMfaIsShield()?'<span>密码错误</span><span>安全盾临时码错误</span>':'<span>密码错误</span><span>Google 验证码错误</span>';
+ const body=`<form data-form="securityAutoPolicy"><div class="login-whitelist-fields auto-blacklist-fields"><div class="form-error" data-error></div><label class="auto-blacklist-switch" for="autoBlacklistEnabled"><input type="checkbox" role="switch" id="autoBlacklistEnabled" name="enabled" ${policy.enabled?'checked':''} ${editable?'':'disabled'}>开启自动拉黑</label><p class="policy-hint">按当前租户同一来源 IP 累计登录失败次数。未开启时，不触发自动拉黑。</p>${fields}<div class="modal-field"><label>计入的失败类型</label><div class="policy-failure-types system-mfa-mark">${failureTypes}</div></div><p class="policy-hint">达到阈值后临时拦截该 IP 的后台新登录，到期自动解除。手动黑名单独立生效；其他登录校验、API和已登录会话保持原规则。</p></div><div class="modal-footer"><button class="btn" type="button" data-close-modal>${editable?'取消':'关闭'}</button>${editable?'<button class="btn primary" type="submit">保存设置</button>':''}</div></form>`;
  modalShell('自动拉黑设置',body,null,{className:'login-whitelist-drawer'});
 }
 function securityListRows(kind=securityWhitelistUi.kind){return kind==='black'?securityBlacklist:security}
@@ -821,7 +862,7 @@ function openSecurityWhitelistAction(kind,names){
   const row=rows[0];if(rows.length!==1||securityMetadata(row).origin!=='auto')throw new Error('请选择临时黑名单');
   securityWhitelistUi.pending.sourceMetaSnapshot=JSON.stringify(securityMetadata(row));
   const target=security.find(item=>securityIpKey(item[1])===securityIpKey(row[1]));securityWhitelistUi.pending.target=target?{name:target[0],snapshot:JSON.stringify(target),metaSnapshot:JSON.stringify(securityMetadata(target))}:null;
-  modalShell('提前解除临时黑名单',`<form data-form="securityWhitelistAction"><div class="modal-section"><p>确认提前解除 <strong>${esc(row[1])}</strong> 的临时拉黑，并恢复原白名单？原白名单状态和备注保留，仍需通过密码及Google验证码验证。</p><div class="form-error" data-error></div><div class="modal-field"><label for="securityReturnReason"><span class="required-mark">*</span>解除原因</label><textarea id="securityReturnReason" name="reason" required placeholder="请输入解除原因"></textarea></div></div><div class="modal-footer"><button class="btn" type="button" data-close-modal>取消</button><button class="btn primary" type="submit">确认解除</button></div></form>`);return;
+  modalShell('提前解除临时黑名单',`<form data-form="securityWhitelistAction"><div class="modal-section"><p>确认提前解除 <strong>${esc(row[1])}</strong> 的临时拉黑，并恢复原白名单？原白名单状态和备注保留，仍需输入密码和${securityMfaIsShield()?'安全盾临时码':'Google 验证码'}。</p><div class="form-error" data-error></div><div class="modal-field"><label for="securityReturnReason"><span class="required-mark">*</span>解除原因</label><textarea id="securityReturnReason" name="reason" required placeholder="请输入解除原因"></textarea></div></div><div class="modal-footer"><button class="btn" type="button" data-close-modal>取消</button><button class="btn primary" type="submit">确认解除</button></div></form>`);return;
  }
  if(kind==='transfer'){
   if(rows.length!==1){toast('请选择一条名单记录');return}
@@ -885,7 +926,7 @@ document.addEventListener('submit',event=>{
  const form=event.target;
  if(form.dataset.form==='securityAutoPolicy'){
   event.preventDefault();event.stopImmediatePropagation();
-  try{const policy=saveSecurityAutoPolicy(fd(form));audit('登录安全','自动拉黑设置','保存自动拉黑设置',`状态：${policy.enabled?'开启':'关闭'}；统计窗口：${policy.windowMinutes||'未设置'}分钟；阈值：${policy.failureCount||'未设置'}次；拉黑时长：${policy.banMinutes||'未设置'}分钟；失败类型：密码错误、Google验证码错误`,'成功');renderSecurityWhitelist();closeModal();toast('自动拉黑设置已保存')}catch(error){showFormError(form,error.message)}return;
+  try{const policy=saveSecurityAutoPolicy(fd(form));audit('登录安全','自动拉黑设置','保存自动拉黑设置',`状态：${policy.enabled?'开启':'关闭'}；统计窗口：${policy.windowMinutes||'未设置'}分钟；阈值：${policy.failureCount||'未设置'}次；拉黑时长：${policy.banMinutes||'未设置'}分钟；失败类型：密码错误、${securityMfaIsShield()?'安全盾临时码':'Google 验证码'}错误`,'成功');renderSecurityWhitelist();closeModal();toast('自动拉黑设置已保存')}catch(error){showFormError(form,error.message)}return;
  }
  if(form.dataset.form==='confirm'&&/^(启用|停用)白名单 /.test(form.elements.title?.value||'')){
   event.preventDefault();event.stopImmediatePropagation();
@@ -986,7 +1027,7 @@ function auditSearchMatches(record, filters) {
 }
 
 function tenantAuditIdentity(){
- const id=window.HSProviderDemo?.tenantId||'HS-TEN-001';
+ const id=window.frameElement?.dataset.tenantId||window.HSProviderDemo?.tenantId||'HS-TEN-001';
  return {id,name:window.HSProviderDemo?.tenants.find(item=>item.id===id)?.name||'汇盛东南亚'};
 }
 function tenantAuditRecordFor(row){
@@ -1070,17 +1111,17 @@ function tenantUserDataAccess(roleNames){const enabled=roleNames.map(name=>roles
 function tenantDataAccessSummary(roleNames){const access=tenantUserDataAccess(roleNames);return `${access.sensitive?'完整敏感资料':'敏感资料脱敏'} · ${access.exportActionCount?access.exportActionCount+' 项导出动作':'无导出动作'}`}
 function sameTenantGrantDefinition(left={},right={}){const normalized=value=>JSON.stringify({pages:[...(value.pages||[])].sort(),actions:[...(value.actions||[])].sort(),sensitive:value.sensitive===true});return normalized(left)===normalized(right)}
 function tagStatus(s){let c=s.includes('正常')||s.includes('启用')||s.includes('成功')||s.includes('已发布')||s.includes('已完成')?'green':s.includes('驳回')||s.includes('失败')||s.includes('停用')||s.includes('锁定')?'red':s.includes('待')||s.includes('处理中')||s.includes('观察')||s.includes('草稿')?'orange':s.includes('权限')||s.includes('授权')?'purple':'blue';return `<span class="tag ${c}">${s}</span>`}
-function accountActionButtons(r){const common=`<button class="link-btn" data-modal="编辑账号 ${r[0]}">编辑</button><button class="link-btn" data-modal="重置密码 ${r[0]}">重置密码</button><button class="link-btn" data-modal="重置 2FA ${r[0]}">重置 2FA</button>`;if(r[4]==='停用')return common+`<button class="link-btn" data-modal="启用账号 ${r[0]}">启用</button>`;return common+`<button class="link-btn danger-text" data-modal="停用账号 ${r[0]}">停用</button><button class="link-btn danger-text" data-modal="强制下线 ${r[0]}">下线</button>`}
+function accountActionButtons(r){const common=`<button class="link-btn" data-modal="编辑账号 ${r[0]}">编辑</button><button class="link-btn" data-modal="重置密码 ${r[0]}">重置密码</button><button class="link-btn system-mfa-mark" data-modal="重置 2FA ${esc(r[0])}">重置 2FA</button>`;if(r[4]==='停用')return common+`<button class="link-btn" data-modal="启用账号 ${r[0]}">启用</button>`;return common+`<button class="link-btn danger-text" data-modal="停用账号 ${r[0]}">停用</button><button class="link-btn danger-text" data-modal="强制下线 ${r[0]}">下线</button>`}
 const accountRepairStorageKey='hs-tenant-HS-TEN-001-account-repair-limits-v1';
 let accountRepairLimits={};
 try{const saved=JSON.parse(localStorage.getItem(accountRepairStorageKey)||'{}');if(saved&&typeof saved==='object'&&!Array.isArray(saved))accountRepairLimits=saved}catch{}
 function repairLimitsFor(login){const limits=Object.hasOwn(accountRepairLimits,login)?accountRepairLimits[login]:null;return limits&&['dailyCount','dailyAmount','singleAmount'].every(key=>Number.isSafeInteger(limits[key])&&limits[key]>=0)?limits:{dailyCount:0,dailyAmount:0,singleAmount:0}}
 function repairMoney(cents){return (cents/100).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})}
-function renderAccountRepairLimits(){
+function renderAccountRepairLimits(rows){
  const body=document.getElementById('accountRows');
  const header=body.closest('table').tHead.rows[0];
  if(!header.querySelector('[data-repair-heading]')){const th=document.createElement('th');th.dataset.repairHeading='';th.textContent='补单限制';header.insertBefore(th,header.cells[3])}
- [...body.rows].forEach((tr,index)=>{const login=accounts[index][0],limits=repairLimitsFor(login);const cell=tr.insertCell(3);cell.style.minWidth='210px';cell.style.whiteSpace='nowrap';cell.innerHTML=`<div>每日可补单数：<strong>${limits.dailyCount}</strong> 笔</div><div>每日总金额：<span class="mono">CNY ${repairMoney(limits.dailyAmount)}</span></div><div>单笔金额：<span class="mono">CNY ${repairMoney(limits.singleAmount)}</span></div><button type="button" class="link-btn" data-repair-account="${esc(login)}" aria-label="设置 ${esc(login)} 的补单限制">设置</button>`})
+ [...body.rows].forEach((tr,index)=>{const login=rows[index][0],limits=repairLimitsFor(login);const cell=tr.insertCell(3);cell.style.minWidth='210px';cell.style.whiteSpace='nowrap';cell.innerHTML=`<div>每日可补单数：<strong>${limits.dailyCount}</strong> 笔</div><div>每日总金额：<span class="mono">CNY ${repairMoney(limits.dailyAmount)}</span></div><div>单笔金额：<span class="mono">CNY ${repairMoney(limits.singleAmount)}</span></div><button type="button" class="link-btn" data-repair-account="${esc(login)}" aria-label="设置 ${esc(login)} 的补单限制">设置</button>`})
 }
 function openAccountRepairLimits(login){
  const row=accounts.find(account=>account[0]===login);if(!row)return;
@@ -1106,13 +1147,23 @@ document.addEventListener('submit',event=>{
  audit('账户',data.login,'设置补单限制',`每日笔数 ${previous.dailyCount} → ${next.dailyCount}；每日总金额 CNY ${repairMoney(previous.dailyAmount)} → ${repairMoney(next.dailyAmount)}；单笔金额 CNY ${repairMoney(previous.singleAmount)} → ${repairMoney(next.singleAmount)}`);
  render();closeModal();toast('补单限制已保存：'+data.login);
 },true);
+function renderAccountRows(){
+ const rows=filteredAccountRows(),operator=accountMfaState();
+ document.getElementById('accountRows').innerHTML=rows.map(r=>{
+  const mfa=accountMfaState(r);
+  const protectedAccount=r[0]==='admin@hs-pay'||mfa.account===operator.account;
+  const alias=mfa.account!==r[0]?`<small class="mfa-alias">${esc(mfa.account)}</small>`:'';
+  const actions=protectedAccount?'<span class="tag blue">管理员账号受保护</span>':accountActionButtons(r);const roleNames=accountRoleNames(r);const roleHtml=roleNames.filter(name=>roles.some(role=>role[0]===name&&role[5]==='启用')).map(name=>`<span class="tag blue">${esc(name)}</span>`).join('')||'<span class="muted">—</span>';return `<tr data-permission-version="${r[11]}"><td class="mono">${esc(r[0])}${alias}</td><td>${esc(r[1])}</td><td><div class="role-stack">${roleHtml}</div></td><td>${tagStatus(r[4])}</td><td class="mfa-status">${tagStatus(mfa.status)}</td><td class="mono">${r[6]}</td><td class="mono">${r[7]}</td><td>${actions}</td></tr>`}).join('');
+ renderAccountRepairLimits(rows);
+ if(!rows.length)document.getElementById('accountRows').innerHTML='<tr><td colspan="9" style="text-align:center">没有符合条件的账号</td></tr>';
+}
 function render(){
  syncTenantRoleMemberCounts();
- document.getElementById('accountRows').innerHTML=accounts.map(r=>{const protectedAccount=r[0]==='admin@hs-pay';const actions=protectedAccount?'<span class="tag blue">当前超级管理员受保护</span>':accountActionButtons(r);const roleNames=accountRoleNames(r);const roleHtml=roleNames.filter(name=>roles.some(role=>role[0]===name&&role[5]==='启用')).map(name=>`<span class="tag blue">${esc(name)}</span>`).join('')||'<span class="muted">—</span>';return `<tr data-permission-version="${r[11]}"><td class="mono">${esc(r[0])}</td><td>${esc(r[1])}</td><td><div class="role-stack">${roleHtml}</div></td><td>${tagStatus(r[4])}</td><td>${tagStatus(r[5])}</td><td class="mono">${r[6]}</td><td class="mono">${r[7]}</td><td>${actions}</td></tr>`}).join('');
+ renderSystemMfa();
+ renderAccountRows();
  document.getElementById('roleRows').innerHTML=roles.map(r=>{const protectedRole=r[1]==='TENANT_SUPER_ADMIN';const stateAction=r[5]==='启用'?`<button class="link-btn danger-text" data-modal="停用角色 ${r[0]}">停用</button>`:`<button class="link-btn" data-modal="重新启用角色 ${r[0]}">重新启用</button>`;const actions=protectedRole?'<span class="tag blue">系统角色受保护</span>':`<button class="link-btn" data-modal="角色成员 ${r[0]}">成员</button><button class="link-btn" data-modal="角色授权 ${r[0]}">授权</button><button class="link-btn" data-modal="编辑角色 ${r[0]}">编辑</button>${stateAction}<button class="link-btn danger-text" data-modal="删除角色 ${r[0]}">删除</button>`;return `<tr><td>${r[0]}</td><td>${r[2]}<small class="muted">${esc(tenantRoleHasSensitive(r[1])?'完整敏感资料':'敏感资料脱敏')} · ${tenantRoleExportActionIds(r[1]).length} 项导出动作</small></td><td class="mono">${r[3]}</td><td>${tagStatus(r[5])}</td><td class="mono">${r[6]}</td><td>${actions}</td></tr>`}).join('');
  renderSecurityWhitelist();
  renderTenantAudit();
- renderAccountRepairLimits();
  renderAccessConfig();
 
  renderBeautyAccessDomains();
@@ -1139,7 +1190,7 @@ function renderRoleAuthMatrix(roleCode){
     </div>
     <span class="muted">保存后影响成员权限版本递增；账号保持登录，下一次请求立即使用最新权限，旧范围缓存与无权导出失效。</span>
   </div>`;
-  const sensitiveHtml=`<div class="notice" data-tenant-sensitive-config style="margin-top:12px"><i data-lucide="shield-check"></i><div><label class="toggle-check"><input type="checkbox" data-sensitive-permission="tenant.sensitive.view" ${grants.sensitive===true?'checked':''}><span><strong>完整敏感资料</strong> · 仅允许在当前页面和最终数据范围内发起完整资料查看；页面要求时仍需 Google 2FA。</span></label><small id="tenantSensitivePreview">${grants.sensitive===true?'当前预览：银行账号 6222 **** **** 5208；通过页面 2FA 后才临时显示完整值。':'当前预览：银行账号 6222 **** **** 5208；页面与导出保持同样脱敏。'}</small><small>密码、一次性密码、2FA、密钥、令牌和原始凭证永不展示或导出。</small></div></div>`;
+  const sensitiveHtml=`<div class="notice" data-tenant-sensitive-config style="margin-top:12px"><i data-lucide="shield-check"></i><div><label class="toggle-check"><input type="checkbox" data-sensitive-permission="tenant.sensitive.view" ${grants.sensitive===true?'checked':''}><span><strong>完整敏感资料</strong> · 仅允许在当前页面和最终数据范围内发起完整资料查看；页面要求时仍需通过<span class="system-mfa-mark">${esc(accountMfaState().method)}</span>验证。</span></label><small id="tenantSensitivePreview">${grants.sensitive===true?'当前预览：银行账号 6222 **** **** 5208；通过页面 2FA 后才临时显示完整值。':'当前预览：银行账号 6222 **** **** 5208；页面与导出保持同样脱敏。'}</small><small>密码、一次性密码、2FA、密钥、令牌和原始凭证永不展示或导出。</small></div></div>`;
   const matrixRows=tenantPermissionCatalog.map(p=>{
     const pageChecked=checkedPages.has(p.id);
     const actionChecks=p.actions.map(a=>`<label class="toggle-check" title="${esc(a.code||a.label)}"><input type="checkbox" data-action-id="${a.id}" ${checkedActions.has(a.id)?'checked':''}><span>${esc(a.label)}<small class="mono">${esc(a.code||p.perm)}</small></span></label>`).join('');
@@ -1190,7 +1241,7 @@ function now(){return new Intl.DateTimeFormat('zh-CN',{timeZone:'Asia/Shanghai',
 function audit(module,target,action,summary,result='成功'){
  const id='AL'+String(202607050100+audits.length);
  tenantAuditMetadata.set(id,{tenantId:tenantAuditIdentity().id,surface:'租户'});
- audits.unshift([id,module,target,action,summary,'admin@hs-pay','103.88.42.18',result,now()]);
+ audits.unshift([id,module,target,action,summary,accountMfaState().account,'103.88.42.18',result,now()]);
 }
 function accountRoleNames(row){const value=row?.[3];if(Array.isArray(value))return [...new Set(value.filter(Boolean))];return String(value||'').split('、').map(name=>name.trim()).filter(Boolean)}
 function accountHasRole(row,roleName){return accountRoleNames(row).includes(roleName)}
@@ -1317,11 +1368,12 @@ function accountActionMatch(title){return /^(启用账号|停用账号|重置密
 function openAccountAction(title){
  const match=accountActionMatch(title);if(!match)return;
  const [,action,id]=match,row=accounts.find(item=>item[0]===id);if(!row)return;
- tenantAccountActionContext={title,row,snapshot:JSON.stringify(row)};
+ const target=accountMfaState(row);
+ tenantAccountActionContext={title,row,snapshot:JSON.stringify(row),target,operator:systemOperator,sessionActive:systemSessionActive};
  const reset2fa=action==='重置 2FA',label=reset2fa?'重置原因':action==='重置密码'?'重置原因':action.replace('账号','').replace('强制','')+'原因';
  const reason=`<div class="modal-field" data-field="reason"><label for="accountActionReason"><span class="required-mark">*</span>${esc(label)}</label><textarea id="accountActionReason" name="reason" placeholder="${reset2fa?'不少于5个字，将写入审计日志':'请输入'+label}" ${reset2fa?'minlength="5" maxlength="200"':''} required></textarea>${reset2fa?'<span class="account-reason-count" id="accountReasonCount">0/200</span>':''}</div>`;
- const otp=reset2fa?`<div class="modal-field" data-field="operatorOtp"><label for="accountOperatorOtp"><span class="required-mark">*</span>当前操作人 Google 验证码</label><input id="accountOperatorOtp" name="operatorOtp" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="请输入6位验证码" required></div>`:'';
- const impact=reset2fa?'<p class="account-action-impact">重置后该账号会被踢下线，重新登录时需扫描新的二维码绑定 Google 2FA。</p>':'';
+ const otp=reset2fa?`<div class="modal-field" data-field="operatorOtp"><label for="accountOperatorOtp"><span class="required-mark">*</span>当前操作人${esc(systemOperator?.label||'Google 验证码')}</label><input id="accountOperatorOtp" name="operatorOtp" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="${esc(systemOperator?.placeholder||'请输入 6 位验证码（演示 123456）')}" required></div>`:'';
+ const impact=reset2fa?`<p class="account-action-impact system-mfa-mark"><strong>${esc(id)} · ${esc(target.method)} · ${esc(target.status)}</strong><br>重置后该账号将退出登录，下次登录时需重新绑定${esc(target.method)}。其他账号不受影响。</p>`:'';
  const body=`<form data-form="confirm" data-account-action><input type="hidden" name="title" value="${esc(title)}"><div class="account-action-content">${impact}<div class="form-error" data-error></div><div class="modal-grid">${reason}${otp}</div></div><div class="modal-footer"><button class="btn" type="button" data-close-modal>取消</button><button class="btn primary" type="submit">确定</button></div></form>`;
  modalShell(action==='强制下线'?'下线':action,body,null,{className:'account-action-modal'});
  tenantAccountActionContext.form=document.querySelector('form[data-account-action]');
@@ -1495,17 +1547,28 @@ document.addEventListener('submit',event=>{
  if(action==='重置 2FA'){
   const length=Array.from(reason).length;
   if(length<5||length>200){showFormError(form,'重置原因须为5至200个字。',['reason']);return;}
-  if(!/^\d{6}$/.test(otp)||otp!=='123456'){showFormError(form,'Google验证码不正确，请重新输入。',['operatorOtp']);return;}
+  if(context.sessionActive&&!context.sessionActive()){showFormError(form,'当前验证已失效，请重新登录。',['operatorOtp']);return;}
+  const operator=context.operator;
+  if(!(operator?operator.verify(otp):otp==='123456')){showFormError(form,operator?.error||'Google验证码不正确，请重新输入。',['operatorOtp']);return;}
+  if(context.target){
+   const target=accountMfaState(row);
+   if(target.account===accountMfaState().account){showFormError(form,'当前账号受保护，不能操作。');return;}
+   if(target.revision!==context.target.revision||target.status!==context.target.status){showFormError(form,'绑定状态已改变，请重新打开。');return;}
+  }
  }
  if(id==='admin@hs-pay'){showFormError(form,'当前账号受保护，不能操作。');return;}
  if(action==='停用账号'&&accountHasRole(row,'租户超级管理员')&&!accounts.some(other=>other!==row&&other[4]==='正常'&&accountHasRole(other,'租户超级管理员'))){showFormError(form,'请保留至少一个可用超级管理员。');return;}
  const previousStatus=row[4];
  if(action==='停用账号'){if(row[4]==='停用'){showFormError(form,'账号已停用。');return;}row[4]='停用';row[10]+=1;}
  if(action==='启用账号'){if(row[4]!=='停用'){showFormError(form,'账号已不是停用状态。');return;}row[4]='正常';}
- if(action==='重置 2FA'){row[5]='待重新绑定';row[10]+=1;}
+ if(action==='重置 2FA'){
+  if(context.target)systemMfa?.reset(systemTenantId,id);
+  row[5]='待重新绑定';row[10]+=1;
+ }
  if(action==='强制下线')row[10]+=1;
  if(action==='重置密码'){row[9]='首次改密';row[10]+=1;}
- audit('账户',id,action,`原因：${reason}；状态 ${previousStatus} → ${row[4]}`,'成功');
+ const change=action==='重置 2FA'&&context.target?`${context.target.method} ${context.target.status} → 待重新绑定`:`状态 ${previousStatus} → ${row[4]}`;
+ audit('账户',id,action,`原因：${reason}；${change}`,'成功');
  tenantAccountActionContext=null;
  render();tenantSystemModalReturnFocus=accountActionFocus(id,action.replace('账号','').replace('强制',''));
  if(action==='重置密码'){showTenantSecretResult(row,'重置密码成功','');return;}
@@ -1848,7 +1911,8 @@ document.addEventListener('submit',event=>{
               ${selectField('exportFormat', '文件格式', ['XLSX', 'CSV'], 'XLSX')}
               <div class="modal-field full"><label for="exportConfirm"><input id="exportConfirm" name="confirmed" type="checkbox" value="yes"> 我确认本次导出用途和数据范围</label><span class="help">文件带租户、账号、UTC+8 创建时间和筛选范围水印；24 小时有效，有效期内不限制下载次数。</span></div>
             </div></div>
-            <div class="modal-section"><h4>永久排除</h4><p class="muted">密码、一次性密码、Google 2FA、密钥、令牌和凭证文件永不导出；没有完整敏感资料权限时使用与页面一致的脱敏值。</p></div>
+            ${meta.page==='账户管理'?`<p class="account-action-impact system-mfa-mark">账号视图包含二次验证方式（${esc(accountMfaState().method)}）和绑定状态。</p>`:''}
+            <div class="modal-section"><h4>永久排除</h4><p class="muted">密码、一次性密码、二次验证码、密钥、令牌和凭证文件永不导出；没有完整敏感资料权限时使用与页面一致的脱敏值。</p></div>
             <div class="modal-footer"><button class="btn" type="button" data-close-modal>取消</button><button class="btn primary" type="submit">确认并创建任务</button></div>
           </form>`;
         modalShell(`导出${meta.page}`, body);
@@ -1882,7 +1946,7 @@ document.addEventListener('submit',event=>{
           dataScope: cloneSystemExportValue(effectiveScope),
           sensitiveAccess,
           fieldPolicy: sensitiveAccess ? '完整业务字段（绝密字段永久排除）' : '页面相同脱敏值',
-          permanentlyExcluded: ['password', 'one_time_password', 'google_2fa', 'secret', 'token', 'raw_evidence_file']
+          permanentlyExcluded: ['password', 'one_time_password', 'google_2fa', 'shield_code', 'secret', 'token', 'raw_evidence_file']
         };
       }
 
@@ -1898,7 +1962,7 @@ document.addEventListener('submit',event=>{
       }
 
       function systemExportPermissionCovers(task) {
-        if (permissions[task?.permission] !== true) return false;
+        if (!systemSessionActive() || permissions[task?.permission] !== true) return false;
         const current = currentSystemExportSecuritySnapshot(task.permission);
         if (task.securitySnapshot?.tenantId !== current.tenantId) return false;
         const sensitiveAccessRequired = task?.sourceSensitiveAccessRequired ?? task.securitySnapshot?.sensitiveAccess === true;
@@ -1931,7 +1995,7 @@ document.addEventListener('submit',event=>{
       window.__tenantSystemVisibleAudits = visibleSystemAudits;
 
       function createSystemExportTask({ page, type, permission, scope, format, sourceTask = null }) {
-        if (permissions[permission] !== true) return null;
+        if (!systemSessionActive() || permissions[permission] !== true) return null;
         const sequence = String(tasks.length + 1).padStart(4, '0');
         const createdDate = new Date();
         const createdAt = now();
@@ -1948,12 +2012,15 @@ document.addEventListener('submit',event=>{
         const rowSnapshot = sourceTask
           ? cloneSystemExportValue(sourceTask.fileDefinitionSnapshot.rowSnapshot)
           : page === '账户管理'
-            ? accounts.map(row => ({ login: row[0], name: row[1], department: row[2], roles: accountRoleNames(row), status: row[4], twoFaStatus: row[5], dataScope: tenantScopeSummary(row[12], row[13]), permissionVersion: Number(row[11] || 1) }))
+            ? filteredAccountRows().map(row => {
+              const {method, status} = accountMfaState(row);
+              return { login: row[0], name: row[1], department: row[2], roles: accountRoleNames(row), status: row[4], twoFaMethod: method, twoFaStatus: status, dataScope: tenantScopeSummary(row[12], row[13]), permissionVersion: Number(row[11] || 1) };
+            })
             : tenantAuditFilteredRows().map(row => { const record=tenantAuditRecordFor(row); return { auditId:row[0],module:row[1],object:row[2],action:row[3],summary:row[4],operator:row[5],result:row[7],at:row[8],surface:record.surface,tenantId:record.tenantId,tenantName:record.tenantName,merchantId:record.merchantId,merchantName:record.merchantName,sourceIp:record.sourceIp }; });
         const fieldSnapshot = sourceTask
           ? cloneSystemExportValue(sourceTask.fileDefinitionSnapshot.fieldSnapshot)
           : page === '账户管理'
-            ? ['账号', '姓名', '部门', '角色', '状态', 'Google 2FA 状态', '数据范围', '权限版本']
+            ? ['账号', '姓名', '部门', '角色', '状态', '二次验证方式', '绑定状态', '数据范围', '权限版本']
             : ['审计编号', '模块', '对象', '动作', '摘要', '操作账号', '结果', '发生时间（UTC+8）', '操作端', '租户编号', '租户名称', '商户编号', '商户名称', '来源 IP'];
         const redactionResult = sourceTask?.fileDefinitionSnapshot.redactionResult || securitySnapshot.fieldPolicy;
         const fileFormat = String(sourceTask?.format || format).toUpperCase();

@@ -6,7 +6,7 @@ import { webcrypto } from 'node:crypto';
 
 const source = fs.readFileSync(new URL('../surfaces/tenant/public/legacy/sources/merchants.html', import.meta.url), 'utf8');
 const providerSource = fs.readFileSync(new URL('../src/provider-model.js', import.meta.url), 'utf8');
-const names = ['merchantWhitelist','businessMerchantCapability','businessWhitelistAllowed','renderBusinessWhitelist','renderMerchantCapabilitySwitch', 'capabilityChangeAllowed', 'returnFromCapabilityChange', 'applyCapabilityChange', 'merchantDirectionAccessFields', 'renderMerchantIpRow', 'renderMerchantIpEditor', 'merchantIpInputValue', 'preparePayoutSettingsConfirm', 'returnToPayoutSettings', 'openPayoutSettingsConfirm', 'renderSecuritySetting', 'renderBusinessCallbackIps', 'saveMerchantCallbackIps', 'merchantPayoutProducts', 'merchantBoundChannels', 'merchantRatePercent', 'renderMerchantPayoutRates', 'normalizeMerchantPayoutRate', 'payoutRateContextAllowed', 'bindMerchantPayoutRates', 'openMerchantPayoutRateConfirm', 'merchantCallbackIps', 'merchantStatusOffLabel', 'merchantSingleFeeValue', 'normalizedMerchantSingleFee', 'renderMerchantSwitch', 'renderCallbackIpField', 'renderCollectConfig', 'renderPayoutConfig', 'renderCommonConfig', 'renderLoginWhitelist', 'renderDirectionAccess', 'renderIntegrationValue', 'merchantIntegrationKey', 'createMerchantDemoKey', 'ensureAdminSecurity', 'renderMerchantMfaField', 'verifyMerchantMfa', 'applyAccessChange', 'validateLoginWhitelist', 'loginWhitelistIdentity', 'isForbiddenIpv4', 'expandIpv6', 'isPublicIpEntry', 'saveMerchantBusinessConfig'];
+const names = ['openAccessConfirm','merchantWhitelist','businessMerchantCapability','businessWhitelistAllowed','renderBusinessWhitelist','renderMerchantCapabilitySwitch', 'capabilityChangeAllowed', 'returnFromCapabilityChange', 'applyCapabilityChange', 'merchantDirectionAccessFields', 'renderMerchantIpRow', 'renderMerchantIpEditor', 'merchantIpInputValue', 'preparePayoutSettingsConfirm', 'returnToPayoutSettings', 'openPayoutSettingsConfirm', 'renderSecuritySetting', 'renderBusinessCallbackIps', 'saveMerchantCallbackIps', 'merchantPayoutProducts', 'merchantBoundChannels', 'merchantRatePercent', 'renderMerchantPayoutRates', 'normalizeMerchantPayoutRate', 'payoutRateContextAllowed', 'bindMerchantPayoutRates', 'openMerchantPayoutRateConfirm', 'merchantCallbackIps', 'merchantStatusOffLabel', 'merchantSingleFeeValue', 'normalizedMerchantSingleFee', 'renderMerchantSwitch', 'renderCallbackIpField', 'renderCollectConfig', 'renderPayoutConfig', 'renderCommonConfig', 'renderLoginWhitelist', 'renderDirectionAccess', 'renderIntegrationValue', 'merchantIntegrationKey', 'createMerchantDemoKey', 'ensureAdminSecurity', 'renderMerchantMfaField', 'verifyMerchantMfa', 'applyAccessChange', 'validateLoginWhitelist', 'loginWhitelistIdentity', 'isForbiddenIpv4', 'expandIpv6', 'isPublicIpEntry', 'saveMerchantBusinessConfig'];
 const functions = names.map(name => {
   const start = source.indexOf(`    function ${name}(`);
   assert(start >= 0, name);
@@ -22,7 +22,7 @@ function fixture() {
   };
   const window = { document: {} }; window.top = window;
   const context = vm.createContext({
-    window, merchantCapabilityOptions: ['法币代收', '法币代付'], renderRows() {}, closeModal() {}, activeSecurityTab: 'access', activePayoutTab: 'settings', activeModalTab: '代付配置', showModal() {}, bindModalEvents() {},
+    window, merchantCapabilityOptions: ['法币代收', '法币代付'], renderRows() {}, renderBusinessMerchantRows() {}, closeModal() {}, activeSecurityTab: 'access', activePayoutTab: 'settings', activeModalTab: '代付配置', showModal() {}, bindModalEvents() {},
     document: { getElementById: el, querySelector: el, querySelectorAll(selector) {
       const match = selector.match(/^\[data-ip-entry="([^"]+)"\]$/);
       return match ? [el(match[1]), ...[...elements].filter(([id]) => id.startsWith(match[1] + '-')).map(([, value]) => value)] : [];
@@ -32,7 +32,7 @@ function fixture() {
     setTimeout(fn) { timers.push(fn); },
     clearInlineError() { errors.length = 0; },
     showInlineError(message, id) { errors.push({ message, id }); },
-    currentTenantOperator: { account: 'tenant-operator', google2fa: '123456' },
+    currentTenantOperator: { account: 'tenant-operator', google2fa: '123456', canManagePayoutWhitelist: true },
     whitelistEntries(value) { return value.split(/[,\n]/).map(x => x.trim()).filter(Boolean); },
     nowText() { return '2026-10-19'; }, renderDetailModal() {}, showToast() {}, openAccessResult() {},
     escapeHtml(value) { return String(value).replaceAll('&', '&amp;').replaceAll('"', '&quot;').replaceAll('<', '&lt;'); },
@@ -148,7 +148,7 @@ test('方向接口在对应业务页，安全配置仅保留访问控制和登�
   const f = fixture(), html = f.api.renderCommonConfig(f.item);
   assert.doesNotMatch(html, /代收对接信息|代付对接信息|access-collect-order|access-payout-order/);
   assert.match(html, /商户后台登录 IP 白名单/);
-  assert.doesNotMatch(html,/accessWhitelist|API 请求 IP 白名单/);
+  assert.doesNotMatch(html,/accessWhitelist|moreEditApiIp|API 请求 IP 白名单/);
   for (const id of ['loginWhitelistInput']) assert.equal(html.split(`id="${id}"`).length - 1, 1);
   const collect = f.api.renderCollectConfig(f.item), payout = f.api.renderPayoutConfig(f.item);
   assert.match(collect, /id="access-collect-order"[^>]*>https:\/\/demo\.example\/collect\/create/);
@@ -230,11 +230,30 @@ test('IPv6空格与缩写可正常解析，同一网段正确去重', () => {
   for (const entry of ['10.1.1.1', '127.0.0.1', '999.1.1.1', '1e2.1.1.1', '::1', 'fc00::1', '2606::1/129', '8.8.8.8/33']) assert.equal(f.api.loginWhitelistIdentity(entry), null);
 });
 
+function confirmPayoutIp(f, whitelist, direction = 'payout') {
+  const mfa = {active:()=>true, account:'operator@example.test', verify:code=>code==='123456'};
+  f.api.window.HSTenantOperationMfa = mfa;
+  Object.assign(f.el('payoutWhitelistMfa'),{id:'payoutWhitelistMfa',value:'123456'});
+  f.api.openAccessConfirm(f.item, {direction, whitelistChanged:true, oldWhitelist:f.cfg.orderIp, whitelist});
+  assert.equal(f.el('payoutWhitelistMfa').value, '');
+  assert.doesNotMatch(f.el('modal').innerHTML,/123456|access2fa-shared/);
+  f.el('accessChangeConfirm').handlers.click();
+}
+
+test('代付白名单缺少本次操作的 MFA 验证时不能直接写入', () => {
+  const f = fixture();
+  f.cfg.orderIp = '9.9.9.9';
+  f.api.applyAccessChange(f.item, {direction:'payout', whitelistChanged:true, whitelist:''});
+  assert.equal(f.timers.length,0);
+  assert.equal(f.cfg.orderIp,'9.9.9.9');
+  assert.equal(f.item.logs.length,0);
+});
+
 test('API独立保存不清理待测试回调，回调保存不改API白名单', () => {
   const f = fixture();
   f.item.callback = 'https://current.demo.example/notify';
   f.item.pendingCallbacks = { shared: 'https://pending.demo.example/notify' };
-  f.api.applyAccessChange(f.item, { direction: 'payout', callbackChanged: false, whitelistChanged: true, callback: f.item.callback, whitelist: '9.9.9.9' });
+  confirmPayoutIp(f,'9.9.9.9');
   f.commit();
   assert.equal(f.item.pendingCallbacks.shared, 'https://pending.demo.example/notify');
   assert.equal(f.item.callback, 'https://current.demo.example/notify');
@@ -509,15 +528,56 @@ test('代收不提供白名单，代付下单与后台登录IP独立，清空不
   const f=fixture();
   assert.equal(f.api.renderBusinessWhitelist(f.item,'collect'),'');
   assert.equal(f.api.businessWhitelistAllowed(f.item,'collect'),false);
+  assert.equal(f.api.merchantWhitelist(f.item,'payout'), '', '缺少代付名单时不能沿用历史通用名单');
   const html=f.api.renderBusinessWhitelist(f.item,'payout');
   assert.match(html,/代付下单 IP 白名单/);assert.doesNotMatch(html,/loginWhitelistInput|商户后台登录/);
+  assert.match(html, /未配置.*禁止.*下单/);
+  assert.doesNotMatch(html, /不限制/);
+  f.item.payoutConfig.orderIp='9.9.9.9';
   f.item.loginWhitelist='1.1.1.1';
-  f.api.applyAccessChange(f.item,{direction:'payout',callbackChanged:false,whitelistChanged:true,whitelist:''});f.commit();
+  confirmPayoutIp(f,'');f.commit();
+  assert.equal(f.item.logs[0][2],'operator@example.test');
+  assert.doesNotMatch(JSON.stringify(f.item.logs),/123456/);
   assert.equal(f.api.merchantWhitelist(f.item,'payout'),'');
+  assert.equal(f.item.logs.length,1);
+  assert.match(f.item.logs[0][1],/代付.*白名单/);
   assert.equal(f.item.loginWhitelist,'1.1.1.1');assert.equal(f.item.whitelist,'8.8.8.8');
   const before=JSON.stringify(f.item);
   for(const direction of [null,'collect']) {
-    f.api.applyAccessChange(f.item,{direction,whitelistChanged:true,whitelist:'1.0.0.1'});f.commit();
+    confirmPayoutIp(f,'1.0.0.1',direction);f.commit();
     assert.equal(JSON.stringify(f.item),before,'不接受代收或通用入口写入白名单');
+  }
+});
+
+test('无代付白名单管理权限时不呈现编辑器，直接保存也不修改名单或审计', () => {
+  for (const permission of [false, undefined]) {
+    const f = fixture();
+    f.api.currentTenantOperator.canManagePayoutWhitelist = permission;
+    f.cfg.orderIp = '9.9.9.9';
+    assert.equal(f.api.renderBusinessWhitelist(f.item, 'payout'), '');
+    confirmPayoutIp(f,'1.1.1.1');
+    f.commit();
+    assert.equal(f.cfg.orderIp, '9.9.9.9');
+    assert.equal(f.item.logs.length, 0);
+    assert.equal(f.errors.length, 1);
+  }
+});
+
+test('代付白名单确认后若租户、商户、权限或原名单变化，延迟保存不覆盖其他数据', () => {
+  for (const scenario of ['tenant', 'merchant', 'permission', 'ip', 'session', 'method']) {
+    const f = fixture();
+    f.cfg.orderIp = '9.9.9.9';
+    confirmPayoutIp(f,'');
+    assert.equal(f.timers.length, 1);
+    if (scenario === 'tenant') f.model.tenantId = 'HS-TEN-017';
+    if (scenario === 'merchant') f.api.merchants = [{...f.item}];
+    if (scenario === 'permission') f.api.currentTenantOperator.canManagePayoutWhitelist = false;
+    if (scenario === 'ip') f.cfg.orderIp = '1.1.1.1';
+    if (scenario === 'session') f.api.window.HSTenantOperationMfa = undefined;
+    if (scenario === 'method') f.api.window.HSTenantOperationMfa = {active:()=>true};
+    f.commit();
+    assert.match(f.errors.at(-1).message, /变化/);
+    assert.equal(f.cfg.orderIp, scenario === 'ip' ? '1.1.1.1' : '9.9.9.9');
+    assert.equal(f.item.logs.length, 0);
   }
 });
